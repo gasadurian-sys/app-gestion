@@ -396,6 +396,7 @@ html.apro body>*:not(#aprob):not(script):not(style){display:none!important}
 @media print{html.apro #aprob .resp,html.apro #aprob .noprint{display:none!important}}
 @media(display-mode:standalone){header{padding-top:env(safe-area-inset-top)}body{padding-bottom:env(safe-area-inset-bottom)}}
 .mdlg{border:0;border-radius:16px;padding:22px;width:min(560px,94vw);box-shadow:0 20px 60px #0004}.mdlg::backdrop{background:#0006}.mdlg label{display:block;margin:0 0 10px}
+button.danger{color:#b3261e;border-color:#e6b8b3;background:#fff}button.danger:hover{background:#fdecea}
 .qtk{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:10px 0 4px;font-size:14px}.qtk:empty{display:none}.qtk button{margin:0}
 .emp{border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin:14px 0}
 details.emp{padding:0 16px}details.emp>summary{list-style:none;cursor:pointer;display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;padding:14px 0;font-size:16px}details.emp>summary::-webkit-details-marker{display:none}details.emp>summary:before{content:'›';display:inline-block;width:14px;font-size:20px;line-height:1;color:var(--mut);transition:transform .15s}details.emp[open]>summary:before{transform:rotate(90deg)}details.emp>summary .mut{font-size:13px;font-weight:400}details.emp[open]{padding-bottom:14px}details.emp[open]>summary{border-bottom:1px solid var(--line);margin-bottom:10px}.emp h4{margin:6px 0;font-size:15px}
@@ -986,7 +987,7 @@ function renderDet(){const t=det;if(!t){view='list';return render()}
  const team=n=>staff?((USR.find(u=>u.id===n.autor_id)||{}).rol||'cliente')!=='cliente':n.autor_id!==P.id;
  const dest=CON.filter(c=>(t.destinatarios||[]).includes(c.id)).map(conTxt).join(', ');
  const key=cliKey(t);
- $('#tkbody').innerHTML=`<div class="bar" style="margin-bottom:0"><button data-tk="back">← Volver</button>${staff?pres:''}</div>
+ $('#tkbody').innerHTML=`<div class="bar" style="margin-bottom:0"><button data-tk="back">← Volver</button>${staff?pres:''}${admin?'<button class="danger" data-tk="tdel" style="margin-left:auto">Eliminar ticket</button>':''}</div>
  <div class="tkh"><span class="tn ${esc(t.tipo)}">${esc(t.numero)}</span><span class="mut">${t.tipo==='I'?'Incidente':'Requerimiento'}</span></div><h2 style="margin:6px 0 0;font-size:24px">${esc(t.titulo)}</h2>
  <div class="meta">
  <div><span>Estado</span>${staff?sel('d-est',ESTADOS,t.estado):`<span class="es ${esc(t.estado)}">${esc(lab(ESTADOS,t.estado))}</span>`}</div>
@@ -1063,7 +1064,11 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-tk]'
  if(a==='com'||a==='int'){const ta=$(a==='com'?'#d-com':'#d-int'),txt=ta.value.trim();if(!txt)return toast('Escribe el texto primero');b.disabled=true;
   await q(sb.from('ticket_notas').insert({ticket_id:det.id,tipo:a==='com'?'comentario':'interna',texto:txt}));
   notas=await q(sb.from('ticket_notas').select('*').eq('ticket_id',det.id).order('created_at',{ascending:true}));det.updated_at=new Date().toISOString();renderDet();toast(a==='com'?(staff?'Mensaje enviado al cliente':'Mensaje enviado'):'Nota interna guardada (el cliente no la ve)')}
- if(a==='dsave'){const d=[...document.querySelectorAll('#d-dst .dst:checked')].map(i=>Number(i.value));await upd({destinatarios:d})}
+ if(a==='tdel'){if(!admin||!det)return;const t=det;
+ if(!confirm(`¿Eliminar el ticket ${t.numero} «${t.titulo}»?\n\nSe borran también su conversación, notas internas e historial. No se puede deshacer.`))return;
+ b.disabled=true;try{const{error,count}=await sb.from('tickets').delete({count:'exact'}).eq('id',t.id);if(error)throw error;if(count===0)throw new Error('No tienes permiso para eliminar tickets (falta actualizar la base de datos: ejecuta el supabase-instalar.sql nuevo).');
+  T=T.filter(x=>x.id!==t.id);det=null;view='list';render();toast(`Ticket ${t.numero} eliminado`)}catch(e){b.disabled=false;toast('No se pudo eliminar: '+(e.message||e))}return}
+if(a==='dsave'){const d=[...document.querySelectorAll('#d-dst .dst:checked')].map(i=>Number(i.value));await upd({destinatarios:d})}
  if(a==='mkpres'){const c=CLI.find(x=>x.id===det.cliente_id)||{};
   const num=window.appBridge.nuevoPresupuesto({cliente:{nombre:c.nombre||det.cliente_nombre||'',mail:c.email||'',tel:c.telefono||'',dir:c.direccion||''},obra:det.titulo+(det.descripcion?'\n'+det.descripcion:''),ticket:det.numero});
   await q(sb.from('tickets').update({presupuesto:num}).eq('id',det.id));det.presupuesto=num;toast(`Presupuesto Nº ${num} creado desde ${det.numero}`)}
