@@ -185,6 +185,10 @@ h2{font-size:20px;margin:28px 0 10px}
 <table class="stack" id="tl"><thead><tr><th>Tarea</th><th>Horas</th><th>Precio/h</th><th>Importe</th><th></th></tr></thead><tbody></tbody></table>
 <div class="bar" id="presets"></div>
 
+<h2>Adjuntos</h2>
+<div id="adj"></div>
+<div class="bar"><label class="btn">+ Adjuntar archivo (PDF, Excel, TXT, PNG, JPG)<input type="file" id="afile" multiple accept=".pdf,.xlsx,.xls,.xlsm,.ods,.csv,.txt,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg,text/plain,text/csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden></label><span class="mut" id="adjst" style="font-size:13px">Hasta 10 MB por archivo. Se guardan cifrados en tu cuenta y puedes enviarlos con el presupuesto.</span></div>
+
 <h2>Total</h2>
 <div class="row">
 <label>Descuento %<input type="number" step="any" inputmode="decimal" data-f="desc" placeholder="Porcentaje de descuento"></label>
@@ -202,6 +206,7 @@ h2{font-size:20px;margin:28px 0 10px}
 <label>Mensaje<textarea id="md-body" rows="8" placeholder="Texto del correo"></textarea></label>
 <label style="display:flex;gap:8px;align-items:center;font-size:15px"><input type="checkbox" id="md-pdf" style="width:20px;min-height:20px;margin:0"> Adjuntar el presupuesto en PDF</label>
 <label style="display:flex;gap:8px;align-items:center;font-size:15px"><input type="checkbox" id="md-apr" style="width:20px;min-height:20px;margin:0"> Incluir enlace para que el cliente apruebe el presupuesto en línea</label>
+<div id="md-adj"></div>
 <p id="md-msg" role="status" style="font-size:14px;min-height:1.2em;margin:8px 0"></p>
 <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end"><button type="button" data-md="cancel">Cancelar</button><button type="button" data-md="open">Abrir en mi correo</button><button type="button" class="pri" id="md-send" data-md="send">Enviar</button></div>
 </form></dialog>
@@ -221,9 +226,9 @@ summary{font:600 18px 'Space Grotesk',sans-serif;cursor:pointer;min-height:32px}
 <section id="v-cat" class="view" hidden>
 <details id="impbox">
 <summary>Importar o actualizar precios del proveedor</summary>
-<p style="font-size:15px">Sube la lista del proveedor en <b>Excel (.xlsx, .xls), PDF, CSV o TXT</b>, o pega filas copiadas de Excel. Columnas: <b>código · descripción · unidad · precio · proveedor</b> (el proveedor es opcional; si el archivo no tiene títulos, la app reconoce sola qué columna es el precio y cuál la descripción). Si el código ya existe, se actualiza su precio; si no, se añade.</p>
+<p style="font-size:15px">Sube la lista del proveedor en <b>Excel (.xlsx, .xls), PDF, CSV o TXT</b>, o pega filas copiadas de Excel. Columnas: <b>código · descripción · información · precio · proveedor</b> (información y proveedor son opcionales; si el archivo no tiene títulos, la app reconoce sola qué columna es el precio y cuál la descripción). Si el código ya existe, se actualiza su precio; si no, se añade.</p>
 <p id="cfinfo" class="mut" style="font-size:14px;margin:6px 0" hidden></p>
-<textarea id="ctxt" rows="6" placeholder="código;descripción;unidad;precio;proveedor (una línea por artículo)"></textarea>
+<textarea id="ctxt" rows="6" placeholder="código;descripción;información;precio;proveedor (una línea por artículo)"></textarea>
 <div class="bar">
 <label class="btn">Subir archivo (Excel, PDF, CSV, TXT)<input type="file" id="cfile" accept=".xlsx,.xls,.xlsm,.ods,.csv,.txt,.tsv,.pdf,application/pdf,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden></label>
 <label style="display:flex;gap:8px;align-items:center;font-size:15px">Precios del archivo en<select id="cmon" style="width:auto;margin:0"><option value="USD">U$S</option><option value="UYU">$ (se pasan a U$S)</option></select></label>
@@ -243,7 +248,7 @@ summary{font:600 18px 'Space Grotesk',sans-serif;cursor:pointer;min-height:32px}
 <p id="cinfo" class="mut"></p>
 <p id="csample" class="note" hidden>Estos artículos son de ejemplo: impórtalos desde la lista de tu proveedor y bórralos.</p>
 <p class="note">Importa <b>catalogo-security-warehouse.csv</b> (precios de <a href="https://www.securitywarehouse.com.uy/">Security Warehouse</a> en U$S sin IVA). El catálogo se guarda cifrado en este navegador y no queda en el archivo público.</p>
-<div class="scroll"><table class="stack" id="ct"><thead><tr><th>Código</th><th>Descripción</th><th>Ud</th><th>Precio costo</th><th>Proveedor</th><th>Actualizado</th><th></th></tr></thead><tbody></tbody></table></div>
+<div class="scroll"><table class="stack" id="ct"><thead><tr><th>Código</th><th>Descripción</th><th>Información</th><th>Precio costo</th><th>Proveedor</th><th>Actualizado</th><th></th></tr></thead><tbody></tbody></table></div>
 </section>
 
 <style>
@@ -397,6 +402,10 @@ html.apro body>*:not(#aprob):not(script):not(style){display:none!important}
 @media(display-mode:standalone){header{padding-top:env(safe-area-inset-top)}body{padding-bottom:env(safe-area-inset-bottom)}}
 .mdlg{border:0;border-radius:16px;padding:22px;width:min(560px,94vw);box-shadow:0 20px 60px #0004}.mdlg::backdrop{background:#0006}.mdlg label{display:block;margin:0 0 10px}
 button.danger{color:#b3261e;border-color:#e6b8b3;background:#fff}button.danger:hover{background:#fdecea}
+.nusr .nuo{display:flex;gap:8px;align-items:center;font-size:15px;margin:4px 0}.nusr .nuo input{width:20px;min-height:20px;margin:0}.nusr{margin-bottom:14px}
+.adjr{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:10px;padding:6px 6px 6px 12px;margin:0 0 6px}.adjr .adjn{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px}.adjr button{margin:0}.adjr .x{flex:none}
+#md-adj label{display:flex;gap:8px;align-items:center;font-size:15px}#md-adj input{width:20px;min-height:20px;margin:0}
+#ct td:nth-child(3) input{min-width:170px}
 .qtk{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:10px 0 4px;font-size:14px}.qtk:empty{display:none}.qtk button{margin:0}
 .emp{border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin:14px 0}
 details.emp{padding:0 16px}details.emp>summary{list-style:none;cursor:pointer;display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;padding:14px 0;font-size:16px}details.emp>summary::-webkit-details-marker{display:none}details.emp>summary:before{content:'›';display:inline-block;width:14px;font-size:20px;line-height:1;color:var(--mut);transition:transform .15s}details.emp[open]>summary:before{transform:rotate(90deg)}details.emp>summary .mut{font-size:13px;font-weight:400}details.emp[open]{padding-bottom:14px}details.emp[open]>summary{border-bottom:1px solid var(--line);margin-bottom:10px}.emp h4{margin:6px 0;font-size:15px}
@@ -504,7 +513,7 @@ function view(mode,o={}){const c=g('#gc');c.dataset.mode=mode;let h=head;
  if(mode==='sent')h+=`<h2>Revisa tu correo</h2><p>${o.text}</p><p>Si no llega en unos minutos, revisa la carpeta de spam.</p>${links([['glogin','Volver a iniciar sesión']])}`;
  if(mode==='forgot')h+=`<h2>Recuperar contraseña</h2><p>Te enviaremos un enlace para elegir una contraseña nueva.</p>${form(emailIn(LS.get('vigia_last')||''),'Enviar enlace')}${links([['glogin','Volver']])}`;
  if(mode==='code')h+=`<h2>Verificación en dos pasos</h2><p>Escribe el código de 6 dígitos que muestra Microsoft Authenticator o Google Authenticator para esta cuenta (puede figurar como «Velia», «Vigia» o con tu correo).</p>${form(codeIn,'Verificar')}${links([['gcancel','Cancelar']])}`;
- if(mode==='newpw')h+=`<h2>Nueva contraseña</h2><p>Elige la contraseña nueva para tu cuenta.</p>${form('<label>Nueva contraseña (mínimo 10 caracteres)<input type="password" id="gp" autocomplete="new-password" minlength="10" required></label><label>Repetir<input type="password" id="gp2" autocomplete="new-password" required></label>','Guardar contraseña')}`;
+ if(mode==='newpw')h+=o.inv?`<h2>Bienvenido a Velia</h2><p>Elige la contraseña con la que vas a entrar al portal.</p>`:`<h2>Nueva contraseña</h2><p>Elige la contraseña nueva para tu cuenta.</p>`;if(mode==='newpw')h+=`${form('<label>Nueva contraseña (mínimo 10 caracteres)<input type="password" id="gp" autocomplete="new-password" minlength="10" required></label><label>Repetir<input type="password" id="gp2" autocomplete="new-password" required></label>','Guardar contraseña')}`;
  if(mode==='newvault')h+=`<h2>Tu código de recuperación</h2><p>Tus datos se cifran con tu contraseña antes de subirlos. Si algún día olvidas la contraseña, este código es la <b>única forma</b> de recuperarlos. Anótalo o guárdalo en tu gestor de contraseñas.</p><div class="sec" id="rc">${escH(RC)}</div>${form('<label class="gchk"><input type="checkbox" id="gsaved" required> Guardé el código en un lugar seguro.</label>','Continuar')}`;
  if(mode==='recover')h+=`<h2>Recuperar tus datos</h2><p>Tu contraseña cambió desde la última vez que se guardaron los datos. Escribe tu <b>código de recuperación</b> para volver a abrirlos.</p>${form('<label>Código de recuperación<input id="grc" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX" required></label>','Recuperar')}${links([['glost','No tengo el código'],['gcancel','Cancelar']])}`;
  if(mode==='lost')h+=`<h2>Sin código de recuperación</h2><p>Sin la contraseña anterior ni el código de recuperación, los datos guardados <b>no se pueden descifrar</b>: nadie, ni Supabase, puede abrirlos.</p><p>Puedes volver a intentar con tu contraseña anterior, o empezar de cero (se reemplazan los datos guardados de esta cuenta).</p>${links([['gcancel','Volver'],['gwipe','Empezar de cero']])}`;
@@ -576,6 +585,10 @@ window.vMfaCancel=async()=>{try{if(mfaPend)await sb.auth.mfa.unenroll({factorId:
 window.vMfaDisable=async code=>{const f=await verifiedTotp();if(!f)return'';const r=await sb.auth.mfa.challengeAndVerify({factorId:f.id,code:String(code).replace(/\D/g,'')});if(r.error)return msgOf(r.error);
  await mfaMark(false);const{error}=await sb.auth.mfa.unenroll({factorId:f.id});if(error)await mfaMark(true);if(error)return msgOf(error);return''};
 window.vChangePw=async pw=>{const{error}=await sb.auth.updateUser({password:pw});if(error)return msgOf(error);if(!DEKRAW)return'';BOX.wp=await wrap(pw,DEKRAW);return await flush()?'':'La contraseña cambió, pero no se pudo guardar el cifrado nuevo. Se reintentará solo.'};
+// adjuntos: se cifran con la misma clave de tus datos (iv de 12 bytes + contenido cifrado)
+window.vUid=()=>UID;
+window.vEncFile=async u8=>{if(!DK)throw new Error('Sesión cerrada');const iv=rnd(12),ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},DK,u8)),o=new Uint8Array(12+ct.length);o.set(iv);o.set(ct,12);return o};
+window.vDecFile=async u8=>{if(!DK)throw new Error('Sesión cerrada');return new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:u8.slice(0,12)},DK,u8.slice(12)))};
 window.vNewRC=async()=>{const rc=newRC();BOX.wr=await wrap(normRC(rc),DEKRAW);return await flush()?rc:''};
 window.vExport=async()=>{await flush();return JSON.stringify({app:'vigia-presupuestos',v:3,email:EMAIL,box:BOX})};
 window.vImportOld=async(text,pw)=>{let o;try{o=JSON.parse(text)}catch(e){return null}
@@ -589,7 +602,7 @@ window.vImportOld=async(text,pw)=>{let o;try{o=JSON.parse(text)}catch(e){return 
  const ed=H.get('error_description');
  try{const{data:{session}}=await sb.auth.getSession();const t=H.get('type');
   if(ed){history.replaceState(null,'',APPURL);return view('login',{ok:/expired|invalid/i.test(ed+H.get('error_code'))?'El enlace venció o ya se usó. Pide uno nuevo.':escH(ed)})}
-  if(t==='recovery'&&session){if(await needsAal2()){afterCode=()=>view('newpw');return view('code')}return view('newpw')}
+  if((t==='recovery'||t==='invite')&&session){const o=t==='invite'?{inv:1}:{};if(await needsAal2()){afterCode=()=>view('newpw',o);return view('code')}return view('newpw',o)}
   if(session)await sb.auth.signOut({scope:'local'});
   history.replaceState(null,'',APPURL);
   view('login',(t==='signup'||t==='email'||t==='magiclink')?{ok:'Correo confirmado. Ya puedes iniciar sesión.'}:{})}
@@ -660,7 +673,7 @@ function renderTkLink(){const d=$('#qtk');if(!d)return;const P=window.PROFILE;if
  if(cur.ticket)d.innerHTML=`<span>Ticket vinculado: <b>${esc(cur.ticket)}</b>${cur.estado==='Aceptado'?' · presupuesto aprobado':''}</span><button data-a="vertk">Ver ticket</button>`;
  else if(cur.estado==='Aceptado')d.innerHTML=`<span><b>Presupuesto aprobado.</b> Genera el ticket de trabajo para coordinar la ejecución.</span><button class="pri" data-a="mktk">Crear ticket de trabajo</button>`;
  else d.innerHTML=`<span class="mut">Cuando el cliente lo apruebe, cambia el estado a <b>Aceptado</b> para generar el ticket de trabajo.</span>`}
-function renderEd(){$$('[data-f]').forEach(e=>e.value=getP(cur,e.dataset.f)??'');fillDir();renderTkLink();renderPresets();renderRows();renderSum();renderSheet()}
+function renderEd(){$$('[data-f]').forEach(e=>e.value=getP(cur,e.dataset.f)??'');fillDir();renderTkLink();renderAdj();renderPresets();renderRows();renderSum();renderSheet()}
 function renderRows(){
  const ni=(r,k,v)=>`<input class="n" data-r="${r}" data-k="${k}" type="number" step="any" inputmode="decimal" value="${esc(v)}">`;
  $('#tm tbody').innerHTML=cur.mat.map(m=>`<tr data-id="${esc(m.id)}"><td><input data-r="mat" data-k="desc" value="${esc(m.desc)}" placeholder="Descripción">${m.cod?`<small>${esc(m.cod)}</small>`:''}</td><td>${ni('mat','cant',m.cant)}</td><td><input class="n" data-r="mat" data-k="ud" value="${esc(m.ud)}"></td><td>${ni('mat','costo',m.costo)}</td><td>${ni('mat','margen',m.margen)}</td><td class="num" id="t-${esc(m.id)}">${F(pu(m)*N(m.cant))}</td><td><button class="x" data-a="del" data-r="mat" aria-label="Quitar línea">×</button></td></tr>`).join('')||'<tr><td colspan="7" class="empty">Busca un artículo arriba o añade una línea manual.</td></tr>';
@@ -682,14 +695,14 @@ function renderSheet(){const q=cur,t=tot(q),c=q.cliente||{};
 
 function sug(){const f=$('#q').value.trim().toLowerCase(),box=$('#sug');if(!f){box.innerHTML='';return}
  const w=f.split(/\s+/),m=C.filter(c=>{const s=(c.cod+' '+c.desc).toLowerCase();return w.every(x=>s.includes(x))}).slice(0,8);
- box.innerHTML=m.map(c=>`<button data-a="pick" data-id="${esc(c.id)}"><span>${esc(c.desc)}<small>${esc(c.cod)} · ${esc(c.ud)}</small></span><b>U$S ${fmtN(N(c.precio))}</b></button>`).join('')||'<p class="mut" style="margin:4px">Sin resultados. Usa «Línea manual».</p>'}
-function pick(id){const c=C.find(x=>x.id===id);if(!c)return;cur.mat.push({id:uid(),cod:c.cod,desc:c.desc,ud:c.ud,cant:1,costo:enQ(c.precio,'USD'),margen:S.margen});$('#q').value='';$('#sug').innerHTML='';persist();renderRows();renderSum();renderSheet();$('#q').focus()}
+ box.innerHTML=m.map(c=>`<button data-a="pick" data-id="${esc(c.id)}"><span>${esc(c.desc)}<small>${esc(c.cod)}${c.info?' · '+esc(c.info):''}</small></span><b>U$S ${fmtN(N(c.precio))}</b></button>`).join('')||'<p class="mut" style="margin:4px">Sin resultados. Usa «Línea manual».</p>'}
+function pick(id){const c=C.find(x=>x.id===id);if(!c)return;cur.mat.push({id:uid(),cod:c.cod,desc:c.desc,ud:c.ud||'ud',cant:1,costo:enQ(c.precio,'USD'),margen:S.margen});$('#q').value='';$('#sug').innerHTML='';persist();renderRows();renderSum();renderSheet();$('#q').focus()}
 
 function renderCat(){const f=($('#cq').value||'').toLowerCase(),m=catFilter();
  $('#cinfo').textContent=`${C.length} artículos${f?` · ${m.length} coinciden`:''}${m.length>200?' · se muestran los primeros 200':''}`;
  const smp=C.some(c=>c.prov==='Ejemplo');$('#csample').hidden=!smp;if(smp||!C.length)$('#impbox').open=true;
- $('#ct tbody').innerHTML=m.slice(0,200).map(c=>`<tr data-id="${esc(c.id)}"><td><input data-c="cod" value="${esc(c.cod)}"></td><td><input data-c="desc" value="${esc(c.desc)}"></td><td><input data-c="ud" value="${esc(c.ud)}"></td><td><input data-c="precio" type="number" step="any" inputmode="decimal" value="${esc(c.precio)}"></td><td><input data-c="prov" value="${esc(c.prov||'')}"></td><td class="mut">${c.act?fd(c.act):''}</td><td><button class="x" data-a="cdel" aria-label="Borrar artículo">×</button></td></tr>`).join('')||'<tr><td colspan="7" class="mut">El catálogo está vacío. Importa la lista de tu proveedor.</td></tr>'}
-function catFilter(){const f=($('#cq').value||'').toLowerCase().split(/\s+/).filter(Boolean);return C.filter(c=>{const s=(c.cod+' '+c.desc+' '+(c.prov||'')).toLowerCase();return f.every(x=>s.includes(x))})}
+ $('#ct tbody').innerHTML=m.slice(0,200).map(c=>`<tr data-id="${esc(c.id)}"><td><input data-c="cod" value="${esc(c.cod)}"></td><td><input data-c="desc" value="${esc(c.desc)}"></td><td><input data-c="info" value="${esc(c.info||'')}" placeholder="Notas, stock, link…" title="${esc(c.info||'')}"></td><td><input data-c="precio" type="number" step="any" inputmode="decimal" value="${esc(c.precio)}"></td><td><input data-c="prov" value="${esc(c.prov||'')}"></td><td class="mut">${c.act?fd(c.act):''}</td><td><button class="x" data-a="cdel" aria-label="Borrar artículo">×</button></td></tr>`).join('')||'<tr><td colspan="7" class="mut">El catálogo está vacío. Importa la lista de tu proveedor.</td></tr>'}
+function catFilter(){const f=($('#cq').value||'').toLowerCase().split(/\s+/).filter(Boolean);return C.filter(c=>{const s=(c.cod+' '+c.desc+' '+(c.prov||'')+' '+(c.info||'')).toLowerCase();return f.every(x=>s.includes(x))})}
 // ---- librerías que se cargan solo cuando hacen falta
 const LIBS={xlsx:['https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js','XLSX'],pdf:['https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js','pdfjsLib'],
  pdfw:'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js',h2p:['https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js','html2pdf']};
@@ -714,7 +727,7 @@ async function readCatFile(f){const ext=(f.name.split('.').pop()||'').toLowerCas
   say(`${f.name}: ${rows.length} filas leídas${extra}. Revisa y pulsa Importar.`)}
  catch(e){say('No se pudo leer el archivo: '+(e.message||e))}}
 // busca la fila de títulos (al menos 2 celdas cortas tipo «Código», «Descripción», «Precio») entre las primeras filas
-const HDR=/^(c[oó]d|codigo|sku|ref|desc|art[ií]c|produc|detalle|nombre|prec|pvp|costo|importe|valor|unid|ud\b|u\.?m|medida|marca|prov)/i;
+const HDR=/^(c[oó]d|codigo|sku|ref|desc|art[ií]c|produc|detalle|nombre|prec|pvp|costo|importe|valor|unid|ud\b|u\.?m|medida|marca|prov|info|nota|observ)/i;
 const hdrIdx=rows=>{for(let i=0;i<Math.min(12,rows.length);i++)if(rows[i].filter(c=>String(c).trim().length<=30&&HDR.test(String(c).trim())).length>=2)return i;return -1};
 const ES_PRECIO=v=>/^(u\$s|us\$|usd|\$|uyu)?\s*-?[\d.,]+\s*(u\$s|usd|\$)?$/i.test(String(v).trim())&&N(v)>0;
 // adivina columnas cuando no hay títulos: precio = la más numérica con decimales, descripción = la de texto más largo
@@ -729,15 +742,15 @@ function importCat(txt,head){const lines=txt.replace(/\r/g,'').split('\n').filte
  const f=lines[0],d=f.includes('\t')?'\t':(f.split(';').length>=f.split(',').length?';':',');let rows=lines.map(l=>splitLine(l,d));
  let ix=null;
  if(head&&hdrIdx(rows)>0)rows=rows.slice(hdrIdx(rows));if(head&&hdrIdx(rows)!==0)head=false;
- if(head){const H=rows[0].map(h=>h.toLowerCase()),fi=(re,def)=>{const i=H.findIndex(h=>re.test(h));return i>-1?i:def};ix={cod:fi(/c[oó]d|sku|ref/,0),desc:fi(/desc|art[ií]c|nombre|produc|detalle/,1),ud:fi(/^ud|unid|medida|u\.?m/,-1),precio:fi(/prec|pvp|costo|importe|valor|lista/,3),prov:fi(/prov|marca/,-1)};if(!H.some(h=>/prec|pvp|costo|importe|valor|lista/.test(h)))ix=null;rows=rows.slice(1)}
+ if(head){const H=rows[0].map(h=>h.toLowerCase()),fi=(re,def)=>{const i=H.findIndex(h=>re.test(h));return i>-1?i:def};ix={cod:fi(/c[oó]d|sku|ref/,0),desc:fi(/desc|art[ií]c|nombre|produc|detalle/,1),ud:fi(/^ud|unid|medida|u\.?m/,-1),info:fi(/^info|nota|observ|coment|stock|garant/,-1),precio:fi(/prec|pvp|costo|importe|valor|lista/,3),prov:fi(/prov|marca/,-1)};if(!H.some(h=>/prec|pvp|costo|importe|valor|lista/.test(h)))ix=null;rows=rows.slice(1)}
  if(!ix)ix=guessIx(rows);
  const mon=$('#cmon')?$('#cmon').value:'USD',tcv=N(S.tc);if(mon==='UYU'&&!tcv)return toast('Para pasar precios en $ a U$S, escribe el tipo de cambio en Mi empresa');
  let sk=0;
  let a=0,u=0;const now=today();
  for(const r of rows){const g=k=>ix[k]>=0?String(r[ix[k]]??'').trim():'';const p0=N(g('precio'));if(!ES_PRECIO(g('precio'))){sk++;continue}
-  const it={cod:g('cod'),desc:g('desc'),ud:g('ud')||'ud',precio:r2(mon==='UYU'?p0/tcv:p0),prov:g('prov')};if(!it.desc&&!it.cod){sk++;continue}
+  const it={cod:g('cod'),desc:g('desc'),ud:g('ud')||'ud',info:g('info'),precio:r2(mon==='UYU'?p0/tcv:p0),prov:g('prov')};if(!it.desc&&!it.cod){sk++;continue}
   const ex=C.find(c=>it.cod?c.cod===it.cod:c.desc.toLowerCase()===it.desc.toLowerCase());
-  if(ex){ex.precio=it.precio;if(it.desc)ex.desc=it.desc;if(g('ud'))ex.ud=it.ud;if(it.prov)ex.prov=it.prov;ex.act=now;u++}else{C.push({id:uid(),...it,act:now});a++}}
+  if(ex){ex.precio=it.precio;if(it.desc)ex.desc=it.desc;if(g('ud'))ex.ud=it.ud;if(it.info)ex.info=it.info;if(it.prov)ex.prov=it.prov;ex.act=now;u++}else{C.push({id:uid(),...it,act:now});a++}}
  W('pres_c',C);renderCat();toast(`${a} artículos nuevos · ${u} precios actualizados${sk?` · ${sk} filas sin precio omitidas`:''}`);$('#ctxt').value='';const fi=$('#cfinfo');if(fi)fi.hidden=true}
 function dl(name,text,type){try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();a.remove()}catch(e){}
  try{navigator.clipboard.writeText(text).then(()=>toast('Descargado (y copiado al portapapeles)'),()=>toast('Archivo generado'))}catch(e){toast('Archivo generado')}}
@@ -799,7 +812,7 @@ function abrirCorreo(to,sub,body){try{navigator.clipboard.writeText(body).catch(
  toast(app==='gmail'?'Se abrió Gmail. Adjunta el PDF antes de enviar (el texto también quedó copiado).':app==='zoho'?'Se abrió Zoho Mail. Si falta el texto, pégalo (quedó copiado). Adjunta el PDF antes de enviar.':'Se abrió tu correo (el texto también quedó copiado). Adjunta el PDF antes de enviar.')}
 function abrirEnvio(){const d=$('#mdlg'),c=cur.cliente||{},P=window.PROFILE;
  if(!d||!window.sbClient||!P||!['admin','tecnico'].includes(P.rol))return abrirCorreo(c.mail,mailAsunto(),mailTexto());
- $('#md-to').value=c.mail||'';$('#md-cc').value='';$('#md-sub').value=mailAsunto();$('#md-body').value=mailTexto();$('#md-pdf').checked=true;$('#md-apr').checked=true;mdMsg('');$('#md-send').disabled=false;
+ $('#md-to').value=c.mail||'';$('#md-cc').value='';$('#md-sub').value=mailAsunto();$('#md-body').value=mailTexto();$('#md-pdf').checked=true;$('#md-apr').checked=true;mdMsg('');$('#md-adj').innerHTML=(cur.adj||[]).map(a=>`<label><input type="checkbox" data-mda="${esc(a.id)}" checked> Adjuntar ${esc(a.nombre)} <small class="mut">(${fsz(N(a.tam))})</small></label>`).join('');$('#md-send').disabled=false;
  $('#md-from').textContent='Se envía desde la cuenta configurada en Mi empresa → Correo.';
  if(P.rol==='admin')window.sbClient.rpc('correo_config').then(({data})=>{if(data&&data.host)$('#md-from').textContent=`Se envía desde ${data.from||data.user} (${data.host}).`;else if(data)$('#md-from').innerHTML='<b>Aún no configuraste el servidor de correo.</b> Hazlo en Mi empresa → Correo, o usa «Abrir en mi correo».'}).catch(()=>{});
  d.showModal();setTimeout(()=>$('#md-to').focus(),50)}
@@ -810,6 +823,38 @@ async function pdfBase64(){const H2P=await lib('h2p'),org=$('#sheet'),box=docume
  const os=[...org.querySelectorAll('svg')],cs=[...cl.querySelectorAll('svg')];cs.forEach((s,i)=>{const r=os[i]&&os[i].getBoundingClientRect();if(r&&r.width){s.setAttribute('width',Math.round(r.width));s.setAttribute('height',Math.round(r.height));s.style.width=r.width+'px';s.style.height=r.height+'px'}});
  try{const uri=await H2P().set({margin:[10,10,12,10],filename:`Presupuesto-${cur.num}.pdf`,image:{type:'jpeg',quality:0.95},html2canvas:{scale:2,useCORS:true,backgroundColor:'#ffffff'},jsPDF:{unit:'mm',format:'a4',orientation:'portrait'},pagebreak:{mode:['css','legacy'],avoid:'tr'}}).from(cl).outputPdf('datauristring');
   return uri.slice(uri.indexOf(',')+1)}finally{box.remove();org.id='sheet'}}
+// ===== Adjuntos del presupuesto (cifrados con la clave de tu cuenta, en Supabase Storage) =====
+const ADJ_OK=/\.(pdf|xlsx|xls|xlsm|ods|csv|txt|png|jpe?g)$/i,ADJ_MAX=10*1024*1024,ADJ_MAIL=15*1024*1024;
+const ADJ_MIME={pdf:'application/pdf',png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',txt:'text/plain',csv:'text/csv',xls:'application/vnd.ms-excel',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',xlsm:'application/vnd.ms-excel.sheet.macroEnabled.12',ods:'application/vnd.oasis.opendocument.spreadsheet'};
+const adjExt=n=>(String(n).match(/\.([a-z0-9]+)$/i)||[])[1]?.toLowerCase()||'';
+const fsz=n=>n<1024?n+' B':n<1048576?Math.round(n/1024)+' KB':(n/1048576).toFixed(1).replace('.',',')+' MB';
+const adjIco=n=>({pdf:'📄',png:'🖼️',jpg:'🖼️',jpeg:'🖼️',txt:'📝',csv:'📊',xls:'📊',xlsx:'📊',xlsm:'📊',ods:'📊'})[adjExt(n)]||'📎';
+const adjBucket=()=>window.sbClient.storage.from('adjuntos');
+const adjErr=e=>{const m=String(e&&(e.message||e.error)||e||'');return /bucket not found|not found/i.test(m)?'Falta crear el espacio de adjuntos: ejecuta el supabase-instalar.sql nuevo.':/row-level|security|unauthorized|403/i.test(m)?'Sin permiso para guardar adjuntos (revisa que hayas entrado con el código del celular si lo tienes activado).':/size|large|413/i.test(m)?'El archivo es demasiado grande (máximo 10 MB).':m}
+function renderAdj(){const box=$('#adj');if(!box)return;const L=cur.adj||[];
+ box.innerHTML=L.map(a=>`<div class="adjr" data-adj="${esc(a.id)}"><span class="adjn" title="${esc(a.nombre)}">${adjIco(a.nombre)} ${esc(a.nombre)} <small class="mut">${fsz(N(a.tam))}</small></span><button type="button" data-ad="ver">Descargar</button><button type="button" class="x" data-ad="del" aria-label="Quitar adjunto">×</button></div>`).join('')||'<p class="mut" style="font-size:14px;margin:0 0 6px">Sin archivos adjuntos.</p>'}
+async function addAdj(files){const st=$('#adjst');if(!window.sbClient||!window.vEncFile)return toast('Los adjuntos necesitan la sesión iniciada en la app.');
+ const q=cur;let ok=0;
+ for(const f of files){if(!ADJ_OK.test(f.name)){toast(`«${f.name}»: solo PDF, Excel, TXT, CSV, PNG o JPG`);continue}if(f.size>ADJ_MAX){toast(`«${f.name}» pesa ${fsz(f.size)}: el máximo es 10 MB`);continue}
+  st.textContent=`Subiendo ${f.name}…`;
+  try{const id=uid(),path=`${window.vUid()}/${q.id}/${id}`,enc=await window.vEncFile(new Uint8Array(await f.arrayBuffer()));
+   const{error}=await adjBucket().upload(path,new Blob([enc],{type:'application/octet-stream'}),{contentType:'application/octet-stream',upsert:false});if(error)throw error;
+   q.adj=(q.adj||[]).concat({id,nombre:f.name.slice(0,150),tipo:f.type||ADJ_MIME[adjExt(f.name)]||'application/octet-stream',tam:f.size,path,fecha:today()});ok++;
+   if(q===cur){persist();renderAdj()}else{W('pres_q',Q)}}
+  catch(e){toast(`No se pudo subir «${f.name}»: ${adjErr(e)}`)}}
+ st.textContent=ok?`${ok} archivo${ok>1?'s':''} adjunto${ok>1?'s':''}.`:'Hasta 10 MB por archivo. Se guardan cifrados en tu cuenta y puedes enviarlos con el presupuesto.'}
+async function adjBlob(a){const{data,error}=await adjBucket().download(a.path);if(error)throw error;return new Blob([await window.vDecFile(new Uint8Array(await data.arrayBuffer()))],{type:a.tipo||'application/octet-stream'})}
+const b64Blob=b=>new Promise((ok,ko)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).slice(String(r.result).indexOf(',')+1));r.onerror=()=>ko(r.error);r.readAsDataURL(b)});
+// borra del servidor los archivos que ya no usa ningún presupuesto (las copias duplicadas comparten archivos)
+function adjLimpiar(list){const usados=new Set(Q.flatMap(q=>(q.adj||[]).map(a=>a.path)));const paths=(list||[]).map(a=>a.path).filter(p=>p&&!usados.has(p));if(paths.length&&window.sbClient)adjBucket().remove(paths).catch(()=>{})}
+document.addEventListener('change',e=>{if(e.target.id!=='afile')return;const fs=[...e.target.files];e.target.value='';if(fs.length)addAdj(fs)});
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-ad]');if(!b)return;const a=(cur.adj||[]).find(x=>x.id===b.closest('[data-adj]').dataset.adj);if(!a)return;
+ if(b.dataset.ad==='del'){if(!b.dataset.arm){b.dataset.arm=1;b.textContent='¿Quitar?';setTimeout(()=>{if(b.isConnected){delete b.dataset.arm;b.textContent='×'}},3000);return}
+  cur.adj=cur.adj.filter(x=>x.id!==a.id);persist();renderAdj();adjLimpiar([a]);toast('Adjunto quitado');return}
+ b.disabled=true;const t0=b.textContent;b.textContent='Descargando…';
+ try{const bl=await adjBlob(a),u=URL.createObjectURL(bl),l=document.createElement('a');l.href=u;l.download=a.nombre;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}
+ catch(x){toast('No se pudo abrir el adjunto: '+adjErr(x))}finally{b.disabled=false;b.textContent=t0}});
+
 async function crearEnlace(){const sb=window.sbClient,v=N(cur.validez)?addDays(cur.fecha,cur.validez):'';
  const{data,error}=await sb.rpc('aprobacion_crear',{p:{numero:String(cur.num),cliente:(cur.cliente&&cur.cliente.nombre)||'',total:F(tot(cur).total),html:$('#sheet').innerHTML,vence:v,ticket:cur.ticket||''}});
  if(error)throw new Error(/aprobacion_crear|schema cache|does not exist/i.test(error.message)?'Falta actualizar la base de datos: ejecuta el supabase-instalar.sql nuevo.':error.message);
@@ -819,8 +864,11 @@ async function enviarMail(){const para=listaMails($('#md-to').value),cc=listaMai
  if(!para.length)return mdMsg('Escribe al menos un destinatario.',false);if(bad.length)return mdMsg('Revisa estos correos: '+bad.join(', '),false);
  const sub=$('#md-sub').value.trim()||mailAsunto(),body=$('#md-body').value;$('#md-send').disabled=true;
  try{let adj=null;if($('#md-pdf').checked){mdMsg('Generando el PDF…');adj={nombre:`Presupuesto-${String(cur.num).replace(/[^\w.-]+/g,'-')}.pdf`,base64:await pdfBase64()}}
+  const sel=(cur.adj||[]).filter(a=>$(`#md-adj [data-mda="${a.id}"]`)?.checked),otros=[];
+  if(sel.reduce((n,a)=>n+N(a.tam),0)>ADJ_MAIL)throw new Error('Los adjuntos elegidos suman más de 15 MB: desmarca alguno.');
+  for(const a of sel){mdMsg(`Preparando ${a.nombre}…`);otros.push({nombre:a.nombre,tipo:a.tipo,base64:await b64Blob(await adjBlob(a))})}
   let txt=body,boton=null;if($('#md-apr').checked){mdMsg('Creando el enlace de aprobación…');const l=await crearEnlace();txt+=textoEnlace(l);boton={url:l,texto:'Ver y aprobar el presupuesto'}}
-  mdMsg('Enviando…');const{data,error}=await window.sbClient.functions.invoke('notificar-ticket',{body:{accion:'enviar',para,cc,asunto:sub,texto:txt,adjunto:adj,boton}});
+  mdMsg('Enviando…');const{data,error}=await window.sbClient.functions.invoke('notificar-ticket',{body:{accion:'enviar',para,cc,asunto:sub,texto:txt,adjunto:adj,adjuntos:otros,boton}});
   let r=data;if(error){try{r=await error.context.json()}catch(e){r={ok:false,error:error.message}}}
   if(!r||!r.ok)throw new Error((r&&r.error)||'Sin respuesta de la función «notificar-ticket». ¿Está desplegada la versión nueva?');
   marcarEnviado();$('#mdlg').close();toast('Presupuesto enviado a '+para.join(', '));
@@ -872,15 +920,15 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||
  case'del':cur[b.dataset.r]=cur[b.dataset.r].filter(x=>x.id!==id);persist();renderRows();renderSum();renderSheet();break;
  case'refresh':{let n=0;cur.mat.forEach(m=>{const c=m.cod&&C.find(x=>x.cod===m.cod);if(c){const v=enQ(c.precio,'USD');if(v!==N(m.costo)){m.costo=v;n++}}});persist();renderEd();toast(n?`${n} costos actualizados`:'Los costos ya coinciden con el catálogo');break}
  case'pick':pick(b.dataset.id);break;
- case'cadd':C.unshift({id:uid(),cod:'',desc:'',ud:'ud',precio:0,prov:'',act:today()});W('pres_c',C);$('#cq').value='';renderCat();$('#ct input')?.focus();break;
+ case'cadd':C.unshift({id:uid(),cod:'',desc:'',ud:'ud',info:'',precio:0,prov:'',act:today()});W('pres_c',C);$('#cq').value='';renderCat();$('#ct input')?.focus();break;
  case'cdel':C=C.filter(c=>c.id!==id);W('pres_c',C);renderCat();break;
  case'cimp':importCat($('#ctxt').value,$('#chead').checked);break;
- case'cexp':dl(`catalogo-${today()}.csv`,'﻿codigo;descripcion;unidad;precio;proveedor;actualizado\n'+C.map(c=>[c.cod,c.desc,c.ud,String(c.precio).replace('.',','),c.prov,c.act].map(csvq).join(';')).join('\n'),'text/csv');break;
+ case'cexp':dl(`catalogo-${today()}.csv`,'﻿codigo;descripcion;informacion;precio;proveedor;actualizado\n'+C.map(c=>[c.cod,c.desc,c.info||'',String(c.precio).replace('.',','),c.prov,c.act].map(csvq).join(';')).join('\n'),'text/csv');break;
  case'pct':{const p=N($('#pct').value);if(!p)return toast('Escribe un porcentaje, por ejemplo 8 o -5');const m=catFilter();m.forEach(c=>{c.precio=r2(N(c.precio)*(1+p/100));c.act=today()});W('pres_c',C);renderCat();toast(`${m.length} precios ajustados ${p>0?'+':''}${p}%`);$('#pct').value='';break}
  case'open':cur=Q.find(q=>q.id===id);W('pres_cur',cur.id);show('pres');break;
  case'ldup':dupQ(Q.find(q=>q.id===id));break;
  case'ldel':if(!b.dataset.arm){b.dataset.arm=1;b.textContent='¿Seguro?';setTimeout(()=>{if(b.isConnected){delete b.dataset.arm;b.textContent='Borrar'}},3000);break}
-  Q=Q.filter(q=>q.id!==id);W('pres_q',Q);if(cur.id===id){cur=Q[0]||null;if(!cur)newQ()}renderList();toast('Presupuesto borrado');break;
+  {const gone=Q.find(q=>q.id===id);Q=Q.filter(q=>q.id!==id);W('pres_q',Q);adjLimpiar(gone&&gone.adj);}if(cur.id===id){cur=Q[0]||null;if(!cur)newQ()}renderList();toast('Presupuesto borrado');break;
  case'bk':window.vExport().then(v=>{if(v)dl(`vigia-copia-cifrada-${today()}.json`,v,'application/json');else toast('No se pudo leer la copia')});break;
  case'impgo':window.vImportOld(impText,$('#impp').value).then(doImport);break;
  case'impx':$('#impw').hidden=true;impText='';break;
@@ -1033,10 +1081,25 @@ function renderCli(){$('#tkbody').innerHTML=`<div class="tkform"><h3 style="marg
  <p class="mut" style="font-size:14px">Cuando un contacto crea su cuenta en el portal con su mismo correo, queda vinculado a su empresa automáticamente y ve sus tickets.</p>`}
 const partDe=u=>PART().find(c=>c.email===String(u.email||'').toLowerCase());
 function renderUsr(){const cli=[['','— Pendiente (sin autorizar)'],['__part','Particular (sin empresa)'],...CLI.map(c=>[String(c.id),c.nombre]),['__new','+ Crear empresa nueva…']];
- $('#tkbody').innerHTML=`<p class="mut" style="font-size:15px">Quien crea una cuenta aparece aquí como <b>cliente pendiente</b>. Para autorizarlo elige su empresa, <b>Particular (sin empresa)</b> o crea una empresa nueva, y pulsa <b>Guardar</b>: queda registrado como contacto. También puedes cambiarlo a <b>técnico</b>.</p>
+ $('#tkbody').innerHTML=`<details class="emp nusr"${USRNEW?' open':''}><summary><b>+ Agregar usuario</b><span class="mut">Invitación por correo o contraseña definida por ti</span></summary><div class="empb">
+ <div class="row"><label>Correo<input id="nu-mail" type="email" autocomplete="off" placeholder="Correo de la persona"></label><label>Nombre<input id="nu-nom" autocomplete="off" placeholder="Nombre y apellido"></label></div>
+ <div class="row"><label>Rol<select id="nu-rol">${opts([['cliente','Cliente'],['tecnico','Técnico'],['admin','Administrador']],'cliente')}</select></label><label id="nu-empL">Empresa<select id="nu-emp">${opts([['__part','Particular (sin empresa)'],...CLI.map(c=>[String(c.id),c.nombre])],'__part')}</select></label></div>
+ <label class="nuo"><input type="radio" name="nu-modo" value="invitar" checked> Enviarle un correo para que <b>cree su contraseña</b> (recomendado)</label>
+ <label class="nuo"><input type="radio" name="nu-modo" value="clave"> <b>Definir yo la contraseña</b> y dársela personalmente</label>
+ <div id="nu-claveB" hidden><div class="row"><label>Contraseña (mínimo 10 caracteres)<input id="nu-clave" type="password" autocomplete="new-password" minlength="10" placeholder="Contraseña inicial"></label><label>Repetir<input id="nu-clave2" type="password" autocomplete="new-password" placeholder="Repetir contraseña"></label></div>
+ <label class="nuo"><input type="checkbox" id="nu-aviso" checked> Avisarle por correo que su cuenta está lista (la contraseña no se envía)</label></div>
+ <div class="bar"><button class="pri" data-tk="ucrear">Crear usuario</button><span class="mut" id="nu-msg" style="font-size:14px"></span></div></div></details>
+ <p class="mut" style="font-size:15px">Quien crea una cuenta aparece aquí como <b>cliente pendiente</b>. Para autorizarlo elige su empresa, <b>Particular (sin empresa)</b> o crea una empresa nueva, y pulsa <b>Guardar</b>: queda registrado como contacto. También puedes cambiarlo a <b>técnico</b>.</p>
  <div class="scroll"><table class="stack"><thead><tr><th>Correo</th><th>Nombre</th><th>Rol</th><th>Empresa (si es cliente)</th><th></th></tr></thead><tbody>
- ${USR.map(u=>`<tr data-id="${esc(u.id)}"><td>${esc(u.email)}${u.rol==='cliente'&&!u.cliente_id&&!partDe(u)?' <span class="tag">PENDIENTE</span>':''}</td><td><input data-uf="nombre" value="${esc(u.nombre||'')}"></td><td><select data-uf="rol"${u.id===P.id?' disabled':''}>${opts([['admin','Administrador'],['tecnico','Técnico'],['cliente','Cliente']],u.rol)}</select></td><td><select data-uf="cliente_id">${opts(cli,u.cliente_id!=null?String(u.cliente_id):(partDe(u)?'__part':''))}</select></td><td><button data-tk="usave">Guardar</button></td></tr>`).join('')}
+ ${USR.map(u=>`<tr data-id="${esc(u.id)}"><td>${esc(u.email)}${u.rol==='cliente'&&!u.cliente_id&&!partDe(u)?' <span class="tag">PENDIENTE</span>':''}</td><td><input data-uf="nombre" value="${esc(u.nombre||'')}"></td><td><select data-uf="rol"${u.id===P.id?' disabled':''}>${opts([['admin','Administrador'],['tecnico','Técnico'],['cliente','Cliente']],u.rol)}</select></td><td><select data-uf="cliente_id">${opts(cli,u.cliente_id!=null?String(u.cliente_id):(partDe(u)?'__part':''))}</select></td><td style="white-space:nowrap"><button data-tk="usave">Guardar</button>${u.id===P.id?'':` <button data-tk="ureenv" title="Le enviamos un correo para crear o cambiar su contraseña">Reenviar acceso</button> <button class="danger" data-tk="udel">Eliminar</button>`}</td></tr>`).join('')}
  </tbody></table></div>`}
+let USRNEW=false;
+async function usrFn(body){const{data,error}=await sb.functions.invoke('notificar-ticket',{body});let r=data;if(error){try{r=await error.context.json()}catch(e){r={ok:false,error:error.message}}}
+ if(!r||!r.ok)throw new Error((r&&r.error)||'Sin respuesta de la función «notificar-ticket». ¿Está desplegada la versión nueva?');return r}
+function linkManual(r,quien){if(r.link)prompt(`No se pudo enviar el correo (${r.error}).\nCopia este enlace y envíaselo a ${quien} por otro medio (sirve una sola vez):`,r.link)}
+document.addEventListener('change',e=>{const t=e.target;if(!t.closest||!t.closest('.nusr'))return;
+ if(t.name==='nu-modo')$('#nu-claveB').hidden=t.value!=='clave';
+ if(t.id==='nu-rol')$('#nu-empL').hidden=t.value!=='cliente'});
 
 async function upd(patch){try{const r=await q(sb.from('tickets').update(patch).eq('id',det.id).select());if(r[0]){det=r[0];const i=T.findIndex(x=>x.id===det.id);if(i>-1)T[i]=det}
  notas=await q(sb.from('ticket_notas').select('*').eq('ticket_id',det.id).order('created_at',{ascending:true}));renderDet();toast('Ticket actualizado')}catch(e){toast(err(e));renderDet()}}
@@ -1086,6 +1149,20 @@ if(a==='dsave'){const d=[...document.querySelectorAll('#d-dst .dst:checked')].ma
   const r=await q(sb.from('contactos').update(p).eq('id',Number(tr.dataset.k)).select());const i=CON.findIndex(x=>x.id===r[0].id);CON[i]=r[0];toast('Contacto guardado')}
  if(a==='kdel'){if(!b.dataset.arm){b.dataset.arm=1;b.textContent='¿Borrar?';setTimeout(()=>{if(b.isConnected){delete b.dataset.arm;b.textContent='×'}},3000);return}
   const id=Number(b.closest('tr').dataset.k);await q(sb.from('contactos').delete().eq('id',id));CON=CON.filter(x=>x.id!==id);renderCli();toast('Contacto borrado')}
+ if(a==='ucrear'){const m=$('#nu-msg'),email=$('#nu-mail').value.trim().toLowerCase(),rol=$('#nu-rol').value,emp=$('#nu-emp').value,modo=document.querySelector('[name=nu-modo]:checked').value;
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return toast('Escribe un correo válido');if(USR.some(u=>u.email===email))return toast('Ya existe un usuario con ese correo');
+  const body={accion:'usuario_crear',email,nombre:$('#nu-nom').value.trim(),rol,modo,cliente_id:rol==='cliente'&&emp!=='__part'?Number(emp):null,particular:rol==='cliente'&&emp==='__part'};
+  if(modo==='clave'){const c1=$('#nu-clave').value,c2=$('#nu-clave2').value;if(c1.length<10)return toast('La contraseña debe tener al menos 10 caracteres');if(c1!==c2)return toast('Las contraseñas no coinciden');body.clave=c1;body.avisar=$('#nu-aviso').checked}
+  b.disabled=true;m.textContent='Creando…';
+  try{const r=await usrFn(body);USR=await q(sb.from('profiles').select('*').order('email'));try{CON=await q(sb.from('contactos').select('*'))}catch(x){}USRNEW=false;renderUsr();
+   if(modo==='invitar'){if(r.enviado)toast('Usuario creado. Le enviamos un correo a '+email+' para que cree su contraseña.');else linkManual(r,email)}
+   else toast(r.enviado?'Usuario creado y avisado por correo. Dale la contraseña personalmente.':'Usuario creado. Dale la contraseña personalmente'+(r.error?' (no se pudo enviar el aviso: '+r.error+')':'.'))}
+  catch(x){USRNEW=true;m.textContent='';b.disabled=false;toast(x.message||String(x))}return}
+ if(a==='ureenv'){const u=USR.find(x=>x.id===b.closest('tr').dataset.id);if(!u)return;b.disabled=true;
+  try{const r=await usrFn({accion:'usuario_reenviar',id:u.id});if(r.enviado)toast('Le enviamos a '+u.email+' un enlace para crear o cambiar su contraseña');else linkManual(r,u.email)}catch(x){toast(x.message||String(x))}finally{b.disabled=false}return}
+ if(a==='udel'){const u=USR.find(x=>x.id===b.closest('tr').dataset.id);if(!u)return;
+  if(!confirm(`¿Eliminar la cuenta de ${u.email}?\n\nYa no podrá entrar y se borran sus presupuestos y adjuntos guardados en su cuenta. Los tickets y comentarios se conservan, y si es contacto de una empresa sigue figurando en Clientes.`))return;
+  b.disabled=true;try{await usrFn({accion:'usuario_borrar',id:u.id});USR=USR.filter(x=>x.id!==u.id);renderUsr();toast('Usuario eliminado: '+u.email)}catch(x){b.disabled=false;toast(x.message||String(x))}return}
  if(a==='usave'){const tr=b.closest('tr'),p={};tr.querySelectorAll('[data-uf]').forEach(i=>{if(!i.disabled)p[i.dataset.uf]=i.value||null});const u0=USR.find(x=>x.id===tr.dataset.id)||{};
   if(p.cliente_id==='__new'){const n=(tr.querySelector('[data-unew]')?.value||'').trim();if(!n)return toast('Escribe el nombre de la empresa nueva');b.disabled=true;
    const r=await q(sb.from('clientes').insert({nombre:n}).select());CLI.push(r[0]);CLI.sort((x,y)=>x.nombre.localeCompare(y.nombre));p.cliente_id=r[0].id}
