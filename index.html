@@ -281,7 +281,7 @@ summary{font:600 18px 'Space Grotesk',sans-serif;cursor:pointer;min-height:32px}
 #logoPv{display:flex;gap:12px;align-items:center;margin:8px 0 16px}
 #logoPv img{max-height:64px;max-width:160px;background:#fff;padding:4px;border-radius:6px;border:1px solid var(--line)}
 </style>
-<section id="v-set" class="view" hidden><div class="staffonly">
+<section id="v-set" class="view" hidden><div class="staffonly" id="set-emp">
 <h2>Datos que salen en el presupuesto</h2>
 <div class="row"><label>Nombre / razón social<input data-s="empresa" placeholder="Nombre de tu empresa"></label><label>RUT<input data-s="nif" inputmode="numeric" placeholder="RUT de tu empresa"></label></div>
 <div class="row"><label>Dirección<input data-s="dir" placeholder="Calle, número y localidad"></label><label>Teléfono<input data-s="tel" placeholder="Teléfono de contacto"></label></div>
@@ -332,7 +332,8 @@ summary{font:600 18px 'Space Grotesk',sans-serif;cursor:pointer;min-height:32px}
 <p id="sm-state" style="font-size:14px;margin:4px 0"></p>
 <p class="mut" style="font-size:13px">La contraseña se guarda en el servidor y nunca se vuelve a mostrar: deja el campo vacío para mantener la guardada. Usa una <b>contraseña de aplicación</b> del proveedor, no la contraseña normal. Los servidores de Supabase bloquean el puerto 587 en algunas regiones: si la prueba falla con STARTTLS, usa SSL/TLS en el puerto 465.</p>
 </div>
-</div><h2>Seguridad</h2>
+</div><h2 id="set-acc-h">Seguridad</h2>
+<div id="miacc"></div>
 <p style="font-size:15px">Cuenta: <b id="acc"></b> · <button data-a="lock" style="min-height:36px">Cerrar sesión</button></p>
 <h3 style="margin:18px 0 6px">Verificación en dos pasos</h3>
 <div id="mfabox"><p class="mut">Cargando…</p></div>
@@ -404,6 +405,9 @@ html.apro body>*:not(#aprob):not(script):not(style){display:none!important}
 @media(display-mode:standalone){header{padding-top:env(safe-area-inset-top)}body{padding-bottom:env(safe-area-inset-bottom)}}
 .mdlg{border:0;border-radius:16px;padding:22px;width:min(560px,94vw);box-shadow:0 20px 60px #0004}.mdlg::backdrop{background:#0006}.mdlg label{display:block;margin:0 0 10px}
 button.danger{color:#b3261e;border-color:#e6b8b3;background:#fff}button.danger:hover{background:#fdecea}
+.miacc{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin:6px 0 4px}.miacc div{border:1px solid var(--line);border-radius:10px;padding:8px 12px}.miacc span{display:block;font-size:12px;color:var(--mut,#6b7078)}
+.usub td{padding-top:0!important;border-top:0!important}#tkbody tr:has(+ .usub) td{border-bottom:0}.usubi{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;font-size:13px;padding:0 0 10px}.usl{color:var(--mut,#6b7078)}
+.uperm{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:13px}.uperm label{display:flex;gap:4px;align-items:center;margin:0;white-space:nowrap}.uperm input{width:18px;min-height:18px;margin:0}
 .ucc label{display:flex;gap:6px;align-items:center;font-size:14px;white-space:nowrap}.ucc input{width:20px;min-height:20px;margin:0}
 .nusr .nuo{display:flex;gap:8px;align-items:center;font-size:15px;margin:4px 0}.nusr .nuo input{width:20px;min-height:20px;margin:0}.nusr{margin-bottom:14px}
 .adjr{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:10px;padding:6px 6px 6px 12px;margin:0 0 6px}.adjr .adjn{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px}.adjr button{margin:0}.adjr .x{flex:none}
@@ -521,6 +525,7 @@ async function flush(){clearTimeout(timer);timer=null;if(!DK||!window.VD||!UID)r
 window.vSave=()=>{if(!DK)return;dirty=true;status('pending');clearTimeout(timer);timer=setTimeout(flush,800)};
 window.vFlush=flush;
 const gLog=(c,a,d)=>{try{return Promise.race([Promise.resolve(sb.rpc('registrar',{categoria:c,accion:a,detalle:d||null})).catch(()=>{}),new Promise(ok=>setTimeout(ok,1500))])}catch(e){return Promise.resolve()}};window.vLog=gLog;
+window.puede=k=>{const P=window.PROFILE;if(!P)return true;if(P.rol==='admin')return true;if(P.rol!=='tecnico')return false;return k==='tickets'||(P.permisos||[]).includes(k)};
 const gDev=()=>{const u=navigator.userAgent;return(/iPhone|iPad/.test(u)?'iPhone/iPad':/Android/.test(u)?'Android':/Mac/.test(u)?'Mac':/Windows/.test(u)?'Windows':'otro equipo')+(matchMedia('(display-mode: standalone)').matches?' · app instalada':' · navegador')};
 window.vLock=async()=>{await flush();await gLog('sesion','Salió de la app');try{await sb.auth.signOut({scope:'local'})}catch(e){}location.replace(APPURL)};
 window.addEventListener('beforeunload',e=>{if(dirty&&DK){flush();e.preventDefault();e.returnValue=''}});
@@ -923,7 +928,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-md]');if(!
  if(k==='send')enviarMail();else if(k==='open'){const go=t=>{$('#mdlg').close();abrirCorreo($('#md-to').value,$('#md-sub').value,t)};
   if($('#md-apr').checked){b.disabled=true;mdMsg('Creando el enlace de aprobación…');crearEnlace().then(l=>go($('#md-body').value+textoEnlace(l))).catch(e=>mdMsg('No se pudo crear el enlace: '+(e.message||e),false)).finally(()=>b.disabled=false)}else go($('#md-body').value)}else $('#mdlg').close()});
 function pcount(){const n=Q.filter(q=>q.estado==='Enviado').length;$$('.pcount').forEach(e=>e.textContent=n?`· ${n} esperando respuesta`:'')}
-function show(v){brand();const sec=v==='emp'?'tk':v;if(sec==='tk')setTimeout(()=>window.TK&&window.TK.open(v==='emp'?'cli':'tickets'),0);$$('.view').forEach(s=>s.hidden=s.id!=='v-'+sec);$$('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===(v==='list'?'pres':v)));$$('.psub button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));pcount();if(v==='list')renderList();if(v==='cat')renderCat();if(v==='set')renderSet();if(v==='pres'){renderEd();loadDir()}if(v==='pres'||v==='list')syncAprob();if(v==='res'&&window.RES)window.RES.open();if(v==='log'&&window.LOGS)window.LOGS.open();window.scrollTo(0,0)}
+function show(v){{const nb=document.querySelector(`#nav [data-v=${v==='list'?'pres':v}]`);if(nb&&nb.hidden&&v!=='tk')v='tk'}brand();const sec=v==='emp'?'tk':v;if(sec==='tk')setTimeout(()=>window.TK&&window.TK.open(v==='emp'?'cli':'tickets'),0);$$('.view').forEach(s=>s.hidden=s.id!=='v-'+sec);$$('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===(v==='list'?'pres':v)));$$('.psub button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));pcount();if(v==='list')renderList();if(v==='cat')renderCat();if(v==='set')renderSet();if(v==='pres'){renderEd();loadDir()}if(v==='pres'||v==='list')syncAprob();if(v==='res'&&window.RES)window.RES.open();if(v==='log'&&window.LOGS)window.LOGS.open();window.scrollTo(0,0)}
 function dupQ(q){const c=JSON.parse(JSON.stringify(q));Object.assign(c,{id:uid(),num:nextNum(),fecha:today(),estado:'Borrador',creado:Date.now()});c.mat.forEach(m=>m.id=uid());c.mo.forEach(m=>m.id=uid());cur=c;persist();show('pres');toast('Copia creada: Nº '+c.num)}
 
 document.addEventListener('input',e=>{const t=e.target,d=t.dataset;
@@ -997,6 +1002,13 @@ brand();renderEd();
 {const P=window.PROFILE,role=P?P.rol:'admin';
  if(window.TK)window.TK.init(P).then(()=>{if(!$('#v-tk').hidden)window.TK.open()});
  if(role!=='admin'){const b=$('#nav [data-v=log]');if(b)b.hidden=true}
+ if(role==='tecnico'){const pv={pres:'presupuestos',cat:'catalogo',emp:'clientes',res:'resumen'};Object.entries(pv).forEach(([v,k])=>{const b=$(`#nav [data-v=${v}]`);if(b)b.hidden=!window.puede(k)});
+  if(!window.puede('presupuestos')){$('#set-emp').hidden=true;$('#nav [data-v=set]').textContent='Mi cuenta'}
+  if(!window.puede('presupuestos'))show('tk')}
+ {const PERM_TXT={presupuestos:'Presupuestos',catalogo:'Catálogo',clientes:'Clientes',resumen:'Resumen mensual'},box=$('#miacc');
+  if(box&&P){const ROL={admin:'Administrador',tecnico:'Técnico',cliente:'Cliente'}[P.rol]||P.rol;
+   const acc=P.rol==='admin'?'Todo (incluye usuarios y logs)':P.rol==='cliente'?'Portal de tickets de tu empresa':['Tickets y bitácora',...(P.permisos||[]).map(k=>PERM_TXT[k]).filter(Boolean)].join(' · ');
+   box.innerHTML=`<div class="miacc"><div><span>Nombre</span><b>${esc(P.nombre||'—')}</b></div><div><span>Rol</span><b>${esc(ROL)}</b></div><div><span>Acceso</span><b>${esc(acc)}</b></div>${P.rol!=='cliente'?`<div><span>Copia de correos</span><b>${P.copia_correos?'Sí':'No'}</b></div>`:''}</div>${P.rol==='tecnico'?'<p class="mut" style="font-size:14px;margin:4px 0 0">Los permisos los asigna el administrador en Tickets → Usuarios.</p>':''}`}}
  if(role==='cliente'){['pres','cat','list','emp','res'].forEach(v=>{const b=$(`#nav [data-v=${v}]`);if(b)b.hidden=true});$$('.staffonly').forEach(e=>e.hidden=true);$('#nav [data-v=set]').textContent='Mi cuenta';show('tk')}}
 };
 </script>
@@ -1076,7 +1088,7 @@ const LOCK='<svg class="lock" viewBox="0 0 24 24" width="15" height="15" aria-hi
 function renderDet(){const t=det;if(!t){view='list';return render()}
  const sel=(id,arr,v)=>`<select id="${id}" aria-label="${id}">${opts(arr,v)}</select>`;
  const asig=[['','Sin asignar'],...USR.filter(u=>u.rol!=='cliente').map(u=>[u.id,u.nombre||u.email])];
- const pres=t.presupuesto?`<button data-tk="verpres">Ver presupuesto Nº ${esc(t.presupuesto)}</button>`:(t.tipo==='R'?'<button class="pri" data-tk="mkpres">Crear presupuesto</button>':'');
+ const pres=!window.puede('presupuestos')?(t.presupuesto?`<span class="mut" style="font-size:14px">Presupuesto Nº ${esc(t.presupuesto)}</span>`:''):t.presupuesto?`<button data-tk="verpres">Ver presupuesto Nº ${esc(t.presupuesto)}</button>`:(t.tipo==='R'?'<button class="pri" data-tk="mkpres">Crear presupuesto</button>':'');
  const coms=notas.filter(n=>n.tipo==='comentario'),ints=notas.filter(n=>n.tipo==='interna'),evs=notas.filter(n=>n.tipo==='evento'&&(staff||!/^Avisar a/.test(n.texto)));
  const avi=n=>staff&&n.aviso?`<div class="avi${/^Error/.test(n.aviso)?' bad':''}">${/^Error|^Sin/.test(n.aviso)?esc(n.aviso):'Enviado por correo a: '+esc(n.aviso)}</div>`:'';
  const team=n=>staff?((USR.find(u=>u.id===n.autor_id)||{}).rol||'cliente')!=='cliente':n.autor_id!==P.id;
@@ -1131,22 +1143,23 @@ function renderUsr(){const cli=[['','— Pendiente (sin autorizar)'],['__part','
  $('#tkbody').innerHTML=`<details class="emp nusr"${USRNEW?' open':''}><summary><b>+ Agregar usuario</b><span class="mut">Invitación por correo o contraseña definida por ti</span></summary><div class="empb">
  <div class="row"><label>Correo<input id="nu-mail" type="email" autocomplete="off" placeholder="Correo de la persona"></label><label>Nombre<input id="nu-nom" autocomplete="off" placeholder="Nombre y apellido"></label></div>
  <div class="row"><label>Rol<select id="nu-rol">${opts([['cliente','Cliente'],['tecnico','Técnico'],['admin','Administrador']],'cliente')}</select></label><label id="nu-empL">Empresa<select id="nu-emp">${opts([['__part','Particular (sin empresa)'],...CLI.map(c=>[String(c.id),c.nombre])],'__part')}</select></label></div>
+ <div id="nu-permL" hidden><p class="mut" style="font-size:14px;margin:4px 0">El técnico siempre ve <b>Tickets</b> y <b>Mi cuenta</b>. Además puede ver:</p><div class="uperm">${PERMS.map(([k,l])=>`<label><input type="checkbox" data-nperm="${k}"> ${l}</label>`).join('')}</div></div>
  <label class="nuo"><input type="radio" name="nu-modo" value="invitar" checked> Enviarle un correo para que <b>cree su contraseña</b> (recomendado)</label>
  <label class="nuo"><input type="radio" name="nu-modo" value="clave"> <b>Definir yo la contraseña</b> y dársela personalmente</label>
  <div id="nu-claveB" hidden><div class="row"><label>Contraseña (mínimo 10 caracteres)<input id="nu-clave" type="password" autocomplete="new-password" minlength="10" placeholder="Contraseña inicial"></label><label>Repetir<input id="nu-clave2" type="password" autocomplete="new-password" placeholder="Repetir contraseña"></label></div>
  <label class="nuo"><input type="checkbox" id="nu-aviso" checked> Avisarle por correo que su cuenta está lista (la contraseña no se envía)</label></div>
  <div class="bar"><button class="pri" data-tk="ucrear">Crear usuario</button><span class="mut" id="nu-msg" style="font-size:14px"></span></div></div></details>
- <p class="mut" style="font-size:15px">Quien crea una cuenta aparece aquí como <b>cliente pendiente</b>. Para autorizarlo elige su empresa, <b>Particular (sin empresa)</b> o crea una empresa nueva, y pulsa <b>Guardar</b>: queda registrado como contacto. También puedes cambiarlo a <b>técnico</b>. Marca <b>Recibir copia</b> en la cuenta de la empresa (o de quien corresponda) para que le llegue copia de cada presupuesto enviado y de todos los avisos de tickets: creación, comentarios y cambios de estado.</p>
- <div class="scroll"><table class="stack"><thead><tr><th>Correo</th><th>Nombre</th><th>Rol</th><th>Empresa (si es cliente)</th><th title="Recibe copia de los presupuestos enviados y de todos los avisos de tickets">Copia de correos</th><th></th></tr></thead><tbody>
- ${USR.map(u=>`<tr data-id="${esc(u.id)}"><td>${esc(u.email)}${u.rol==='cliente'&&!u.cliente_id&&!partDe(u)?' <span class="tag">PENDIENTE</span>':''}</td><td><input data-uf="nombre" value="${esc(u.nombre||'')}"></td><td><select data-uf="rol"${u.id===P.id?' disabled':''}>${opts([['admin','Administrador'],['tecnico','Técnico'],['cliente','Cliente']],u.rol)}</select></td><td><select data-uf="cliente_id">${opts(cli,u.cliente_id!=null?String(u.cliente_id):(partDe(u)?'__part':''))}</select></td><td class="ucc"><label title="${u.rol==='cliente'?'Solo para administradores y técnicos':'Recibe copia de los presupuestos enviados y de todos los avisos de tickets'}"><input type="checkbox" data-uf="copia_correos"${u.copia_correos?' checked':''}${u.rol==='cliente'?' disabled':''}> <span>Recibir copia</span></label></td><td style="white-space:nowrap"><button data-tk="usave">Guardar</button>${u.id===P.id?'':` <button data-tk="ureenv" title="Le enviamos un correo para crear o cambiar su contraseña">Reenviar acceso</button> <button class="danger" data-tk="udel">Eliminar</button>`}</td></tr>`).join('')}
+ <p class="mut" style="font-size:15px">Quien crea una cuenta aparece aquí como <b>cliente pendiente</b>. Para autorizarlo elige su empresa, <b>Particular (sin empresa)</b> o crea una empresa nueva, y pulsa <b>Guardar</b>: queda registrado como contacto. También puedes cambiarlo a <b>técnico</b>: siempre ve <b>Tickets</b> y <b>Mi cuenta</b>, y en <b>Acceso</b> eliges qué más puede usar. Marca <b>Recibir copia</b> en la cuenta de la empresa (o de quien corresponda) para que le llegue copia de cada presupuesto enviado y de todos los avisos de tickets: creación, comentarios y cambios de estado.</p>
+ <div class="scroll"><table class="stack"><thead><tr><th>Correo</th><th>Nombre</th><th>Rol</th><th>Empresa (si es cliente)</th><th></th></tr></thead><tbody>
+ ${USR.map(u=>`<tr data-id="${esc(u.id)}"><td>${esc(u.email)}${u.rol==='cliente'&&!u.cliente_id&&!partDe(u)?' <span class="tag">PENDIENTE</span>':''}</td><td><input data-uf="nombre" value="${esc(u.nombre||'')}"></td><td><select data-uf="rol"${u.id===P.id?' disabled':''}>${opts([['admin','Administrador'],['tecnico','Técnico'],['cliente','Cliente']],u.rol)}</select></td><td><select data-uf="cliente_id">${opts(cli,u.cliente_id!=null?String(u.cliente_id):(partDe(u)?'__part':''))}</select></td><td style="white-space:nowrap"><button data-tk="usave">Guardar</button>${u.id===P.id?'':` <button data-tk="ureenv" title="Le enviamos un correo para crear o cambiar su contraseña">Reenviar acceso</button> <button class="danger" data-tk="udel">Eliminar</button>`}</td></tr><tr class="usub" data-id="${esc(u.id)}"><td colspan="5"><div class="usubi"><span class="ucc"><label title="${u.rol==='cliente'?'Solo para administradores y técnicos':'Recibe copia de los presupuestos enviados y de todos los avisos de tickets'}"><input type="checkbox" data-uf="copia_correos"${u.copia_correos?' checked':''}${u.rol==='cliente'?' disabled':''}> <span>Recibir copia</span></label></span><span class="usl">Acceso además de Tickets:</span><div class="uperm">${PERMS.map(([k,l])=>`<label title="${u.rol==='tecnico'?'':u.rol==='admin'?'El administrador tiene todo':'El cliente solo ve el portal de sus tickets'}"><input type="checkbox" data-perm="${k}"${u.rol==='admin'||(u.rol==='tecnico'&&(u.permisos||[]).includes(k))?' checked':''}${u.rol!=='tecnico'?' disabled':''}> ${l}</label>`).join('')}</div></div></td></tr>`).join('')}
  </tbody></table></div>`}
-let USRNEW=false;
+let USRNEW=false;const PERMS=[['presupuestos','Presupuestos'],['catalogo','Catálogo'],['clientes','Clientes'],['resumen','Resumen mensual']];
 async function usrFn(body){const{data,error}=await sb.functions.invoke('notificar-ticket',{body});let r=data;if(error){try{r=await error.context.json()}catch(e){r={ok:false,error:error.message}}}
  if(!r||!r.ok)throw new Error((r&&r.error)||'Sin respuesta de la función «notificar-ticket». ¿Está desplegada la versión nueva?');return r}
 function linkManual(r,quien){if(r.link)prompt(`No se pudo enviar el correo (${r.error}).\nCopia este enlace y envíaselo a ${quien} por otro medio (sirve una sola vez):`,r.link)}
 document.addEventListener('change',e=>{const t=e.target;if(!t.closest||!t.closest('.nusr'))return;
  if(t.name==='nu-modo')$('#nu-claveB').hidden=t.value!=='clave';
- if(t.id==='nu-rol')$('#nu-empL').hidden=t.value!=='cliente'});
+ if(t.id==='nu-rol'){$('#nu-empL').hidden=t.value!=='cliente';$('#nu-permL').hidden=t.value!=='tecnico'}});
 
 async function upd(patch){try{const r=await q(sb.from('tickets').update(patch).eq('id',det.id).select());if(r[0]){det=r[0];const i=T.findIndex(x=>x.id===det.id);if(i>-1)T[i]=det}
  notas=await q(sb.from('ticket_notas').select('*').eq('ticket_id',det.id).order('created_at',{ascending:true}));renderDet();toast('Ticket actualizado')}catch(e){toast(err(e));renderDet()}}
@@ -1154,7 +1167,7 @@ async function upd(patch){try{const r=await q(sb.from('tickets').update(patch).e
 document.addEventListener('change',e=>{if(!ready||view!=='det'||!e.target.closest('#v-tk'))return;const id=e.target.id;
  if(id==='d-est')upd({estado:e.target.value});if(id==='d-pri')upd({prioridad:e.target.value});
  if(id==='d-asig')upd({asignado_id:e.target.value||null});if(id==='d-cli'){upd({...parseKey(e.target.value),destinatarios:[]})}});
-document.addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.uf==='rol'){const c=t.closest('tr')?.querySelector('[data-uf=copia_correos]');if(c){c.disabled=t.value==='cliente';if(c.disabled)c.checked=false}}if(t.dataset&&t.dataset.uf==='cliente_id'){const td=t.closest('td');td.querySelector('[data-unew]')?.remove();if(t.value==='__new'){const i=document.createElement('input');i.dataset.unew='1';i.placeholder='Nombre de la empresa';i.style.marginTop='6px';td.appendChild(i);i.focus()}}});
+document.addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.uf==='rol'){const sub=t.closest('tr')?.nextElementSibling;sub?.querySelectorAll('[data-perm]').forEach(x=>{x.disabled=t.value!=='tecnico';x.checked=t.value==='admin'||(t.value==='tecnico'&&x.checked&&!x.disabled)});const c=sub?.querySelector('[data-uf=copia_correos]');if(c){c.disabled=t.value==='cliente';if(c.disabled)c.checked=false}}if(t.dataset&&t.dataset.uf==='cliente_id'){const td=t.closest('td');td.querySelector('[data-unew]')?.remove();if(t.value==='__new'){const i=document.createElement('input');i.dataset.unew='1';i.placeholder='Nombre de la empresa';i.style.marginTop='6px';td.appendChild(i);i.focus()}}});
 document.addEventListener('input',e=>{if(e.target.id==='tkq'){filt.q=e.target.value;const pos=e.target.selectionStart;renderList();const n=$('#tkq');n.focus();n.setSelectionRange(pos,pos)}});
 document.addEventListener('change',e=>{if(e.target.id==='tktipo'){filt.tipo=e.target.value;renderList()}
  if(e.target.id==='nt-cli'){$('#nt-dst').innerHTML=destBox(e.target.value,[])}});
@@ -1198,7 +1211,7 @@ if(a==='dsave'){const d=[...document.querySelectorAll('#d-dst .dst:checked')].ma
   const id=Number(b.closest('tr').dataset.k);await q(sb.from('contactos').delete().eq('id',id));CON=CON.filter(x=>x.id!==id);renderCli();toast('Contacto borrado')}
  if(a==='ucrear'){const m=$('#nu-msg'),email=$('#nu-mail').value.trim().toLowerCase(),rol=$('#nu-rol').value,emp=$('#nu-emp').value,modo=document.querySelector('[name=nu-modo]:checked').value;
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return toast('Escribe un correo válido');if(USR.some(u=>u.email===email))return toast('Ya existe un usuario con ese correo');
-  const body={accion:'usuario_crear',email,nombre:$('#nu-nom').value.trim(),rol,modo,cliente_id:rol==='cliente'&&emp!=='__part'?Number(emp):null,particular:rol==='cliente'&&emp==='__part'};
+  const body={accion:'usuario_crear',email,nombre:$('#nu-nom').value.trim(),rol,modo,permisos:rol==='tecnico'?[...document.querySelectorAll('[data-nperm]:checked')].map(x=>x.dataset.nperm):[],cliente_id:rol==='cliente'&&emp!=='__part'?Number(emp):null,particular:rol==='cliente'&&emp==='__part'};
   if(modo==='clave'){const c1=$('#nu-clave').value,c2=$('#nu-clave2').value;if(c1.length<10)return toast('La contraseña debe tener al menos 10 caracteres');if(c1!==c2)return toast('Las contraseñas no coinciden');body.clave=c1;body.avisar=$('#nu-aviso').checked}
   b.disabled=true;m.textContent='Creando…';
   try{const r=await usrFn(body);USR=await q(sb.from('profiles').select('*').order('email'));try{CON=await q(sb.from('contactos').select('*'))}catch(x){}USRNEW=false;renderUsr();
@@ -1210,11 +1223,11 @@ if(a==='dsave'){const d=[...document.querySelectorAll('#d-dst .dst:checked')].ma
  if(a==='udel'){const u=USR.find(x=>x.id===b.closest('tr').dataset.id);if(!u)return;
   if(!confirm(`¿Eliminar la cuenta de ${u.email}?\n\nYa no podrá entrar y se borran sus presupuestos y adjuntos guardados en su cuenta. Los tickets y comentarios se conservan, y si es contacto de una empresa sigue figurando en Clientes.`))return;
   b.disabled=true;try{await usrFn({accion:'usuario_borrar',id:u.id});USR=USR.filter(x=>x.id!==u.id);renderUsr();toast('Usuario eliminado: '+u.email)}catch(x){b.disabled=false;toast(x.message||String(x))}return}
- if(a==='usave'){const tr=b.closest('tr'),p={};tr.querySelectorAll('[data-uf]').forEach(i=>{if(!i.disabled)p[i.dataset.uf]=i.type==='checkbox'?i.checked:(i.value||null)});const u0=USR.find(x=>x.id===tr.dataset.id)||{};
+ if(a==='usave'){const tr0=b.closest('tr'),rows=[...document.querySelectorAll(`#tkbody tr[data-id="${tr0.dataset.id}"]`)],tr={dataset:tr0.dataset,querySelector:x=>rows.map(r=>r.querySelector(x)).find(Boolean),querySelectorAll:x=>rows.flatMap(r=>[...r.querySelectorAll(x)])},p={};tr.querySelectorAll('[data-uf]').forEach(i=>{if(!i.disabled)p[i.dataset.uf]=i.type==='checkbox'?i.checked:(i.value||null)});const u0=USR.find(x=>x.id===tr.dataset.id)||{};
   if(p.cliente_id==='__new'){const n=(tr.querySelector('[data-unew]')?.value||'').trim();if(!n)return toast('Escribe el nombre de la empresa nueva');b.disabled=true;
    const r=await q(sb.from('clientes').insert({nombre:n}).select());CLI.push(r[0]);CLI.sort((x,y)=>x.nombre.localeCompare(y.nombre));p.cliente_id=r[0].id}
   let part=false;if(p.cliente_id==='__part'){part=true;p.cliente_id=null}
-  if(p.cliente_id)p.cliente_id=Number(p.cliente_id);if(p.rol&&p.rol!=='cliente'){p.cliente_id=null;part=false}if(p.rol==='cliente')p.copia_correos=false;
+  if(p.cliente_id)p.cliente_id=Number(p.cliente_id);if(p.rol&&p.rol!=='cliente'){p.cliente_id=null;part=false}if(p.rol==='cliente')p.copia_correos=false;{const rr=p.rol||u0.rol;p.permisos=rr==='tecnico'?[...tr.querySelectorAll('[data-perm]:checked')].map(x=>x.dataset.perm):[]}
   if(part&&!partDe(u0)){b.disabled=true;const k=await q(sb.from('contactos').insert({cliente_id:null,nombre:p.nombre||u0.nombre||null,email:u0.email}).select());CON.push(k[0])}
   if(p.cliente_id&&!CON.some(c=>c.cliente_id===p.cliente_id&&c.email===String(u0.email||'').toLowerCase())){try{const k=await q(sb.from('contactos').insert({cliente_id:p.cliente_id,nombre:p.nombre||u0.nombre||null,email:u0.email}).select());CON.push(k[0])}catch(x){}}
   const r=await q(sb.from('profiles').update(p).eq('id',tr.dataset.id).select());if(!r.length)return toast('No tienes permiso para cambiar este usuario');const i=USR.findIndex(x=>x.id===r[0].id);USR[i]=r[0];b.disabled=false;renderUsr();toast(r[0].rol==='cliente'&&r[0].cliente_id?'Cliente autorizado: ya puede ver los tickets de su empresa':(r[0].rol==='cliente'&&part?'Cliente particular autorizado: ya puede abrir y ver sus tickets':'Usuario guardado'))}
