@@ -1054,7 +1054,7 @@ function renderList(){const ab=T.filter(t=>ABIERTOS.includes(t.estado));
  <select id="tktipo" style="width:auto;margin:0" aria-label="Tipo">${opts([['','Todos los tipos'],['I','Incidentes'],['R','Requerimientos']],filt.tipo)}</select>
  <button class="pri" data-tk="new">+ Nuevo ticket</button><button data-tk="reload">Actualizar</button></div>
  <table class="stack" id="tkt"><thead><tr><th>Nº</th><th>Título</th>${staff?'<th>Cliente</th>':''}<th>Estado</th><th>Prioridad</th><th>Responsable</th><th>Actualizado</th></tr></thead><tbody>
- ${rows.map(t=>`<tr data-tk="open" data-id="${esc(t.id)}"><td><span class="tn ${esc(t.tipo)}">${esc(t.numero)}</span></td><td><b>${esc(t.titulo)}</b>${t.categoria?`<div class="mut" style="font-size:13px">${esc(t.categoria)}</div>`:''}</td>${staff?`<td>${esc(t.cliente_nombre||'—')}</td>`:''}<td><span class="es ${esc(t.estado)}">${esc(lab(ESTADOS,t.estado))}</span></td><td><span class="pr ${esc(t.prioridad)}">${esc(lab(PRIOS,t.prioridad))}</span></td><td>${esc(t.asignado_nombre||'Sin asignar')}</td><td class="mut">${esc(ago(t.updated_at))}</td></tr>`).join('')||`<tr><td colspan="7" class="empty2">${T.length?'No hay tickets con este filtro.':'Todavía no hay tickets. Crea el primero con «Nuevo ticket».'}</td></tr>`}
+ ${rows.map(t=>`<tr data-tk="open" data-id="${esc(t.id)}" class="tkr e-${esc(t.estado)}" tabindex="0"><td class="c-num"><span class="tn ${esc(t.tipo)}">${esc(t.numero)}</span></td><td class="c-tit"><b>${esc(t.titulo)}</b>${t.categoria?`<div class="mut" style="font-size:13px">${esc(t.categoria)}</div>`:''}</td>${staff?`<td class="c-cli">${esc(t.cliente_nombre||'—')}</td>`:''}<td class="c-est"><span class="es ${esc(t.estado)}">${esc(lab(ESTADOS,t.estado))}</span></td><td class="c-pri"><span class="pr ${esc(t.prioridad)}">${esc(lab(PRIOS,t.prioridad))}</span></td><td class="c-res">${esc(t.asignado_nombre||'Sin asignar')}</td><td class="mut c-upd">${esc(ago(t.updated_at))}</td></tr>`).join('')||`<tr><td colspan="7" class="empty2">${T.length?'No hay tickets con este filtro.':'Todavía no hay tickets. Crea el primero con «Nuevo ticket».'}</td></tr>`}
  </tbody></table>`}
 
 const conDe=cid=>CON.filter(c=>c.cliente_id===cid);
@@ -1490,6 +1490,106 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-lg]'
   const u=URL.createObjectURL(new Blob([csv],{type:'text/csv'})),l=document.createElement('a');l.href=u;l.download=`logs-velia-${new Date().toISOString().slice(0,10)}.csv`;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}
   catch(x){alert('No se pudo exportar: '+(x.message||x))}finally{b.disabled=false}}});
 window.LOGS={open};
+})();
+</script>
+<style>
+/* ===== Celular: barra inferior, tarjetas y gestos ===== */
+#mnav,#msheet,#mfab-wrap,#ptr{display:none}
+@media(max-width:700px){
+ header{position:sticky;top:0;z-index:20}
+ .top{padding:8px 12px 8px;align-items:center}
+ .brand.svgb{margin:0;padding:5px 10px;border-radius:12px}.brand.svgb .lk{height:34px}
+ #nav{display:none}
+ main{padding:0 14px calc(96px + env(safe-area-inset-bottom))}
+ #mnav{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:30;background:light-dark(#ffffffee,#0e1316ee);backdrop-filter:saturate(1.6) blur(14px);-webkit-backdrop-filter:saturate(1.6) blur(14px);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+ #mnav button{flex:1 1 0;flex-direction:column;gap:2px;min-height:54px;padding:4px 2px;border:0;background:transparent;color:var(--mut);font-size:11px;font-weight:600;border-radius:12px;justify-content:center;position:relative;-webkit-tap-highlight-color:transparent}
+ #mnav button svg{width:24px;height:24px;transition:transform .2s}
+ #mnav button.on{color:var(--acd)}#mnav button.on svg{transform:translateY(-1px) scale(1.08)}
+ #mnav button.on::before{content:"";position:absolute;top:2px;left:50%;width:34px;height:4px;margin-left:-17px;border-radius:4px;background:var(--ac)}
+ #mnav .bdg{position:absolute;top:4px;left:calc(50% + 6px);min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#e5484d;color:#fff;font-size:11px;line-height:18px}
+ #msheet{display:block;position:fixed;inset:0;z-index:40;pointer-events:none}
+ #msheet .bk{position:absolute;inset:0;background:#0007;opacity:0;transition:opacity .2s}
+ #msheet .pn{position:absolute;left:0;right:0;bottom:0;background:var(--bg);border-radius:20px 20px 0 0;padding:10px 14px calc(16px + env(safe-area-inset-bottom));transform:translateY(105%);transition:transform .25s cubic-bezier(.2,.8,.2,1);box-shadow:0 -8px 30px #0003}
+ #msheet .pn::before{content:"";display:block;width:40px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 10px}
+ #msheet.open{pointer-events:auto}#msheet.open .bk{opacity:1}#msheet.open .pn{transform:none}
+ #msheet .it{display:flex;width:100%;gap:14px;align-items:center;min-height:52px;border:0;border-radius:12px;background:transparent;font-size:16px;padding:0 10px;color:var(--ink)}
+ #msheet .it svg{width:22px;height:22px;color:var(--acd)}#msheet .it:active{background:var(--mist)}#msheet .it.on{background:var(--mist);font-weight:700}
+ #msheet .it.out{color:#c4342d}#msheet .it.out svg{color:#c4342d}
+ #toast{bottom:auto;top:calc(64px + env(safe-area-inset-top));transform:translate(-50%,-20px)}#toast.show,#toast.on{transform:translate(-50%,0)}
+ .view:not([hidden]){animation:vin .22s ease-out}
+ @keyframes vin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+ button:active,.btn:active{transform:scale(.97)}button,.btn{transition:transform .08s,background .15s}
+ /* resumen de tickets: chips deslizables */
+ #tksum{display:flex!important;overflow-x:auto;gap:8px;scroll-snap-type:x mandatory;scroll-padding:0 14px;margin:0 -14px!important;padding:2px 14px 6px!important;scrollbar-width:none}#tksum::-webkit-scrollbar{display:none}
+ #tksum button{flex:0 0 auto;min-width:116px;scroll-snap-align:start;padding:8px 12px;min-height:0}#tksum button b{font-size:22px}#tksum button span{font-size:12px}
+ /* lista de tickets como tarjetas */
+ #tkt{border:0}#tkt thead{display:none}
+ #tkt tbody tr.tkr{display:grid;grid-template-columns:auto auto 1fr auto;align-items:center;gap:5px 10px;padding:12px 14px 12px 16px;margin:0 0 10px;border:1px solid var(--line);border-left:5px solid var(--ac);border-radius:14px;background:var(--card);box-shadow:0 1px 2px #0000000d}
+ #tkt tbody tr.tkr:active{transform:scale(.985);background:var(--mist)}
+ #tkt tbody tr.tkr td{display:block;padding:0!important;border:0;min-height:0}#tkt tbody tr.tkr td::before{display:none}
+ #tkt .c-num{grid-row:1;grid-column:1/4}#tkt .c-est{grid-row:1;grid-column:4;justify-self:end}
+ #tkt .c-tit{grid-row:2;grid-column:1/-1;font-size:16px;line-height:1.3}
+ #tkt .c-cli{grid-row:3;grid-column:1/-1;font-size:14px;color:var(--ink)}
+ #tkt .c-pri{grid-row:4;grid-column:1;font-size:13px}#tkt .c-res{grid-row:4;grid-column:2/4;font-size:13px;color:var(--mut)}#tkt .c-upd{grid-row:4;grid-column:4;justify-self:end;font-size:12px}
+ #tkt tr.e-nuevo{border-left-color:#3b82f6}#tkt tr.e-en_curso{border-left-color:#0f9d75}#tkt tr.e-en_espera{border-left-color:#d99a00}#tkt tr.e-resuelto,#tkt tr.e-cerrado{border-left-color:#9aa5ab;opacity:.85}
+ #tkt .empty2{display:block}
+ /* botón flotante: nuevo ticket */
+ #tkbody .bar [data-tk=new]{position:fixed;right:16px;bottom:calc(78px + env(safe-area-inset-bottom));z-index:25;min-height:56px;border-radius:28px;padding:0 20px;font-size:16px;box-shadow:0 8px 24px #0f9d7555,0 2px 6px #0003;background:var(--ac);border-color:var(--ac);color:#fff;animation:fab .3s ease-out}
+ @keyframes fab{from{transform:scale(.6);opacity:0}to{transform:none;opacity:1}}
+ #tkbody .bar{gap:6px}#tkbody .bar input[type=search]{flex:1 1 100%}
+ /* tirar hacia abajo para actualizar */
+ #ptr{display:flex;position:fixed;left:50%;top:70px;z-index:19;width:40px;height:40px;margin-left:-20px;border-radius:20px;background:var(--card);box-shadow:0 2px 10px #0003;align-items:center;justify-content:center;transform:translateY(-80px);opacity:0;transition:opacity .15s}
+ #ptr svg{width:22px;height:22px;color:var(--ac)}#ptr.spin svg{animation:rot .8s linear infinite}
+ @keyframes rot{to{transform:rotate(360deg)}}
+ /* detalle del ticket y formularios */
+ .psub{position:sticky;top:58px;z-index:10;background:var(--bg);margin:0 -14px;padding:8px 14px}
+ dialog{max-width:calc(100vw - 16px)}
+}
+</style>
+<div id="mnav" role="navigation" aria-label="Menú principal"></div>
+<div id="msheet" aria-hidden="true"><div class="bk" data-ms="x"></div><div class="pn" role="dialog" aria-label="Más opciones"></div></div>
+<div id="ptr" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></div>
+<script>
+(()=>{const mq=matchMedia('(max-width:700px)');
+const I=p=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+const ICO={tk:I('<path d="M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4z"/><path d="M10 5v12" stroke-dasharray="2 2"/>'),
+ pres:I('<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>'),
+ emp:I('<path d="M16 20v-1a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v1"/><circle cx="9.5" cy="8" r="3.5"/><path d="M21 20v-1a4 4 0 0 0-3-3.87M15.5 4.6a3.5 3.5 0 0 1 0 6.8"/>'),
+ res:I('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18M8 14h3M8 17h6"/>'),
+ cat:I('<path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/>'),
+ set:I('<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>'),
+ log:I('<path d="M3 12h4l3-8 4 16 3-8h4"/>'),
+ lock:I('<path d="M15 3h3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-3M10 17l5-5-5-5M15 12H3"/>'),
+ mas:I('<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>')};
+const ORDEN=['tk','pres','emp','res','cat','set','log'];
+const corto={pres:'Presupuesto',tk:'Tickets',emp:'Clientes',res:'Resumen',cat:'Catálogo',log:'Logs'};
+const vib=()=>{try{navigator.vibrate&&navigator.vibrate(8)}catch(e){}};
+const navBtns=()=>[...document.querySelectorAll('#nav button')].filter(b=>!b.hidden&&getComputedStyle(b).display!=='none'||(!b.hidden&&mq.matches));
+function items(){return[...document.querySelectorAll('#nav button')].filter(b=>!b.hidden).map(b=>({k:b.dataset.v||'lock',b,txt:b.textContent.trim()}))}
+function build(){const L=items(),nav=document.getElementById('mnav'),sh=document.querySelector('#msheet .pn');if(!nav)return;
+ const vs=L.filter(x=>x.k!=='lock').sort((a,b)=>ORDEN.indexOf(a.k)-ORDEN.indexOf(b.k)),salir=L.find(x=>x.k==='lock');
+ let prim,resto;if(vs.length+(salir?1:0)<=5){prim=[...vs,...(salir?[salir]:[])];resto=[]}else{prim=vs.slice(0,4);resto=[...vs.slice(4),...(salir?[salir]:[])]}
+ const lab=x=>x.k==='set'?x.txt:(corto[x.k]||x.txt);
+ nav.innerHTML=prim.map(x=>`<button type="button" data-mv="${x.k}" class="${x.b.classList.contains('on')?'on':''}">${ICO[x.k]||''}<span>${lab(x)}</span></button>`).join('')+(resto.length?`<button type="button" data-ms="open" class="${resto.some(x=>x.b.classList.contains('on'))?'on':''}">${ICO.mas}<span>Más</span></button>`:'');
+ sh.innerHTML=resto.map(x=>`<button type="button" class="it${x.k==='lock'?' out':''}${x.b.classList.contains('on')?' on':''}" data-mv="${x.k}">${ICO[x.k]||''}<span>${x.k==='res'?'Resumen mensual':x.txt}</span></button>`).join('')}
+function abrir(o){const m=document.getElementById('msheet');m.classList.toggle('open',o);m.setAttribute('aria-hidden',o?'false':'true')}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-mv],[data-ms]');if(!b||!b.closest('#mnav,#msheet'))return;vib();
+ if(b.dataset.ms==='open')return abrir(true);if(b.dataset.ms==='x')return abrir(false);
+ const k=b.dataset.mv,o=k==='lock'?document.querySelector('#nav [data-a=lock]'):document.querySelector(`#nav [data-v="${k}"]`);abrir(false);if(o)o.click()});
+// mantener la barra al día: cambios de vista o de permisos
+const nav=document.getElementById('nav');if(nav){new MutationObserver(build).observe(nav,{subtree:true,attributes:true,attributeFilter:['class','hidden'],childList:true,characterData:true});build()}
+// gesto: tirar hacia abajo en Tickets para actualizar
+let y0=null,dy=0;const ptr=document.getElementById('ptr');
+const enLista=()=>mq.matches&&!document.getElementById('v-tk')?.hidden&&document.getElementById('tkt')&&window.scrollY<=0&&!document.getElementById('msheet').classList.contains('open');
+document.addEventListener('touchstart',e=>{y0=enLista()?e.touches[0].clientY:null;dy=0},{passive:true});
+document.addEventListener('touchmove',e=>{if(y0==null)return;dy=Math.max(0,e.touches[0].clientY-y0);if(dy>8){const d=Math.min(dy,110);ptr.style.opacity=Math.min(1,d/70);ptr.style.transform=`translateY(${d-60}px) rotate(${d*3}deg)`}},{passive:true});
+document.addEventListener('touchend',()=>{if(y0==null)return;const ok=dy>75;y0=null;
+ if(ok){vib();ptr.classList.add('spin');ptr.style.transform='translateY(20px)';const r=document.querySelector('#tkbody [data-tk=reload]');if(r)r.click();setTimeout(()=>{ptr.classList.remove('spin');ptr.style.opacity=0;ptr.style.transform='translateY(-80px)'},900)}
+ else{ptr.style.opacity=0;ptr.style.transform='translateY(-80px)'}});
+// gesto: deslizar desde el borde izquierdo para volver en el detalle de un ticket
+let sx=null,sy=null;document.addEventListener('touchstart',e=>{const t=e.touches[0];sx=mq.matches&&t.clientX<28?t.clientX:null;sy=t.clientY},{passive:true});
+document.addEventListener('touchend',e=>{if(sx==null)return;const t=e.changedTouches[0];if(t.clientX-sx>80&&Math.abs(t.clientY-sy)<60){const v=document.querySelector('#tkbody [data-tk=back]');if(v){vib();v.click()}}sx=null},{passive:true});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')abrir(false);if(e.key==='Enter'&&e.target.matches&&e.target.matches('#tkt tr.tkr'))e.target.click()});
 })();
 </script>
 <script>if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script>
