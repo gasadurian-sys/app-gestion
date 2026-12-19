@@ -417,7 +417,9 @@ details.emp{padding:0 16px}details.emp>summary{list-style:none;cursor:pointer;di
 <section id="v-res" class="view" hidden>
 <h2 style="margin-top:0">Resumen mensual para el cliente</h2>
 <p class="mut" style="font-size:15px;margin-top:-4px">Elige la empresa o el cliente particular y el mes. Marca los tickets y presupuestos a incluir, adjunta la factura y envíalo por correo, o descárgalo en PDF o HTML.</p>
-<div class="row"><label>Empresa o cliente particular<select id="rs-cli"><option value="">Cargando clientes…</option></select></label><label>Mes<input type="month" id="rs-mes"></label></div>
+<label>Empresa o cliente particular<select id="rs-cli"><option value="">Cargando clientes…</option></select></label>
+<div class="row"><label>Período<select id="rs-modo"><option value="mes">Por mes</option><option value="rango">Entre fechas (calendario)</option></select></label><label id="rs-mesL">Mes<input type="month" id="rs-mes"></label></div>
+<div class="row" id="rs-rgL" hidden><label>Desde<input type="date" id="rs-desde"></label><label>Hasta (inclusive)<input type="date" id="rs-hasta"></label></div>
 <div id="rs-body"></div>
 </section>
 <dialog id="rs-pv"><div class="bar" style="justify-content:space-between;margin:0 0 8px"><b>Vista previa del resumen</b><button data-rs="pvx">Cerrar</button></div><iframe id="rs-if" title="Vista previa del resumen"></iframe></dialog>
@@ -860,11 +862,11 @@ function abrirEnvio(){const d=$('#mdlg'),c=cur.cliente||{},P=window.PROFILE;
  d.showModal();setTimeout(()=>$('#md-to').focus(),50)}
 const mdMsg=(t,ok)=>{const m=$('#md-msg');m.textContent=t||'';m.style.color=ok===false?'#c0392b':ok?'#0f7a5c':''};
 const listaMails=s=>String(s||'').split(/[,;\s]+/).map(x=>x.trim()).filter(Boolean);
-async function pdfBase64(){const H2P=await lib('h2p'),org=$('#sheet'),box=document.createElement('div'),cl=org.cloneNode(true);
- box.style.cssText='position:fixed;left:-10000px;top:0;width:800px;background:#fff';org.id='sheet-org';cl.id='sheet';cl.style.boxShadow='none';box.appendChild(cl);document.body.appendChild(box);
+async function pdfBase64(){const H2P=await lib('h2p'),org=$('#sheet'),box=document.createElement('div'),cl=org.cloneNode(true),sy=window.scrollY;
+ box.style.cssText='position:fixed;left:-10000px;top:0;width:800px;background:#fff';window.scrollTo(0,0);org.id='sheet-org';cl.id='sheet';cl.style.boxShadow='none';box.appendChild(cl);document.body.appendChild(box);
  const os=[...org.querySelectorAll('svg')],cs=[...cl.querySelectorAll('svg')];cs.forEach((s,i)=>{const r=os[i]&&os[i].getBoundingClientRect();if(r&&r.width){s.setAttribute('width',Math.round(r.width));s.setAttribute('height',Math.round(r.height));s.style.width=r.width+'px';s.style.height=r.height+'px'}});
- try{const uri=await H2P().set({margin:[10,10,12,10],filename:`Presupuesto-${cur.num}.pdf`,image:{type:'jpeg',quality:0.95},html2canvas:{scale:2,useCORS:true,backgroundColor:'#ffffff'},jsPDF:{unit:'mm',format:'a4',orientation:'portrait'},pagebreak:{mode:['css','legacy'],avoid:'tr'}}).from(cl).outputPdf('datauristring');
-  return uri.slice(uri.indexOf(',')+1)}finally{box.remove();org.id='sheet'}}
+ try{const uri=await H2P().set({margin:[10,10,12,10],filename:`Presupuesto-${cur.num}.pdf`,image:{type:'jpeg',quality:0.95},html2canvas:{scale:2,useCORS:true,backgroundColor:'#ffffff',scrollX:0,scrollY:0},jsPDF:{unit:'mm',format:'a4',orientation:'portrait'},pagebreak:{mode:['css','legacy'],avoid:'tr'}}).from(cl).outputPdf('datauristring');
+  return uri.slice(uri.indexOf(',')+1)}finally{box.remove();org.id='sheet';window.scrollTo(0,sy)}}
 // ===== Adjuntos del presupuesto (cifrados con la clave de tu cuenta, en Supabase Storage) =====
 const ADJ_OK=/\.(pdf|xlsx|xls|xlsm|ods|csv|txt|png|jpe?g)$/i,ADJ_MAX=10*1024*1024,ADJ_MAIL=15*1024*1024;
 const ADJ_MIME={pdf:'application/pdf',png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',txt:'text/plain',csv:'text/csv',xls:'application/vnd.ms-excel',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',xlsm:'application/vnd.ms-excel.sheet.macroEnabled.12',ods:'application/vnd.oasis.opendocument.spreadsheet'};
@@ -1315,8 +1317,13 @@ const okMail=x=>/^[^@\s<>,;]+@[^@\s<>,;]+\.[^@\s<>,;]+$/.test(x);
 const FACT_OK=/\.(pdf|png|jpe?g|xlsx?|xlsm|ods|csv|txt)$/i;
 let A,sb,CLI=[],CON=[],TKS=[],QS=[],FACT=[],cargado=false,pide=0;
 const toast=m=>A&&A.toast(m);
-function rango(){const v=$('#rs-mes').value;if(!/^\d{4}-\d{2}$/.test(v))return null;const[y,m]=v.split('-').map(Number);
- return{a:new Date(y,m-1,1),b:new Date(y,m,1),da:`${v}-01`,db:`${m===12?y+1:y}-${String(m===12?1:m+1).padStart(2,'0')}-01`,txt:`${MES[m-1]} ${y}`,ym:v}}
+const dd=s=>{const[y,m,d]=s.split('-');return`${d}/${m}/${y}`};
+function rango(){
+ if($('#rs-modo').value==='rango'){const d=$('#rs-desde').value,h=$('#rs-hasta').value;if(!/^\d{4}-\d{2}-\d{2}$/.test(d)||!/^\d{4}-\d{2}-\d{2}$/.test(h)||h<d)return null;
+  const[y1,m1,d1]=d.split('-').map(Number),[y2,m2,d2]=h.split('-').map(Number),b=new Date(y2,m2-1,d2+1),db=`${b.getFullYear()}-${String(b.getMonth()+1).padStart(2,'0')}-${String(b.getDate()).padStart(2,'0')}`;
+  return{a:new Date(y1,m1-1,d1),b,da:d,db,txt:`${dd(d)} al ${dd(h)}`,de:`del ${dd(d)} al ${dd(h)}`,ym:`${d}_a_${h}`}}
+ const v=$('#rs-mes').value;if(!/^\d{4}-\d{2}$/.test(v))return null;const[y,m]=v.split('-').map(Number);
+ return{a:new Date(y,m-1,1),b:new Date(y,m,1),da:`${v}-01`,db:`${m===12?y+1:y}-${String(m===12?1:m+1).padStart(2,'0')}-01`,txt:`${MES[m-1]} ${y}`,de:`de ${MES[m-1]} ${y}`,ym:v}}
 function elegido(){const v=$('#rs-cli').value;if(!v)return null;const id=Number(v.slice(2));
  if(v[0]==='c'){const c=CLI.find(x=>x.id===id);return c&&{tipo:'empresa',id,nombre:c.nombre,rut:c.rut||'',dir:c.direccion||'',tel:c.telefono||'',contactos:CON.filter(k=>k.cliente_id===id)}}
  const k=CON.find(x=>x.id===id);return k&&{tipo:'particular',id,nombre:k.nombre||k.email,rut:k.documento||'',dir:'',tel:k.telefono||'',contactos:[k]}}
@@ -1329,7 +1336,7 @@ async function open(){A=window.appRes;sb=window.sbClient;if(!A||!sb){$('#rs-body
  if(!$('#rs-mes').value){const d=new Date();if(d.getDate()<=15)d.setMonth(d.getMonth()-1);$('#rs-mes').value=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`}
  try{await cargarClientes()}catch(e){$('#rs-body').innerHTML=`<p class="mut">No se pudieron leer los clientes: ${esc(e.message||e)}</p>`;return}
  if(!$('#rs-cli').value)$('#rs-body').innerHTML='<p class="mut" style="margin-top:14px">Elige una empresa o un cliente particular para ver sus tickets y presupuestos del mes.</p>';else cargar()}
-async function cargar(){const c=elegido(),R=rango(),n=++pide;if(!c||!R){$('#rs-body').innerHTML='<p class="mut" style="margin-top:14px">Elige una empresa o un cliente particular y el mes.</p>';return}
+async function cargar(){const c=elegido(),R=rango(),n=++pide;if(!c||!R){$('#rs-body').innerHTML=`<p class="mut" style="margin-top:14px">${c?($('#rs-modo').value==='rango'?'Elige las fechas desde y hasta (la segunda no puede ser anterior a la primera).':'Elige el mes.'):'Elige una empresa o un cliente particular.'}</p>`;return}
  $('#rs-body').innerHTML='<p class="mut" style="margin-top:14px">Buscando…</p>';
  let qy=sb.from('tickets').select('*').order('created_at');qy=c.tipo==='empresa'?qy.eq('cliente_id',c.id):qy.eq('contacto_id',c.id);
  const{data,error}=await qy;if(n!==pide)return;if(error){$('#rs-body').innerHTML=`<p class="mut">No se pudieron leer los tickets: ${esc(error.message)}</p>`;return}
@@ -1341,8 +1348,8 @@ async function cargar(){const c=elegido(),R=rango(),n=++pide;if(!c||!R){$('#rs-b
   return del&&((q.fecha>=R.da&&q.fecha<R.db)||(q.ticket&&nums.has(q.ticket)))}).sort((x,y)=>String(x.fecha).localeCompare(String(y.fecha)));
  render(c,R)}
 function render(c,R){const S=A.S(),nombre=(c.contactos.find(k=>k.nombre)||{}).nombre||'';
- const tk=TKS.map(t=>`<label class="rsi"><input type="checkbox" data-rt="${t.id}" checked><span><b>${esc(t.numero)}</b> ${esc(t.titulo)}<span class="est">${esc(EST[t.estado]||t.estado)}</span><small>Abierto ${dloc(t.created_at)}${t.resuelto_at?' · resuelto '+dloc(t.resuelto_at):''}${t.asignado_nombre?' · '+esc(t.asignado_nombre):''}</small></span></label>`).join('')||'<p class="mut" style="font-size:14px">No hay tickets con movimiento en este mes.</p>';
- const qs=QS.map(q=>{const t=A.tot(q);return`<label class="rsi"><input type="checkbox" data-rq="${esc(q.id)}"${/borrador|rechaz/i.test(q.estado||'')?'':' checked'}><span><b>Nº ${esc(q.num)}</b> ${esc(q.obra?String(q.obra).split('\n')[0].slice(0,80):'')}<span class="est">${esc(q.estado||'')}</span><small>${A.fd(q.fecha)} · ${esc(A.Fq(q,t.total))}${q.ticket?' · ticket '+esc(q.ticket):''}</small></span></label>`}).join('')||'<p class="mut" style="font-size:14px">No hay presupuestos de este cliente en el mes (se buscan los tuyos, por cliente elegido o nombre).</p>';
+ const tk=TKS.map(t=>`<label class="rsi"><input type="checkbox" data-rt="${t.id}" checked><span><b>${esc(t.numero)}</b> ${esc(t.titulo)}<span class="est">${esc(EST[t.estado]||t.estado)}</span><small>Abierto ${dloc(t.created_at)}${t.resuelto_at?' · resuelto '+dloc(t.resuelto_at):''}${t.asignado_nombre?' · '+esc(t.asignado_nombre):''}</small></span></label>`).join('')||'<p class="mut" style="font-size:14px">No hay tickets con movimiento en este período.</p>';
+ const qs=QS.map(q=>{const t=A.tot(q);return`<label class="rsi"><input type="checkbox" data-rq="${esc(q.id)}"${/borrador|rechaz/i.test(q.estado||'')?'':' checked'}><span><b>Nº ${esc(q.num)}</b> ${esc(q.obra?String(q.obra).split('\n')[0].slice(0,80):'')}<span class="est">${esc(q.estado||'')}</span><small>${A.fd(q.fecha)} · ${esc(A.Fq(q,t.total))}${q.ticket?' · ticket '+esc(q.ticket):''}</small></span></label>`}).join('')||'<p class="mut" style="font-size:14px">No hay presupuestos de este cliente en el período (se buscan los tuyos, por cliente elegido o nombre).</p>';
  const para=c.contactos.filter(k=>okMail(k.email||'')).map(k=>`<label class="rso"><input type="checkbox" data-rp="${esc(k.email)}" checked> ${esc(k.nombre||'')} &lt;${esc(k.email)}&gt;</label>`).join('');
  $('#rs-body').innerHTML=`
  <h3 class="rsh"><span>Tickets (${TKS.length})</span>${TKS.length?'<button data-rs="tt">Marcar / desmarcar todos</button>':''}</h3><div class="rsl">${tk}</div>
@@ -1358,8 +1365,8 @@ function render(c,R){const S=A.S(),nombre=(c.contactos.find(k=>k.nombre)||{}).no
  ${para||'<p class="mut" style="font-size:14px">Este cliente no tiene contactos con correo: escríbelo abajo.</p>'}
  <label>Otros destinatarios (separados por coma)<input id="rs-otros" type="text" inputmode="email" placeholder="Correos adicionales"></label>
  <label>CC<input id="rs-cc" type="text" inputmode="email" placeholder="Correos en copia (opcional)"></label>
- <label>Asunto<input id="rs-sub" value="${esc(`Resumen de trabajos ${R.txt} · ${c.nombre}`)}"></label>
- <label>Mensaje<textarea id="rs-txt" rows="7">${esc(`Hola${nombre?' '+nombre.split(' ')[0]:''},\n\nTe enviamos el resumen de los trabajos de ${R.txt} y la factura correspondiente.\n\nCualquier consulta, quedamos a las órdenes.\n\nSaludos,\n${S.empresa||'Velia'}`)}</textarea></label>
+ <label>Asunto<input id="rs-sub" value="${esc(`Resumen de trabajos ${R.de} · ${c.nombre}`)}"></label>
+ <label>Mensaje<textarea id="rs-txt" rows="7">${esc(`Hola${nombre?' '+nombre.split(' ')[0]:''},\n\nTe enviamos el resumen de los trabajos ${R.de} y la factura correspondiente.\n\nCualquier consulta, quedamos a las órdenes.\n\nSaludos,\n${S.empresa||'Velia'}`)}</textarea></label>
  <div class="bar"><button class="pri" data-rs="send">Enviar por correo</button><span id="rs-msg" class="mut" style="font-size:14px"></span></div>`;
  renderFact()}
 function renderFact(){const box=$('#rs-fl');if(!box)return;box.innerHTML=FACT.map((f,i)=>`<div class="adjr"><span class="adjn">📎 ${esc(f.name)} <small class="mut">${(f.size/1048576).toFixed(1).replace('.',',')} MB</small></span><button type="button" class="x" data-rf="${i}" aria-label="Quitar">×</button></div>`).join('')||'<p class="mut" style="font-size:14px;margin:0 0 6px">Sin factura adjunta.</p>'}
@@ -1370,7 +1377,7 @@ async function datos(){const c=elegido(),R=rango();if(!c||!R)throw new Error('El
  if(!tks.length&&!qs.length)throw new Error('Marca al menos un ticket o un presupuesto');
  let notas=[];if($('#rs-com')?.checked&&tks.length){const{data,error}=await sb.from('ticket_notas').select('ticket_id,tipo,texto,autor_nombre,created_at').in('ticket_id',tks.map(t=>t.id)).eq('tipo','comentario').order('created_at');if(error)throw error;notas=data||[]}
  return{c,R,tks,qs,notas,det:!!$('#rs-det')?.checked}}
-function docHTML(d){const S=A.S(),{c,R,tks,qs,notas,det}=d,ttl=`Resumen de trabajos · ${R.txt}`;
+function docHTML(d){const S=A.S(),{c,R,tks,qs,notas,det}=d,ttl=`Resumen de trabajos ${R.de}`;
  const logo=S.logo===A.LOGO?(S.cobrand?A.BR.co:A.BR.v).replace('<svg ',S.cobrand?'<svg width="300" height="64" ':'<svg width="132" height="64" '):S.logo?`<img src="${esc(S.logo)}" alt="" style="max-height:64px;max-width:200px">`:`<b style="font-size:22px">${esc(S.empresa||'')}</b>`;
  const info=[S.empresa&&S.logo===A.LOGO?'':'',S.nif?'RUT '+S.nif:'',S.dir,S.tel,S.mail,S.web].filter(Boolean).map(esc).join(' · ');
  const porMon={},acept={};for(const q of qs){const m=A.MONQ(q),t=A.tot(q).total;porMon[m]=(porMon[m]||0)+t;if(/acept|aprob/i.test(q.estado||''))acept[m]=(acept[m]||0)+t}
@@ -1391,7 +1398,7 @@ function docHTML(d){const S=A.S(),{c,R,tks,qs,notas,det}=d,ttl=`Resumen de traba
 .rsdoc .kp{display:flex;gap:10px;margin:0 0 6px}.rsdoc .kp div{flex:1;border:1px solid #dfe5e3;border-radius:10px;padding:8px 12px}.rsdoc .kp b{display:block;font-size:17px}.rsdoc .kp span{font-size:11px;color:#6b7078}
 .rsdoc h3{font-size:15px;margin:20px 0 6px;color:#0f7a5c}.rsdoc h4{font-size:13px;margin:0 0 4px}
 .rsdoc table{width:100%;border-collapse:collapse;margin:4px 0 8px}.rsdoc th{text-align:left;font-size:11px;color:#6b7078;font-weight:600;border-bottom:1px solid #cfd6d4;padding:5px 6px}
-.rsdoc td{border-bottom:1px solid #eceff0;padding:5px 6px;vertical-align:top}.rsdoc tr{page-break-inside:avoid}.rsdoc .n{text-align:right;white-space:nowrap}.rsdoc small{color:#6b7078}
+.rsdoc td{border-bottom:1px solid #eceff0;padding:5px 6px;vertical-align:top}.rsdoc .tk td:first-child,.rsdoc .tk td:nth-child(n+3){white-space:nowrap}.rsdoc tr{page-break-inside:avoid}.rsdoc .n{text-align:right;white-space:nowrap}.rsdoc small{color:#6b7078}
 .rsdoc .blk{border:1px solid #e3e8e6;border-radius:10px;padding:10px 12px;margin:8px 0;page-break-inside:avoid}.rsdoc .pre{white-space:pre-wrap;margin:2px 0 6px}
 .rsdoc .nota{border-left:3px solid #0f9d75;padding:2px 0 2px 10px;margin:6px 0}.rsdoc .nota span{font-size:11px;color:#6b7078}.rsdoc .nota p{margin:2px 0}
 .rsdoc .tot{margin-left:auto;width:260px}.rsdoc .tot div{display:flex;justify-content:space-between;padding:2px 0}.rsdoc .tot .g{font-weight:700;border-top:1px solid #cfd6d4;margin-top:2px;padding-top:4px}
@@ -1399,15 +1406,15 @@ function docHTML(d){const S=A.S(),{c,R,tks,qs,notas,det}=d,ttl=`Resumen de traba
  const body=`<div class="rsdoc"><div class="hd"><div>${logo}${info?`<div class="inf">${info}</div>`:''}</div><div class="tt"><b>${esc(ttl)}</b><span>Emitido el ${dloc(new Date())}</span></div></div>
  <div class="cl"><div><span>Cliente</span><b>${esc(c.nombre)}</b>${c.rut?`<br>RUT/CI: ${esc(c.rut)}`:''}</div>${c.dir?`<div><span>Dirección</span>${esc(c.dir)}</div>`:''}<div><span>Período</span>${R.txt}</div></div>
  <div class="kp"><div><b>${tks.length}</b><span>tickets atendidos</span></div><div><b>${res}</b><span>resueltos o cerrados</span></div><div><b>${qs.length}</b><span>presupuestos</span></div>${qs.length?`<div><b>${esc(sumM(acept))}</b><span>aceptados</span></div>`:''}</div>
- ${tks.length?`<h3>Tickets</h3><table><thead><tr><th>Nº</th><th>Asunto</th><th>Estado</th><th>Abierto</th><th>Resuelto</th><th>Técnico</th></tr></thead><tbody>${tkRows}</tbody></table>${tkDet?`<h3>Detalle de los tickets</h3>${tkDet}`:''}`:''}
+ ${tks.length?`<h3>Tickets</h3><table class="tk"><thead><tr><th>Nº</th><th>Asunto</th><th>Estado</th><th>Abierto</th><th>Resuelto</th><th>Técnico</th></tr></thead><tbody>${tkRows}</tbody></table>${tkDet?`<h3>Detalle de los tickets</h3>${tkDet}`:''}`:''}
  ${qs.length?`<h3>Presupuestos</h3><table><thead><tr><th>Nº</th><th>Fecha</th><th>Trabajo</th><th>Estado</th><th class="n">Total</th></tr></thead><tbody>${qRows}</tbody></table><p style="text-align:right;margin:0">Total presupuestado: <b>${esc(sumM(porMon))}</b>${Object.keys(acept).length?` · aceptado: <b>${esc(sumM(acept))}</b>`:''}</p>${qDet?`<h3>Detalle de los presupuestos</h3>${qDet}`:''}`:''}
  <div class="pie">${esc(S.pie||S.empresa||'')}</div></div>`;
  return{css,body,ttl,full:`<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(ttl)} · ${esc(c.nombre)}</title><style>body{margin:0;background:#eef1f0}${css}@media print{body{background:#fff}}</style></head><body>${body}</body></html>`}}
 const archivo=(d,ext)=>`Resumen-${d.R.ym}-${d.c.nombre}`.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\w.-]+/g,'-').replace(/-+/g,'-').slice(0,80).replace(/[.-]+$/,'')+'.'+ext;
-async function pdfB64(doc,nombre){const H2P=await A.lib('h2p'),box=document.createElement('div');box.style.cssText='position:fixed;left:-10000px;top:0;width:800px;background:#fff';
+async function pdfB64(doc,nombre){const H2P=await A.lib('h2p'),box=document.createElement('div'),sy=window.scrollY;box.style.cssText='position:absolute;left:-10000px;top:0;width:800px;background:#fff';window.scrollTo(0,0);
  box.innerHTML=`<style>${doc.css}</style>${doc.body}`;document.body.appendChild(box);
- try{const uri=await H2P().set({margin:[8,6,10,6],filename:nombre,image:{type:'jpeg',quality:0.95},html2canvas:{scale:2,useCORS:true,backgroundColor:'#ffffff'},jsPDF:{unit:'mm',format:'a4',orientation:'portrait'},pagebreak:{mode:['css','legacy'],avoid:['tr','.blk']}}).from(box.querySelector('.rsdoc')).outputPdf('datauristring');return uri.slice(uri.indexOf(',')+1)}
- finally{box.remove()}}
+ try{const uri=await H2P().set({margin:[8,6,10,6],filename:nombre,image:{type:'jpeg',quality:0.95},html2canvas:{scale:2,useCORS:true,backgroundColor:'#ffffff',scrollX:0,scrollY:0},jsPDF:{unit:'mm',format:'a4',orientation:'portrait'},pagebreak:{mode:['css','legacy'],avoid:['tr','.blk']}}).from(box.querySelector('.rsdoc')).outputPdf('datauristring');return uri.slice(uri.indexOf(',')+1)}
+ finally{box.remove();window.scrollTo(0,sy)}}
 const b64txt=t=>{const u=new TextEncoder().encode(t);let s='';for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s)};
 const b64file=f=>new Promise((ok,ko)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).slice(String(r.result).indexOf(',')+1));r.onerror=()=>ko(r.error);r.readAsDataURL(f)});
 function bajar(nombre,b64,tipo){const bin=atob(b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);const url=URL.createObjectURL(new Blob([u],{type:tipo})),a=document.createElement('a');a.href=url;a.download=nombre;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000)}
@@ -1415,7 +1422,9 @@ const fmt=()=>document.querySelector('[name=rs-fmt]:checked')?.value||'pdf';
 const msg=t=>{const m=$('#rs-msg');if(m)m.textContent=t};
 
 document.addEventListener('change',e=>{const t=e.target;
- if(t.id==='rs-cli'||t.id==='rs-mes'){FACT=[];if(A)cargar()}
+ if(t.id==='rs-modo'){const rg=t.value==='rango';$('#rs-mesL').hidden=rg;$('#rs-rgL').hidden=!rg;
+  if(rg&&!$('#rs-desde').value){const R=(()=>{const v=$('#rs-mes').value;return/^\d{4}-\d{2}$/.test(v)?v:null})();if(R){const[y,m]=R.split('-').map(Number);$('#rs-desde').value=`${R}-01`;$('#rs-hasta').value=`${R}-${String(new Date(y,m,0).getDate()).padStart(2,'0')}`}}}
+ if(['rs-cli','rs-mes','rs-modo','rs-desde','rs-hasta'].includes(t.id)){if(t.id==='rs-cli')FACT=[];if(A)cargar()}
  if(t.id==='rs-fact'){for(const f of t.files){if(!FACT_OK.test(f.name)){toast(`«${f.name}»: solo PDF, imagen, Excel o TXT`);continue}if(f.size>10*1024*1024){toast(`«${f.name}» supera 10 MB`);continue}FACT.push(f)}t.value='';renderFact()}});
 document.addEventListener('click',async e=>{const rf=e.target.closest('[data-rf]');if(rf){FACT.splice(Number(rf.dataset.rf),1);renderFact();return}
  const b=e.target.closest('[data-rs]');if(!b)return;const a=b.dataset.rs;
