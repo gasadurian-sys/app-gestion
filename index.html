@@ -274,7 +274,7 @@ summary{font:600 18px 'Space Grotesk',sans-serif;cursor:pointer;min-height:32px}
 </div>
 <div class="bar" id="impw" hidden><label style="flex:1 1 220px">Contraseña de esa copia<input type="password" id="impp" autocomplete="off"></label><button class="pri" data-a="impgo">Importar (reemplaza los datos actuales)</button><button data-a="impx">Cancelar</button>
 </div>
-<table class="stack" id="lt"><thead><tr><th>Nº</th><th>Cliente</th><th>Fecha</th><th>Estado</th><th class="num">Total</th><th></th></tr></thead><tbody></tbody></table>
+<div id="lt-ley" class="semleyw"></div><table class="stack" id="lt"><thead><tr><th>Nº</th><th>Cliente</th><th>Fecha</th><th>Estado</th><th class="num">Total</th><th></th></tr></thead><tbody></tbody></table>
 </section>
 
 <style>
@@ -406,6 +406,12 @@ html.apro body>*:not(#aprob):not(script):not(style){display:none!important}
 @media(display-mode:standalone){header{padding-top:env(safe-area-inset-top)}body{padding-bottom:env(safe-area-inset-bottom)}}
 .mdlg{border:0;border-radius:16px;padding:22px;width:min(560px,94vw);box-shadow:0 20px 60px #0004}.mdlg::backdrop{background:#0006}.mdlg label{display:block;margin:0 0 10px}
 button.danger{color:#b3261e;border-color:#e6b8b3;background:#fff}button.danger:hover{background:#fdecea}
+.sem{display:inline-flex;gap:5px;align-items:center;font-size:12px;font-weight:600;white-space:nowrap;line-height:1.2}.sem i{width:10px;height:10px;border-radius:50%;flex:none;box-shadow:0 0 0 2px light-dark(#fff,#0b0f11),0 0 0 3px currentColor}
+.sem-v{color:light-dark(#15803d,#4ade80)}.sem-v i{background:#16a34a}.sem-a{color:light-dark(#a16207,#facc15)}.sem-a i{background:#eab308}.sem-r{color:light-dark(#b91c1c,#f87171)}.sem-r i{background:#dc2626;animation:semp 1.6s ease-in-out infinite}
+@keyframes semp{50%{box-shadow:0 0 0 2px light-dark(#fff,#0b0f11),0 0 0 6px #dc262655}}
+.semleyw{font-size:12px;color:var(--mut);display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;margin:6px 0}.semleyw .semley{margin:0}
+.semley{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;margin:4px 0 8px}.semley .sem{font-weight:500}
+tr.sv>td:first-child{box-shadow:inset 4px 0 0 #16a34a}tr.sa>td:first-child{box-shadow:inset 4px 0 0 #eab308}tr.sr>td:first-child{box-shadow:inset 4px 0 0 #dc2626}
 .miacc{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin:6px 0 4px}.miacc div{border:1px solid var(--line);border-radius:10px;padding:8px 12px}.miacc span{display:block;font-size:12px;color:var(--mut,#6b7078)}
 .usub td{padding-top:0!important;border-top:0!important}#tkbody tr:has(+ .usub) td{border-bottom:0}.usubi{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;font-size:13px;padding:0 0 10px}.usl{color:var(--mut,#6b7078)}
 .uperm{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:13px}.uperm label{display:flex;gap:4px;align-items:center;margin:0;white-space:nowrap}.uperm input{width:18px;min-height:18px;margin:0}
@@ -471,7 +477,7 @@ details.emp{padding:0 16px}details.emp>summary{list-style:none;cursor:pointer;di
 </div>
 <div class="bar"><button class="pri" data-cb="nuevo">+ Registrar trabajo</button><button data-cb="xhtml">Exportar HTML</button><button data-cb="xpdf">Exportar PDF</button><button data-cb="xxls">Exportar Excel</button><span id="cb-st" class="mut" style="font-size:14px"></span></div>
 <details id="cb-sug" class="emp"><summary><b>Trabajos sin registrar</b><span class="mut" id="cb-sugn"></span></summary><div class="empb" id="cb-sugl"></div></details>
-<div class="scroll"><table class="stack" id="cb-t"><thead><tr><th>Fecha</th><th>Cliente</th><th>Concepto</th><th class="n">Importe</th><th class="n">Cobrado</th><th>Estado</th><th>Cobro</th><th></th></tr></thead><tbody></tbody></table></div>
+<div id="cb-ley" class="semleyw"></div><div class="scroll"><table class="stack" id="cb-t"><thead><tr><th>Fecha</th><th>Cliente</th><th>Concepto</th><th class="n">Importe</th><th class="n">Cobrado</th><th>Estado</th><th>Cobro</th><th></th></tr></thead><tbody></tbody></table></div>
 </section>
 <section id="v-tk" class="view" hidden>
 <div class="sub" id="tksub"></div>
@@ -541,6 +547,12 @@ async function flush(){clearTimeout(timer);timer=null;if(!DK||!window.VD||!UID)r
 window.vSave=()=>{if(!DK)return;dirty=true;status('pending');clearTimeout(timer);timer=setTimeout(flush,800)};
 window.vFlush=flush;
 const gLog=(c,a,d)=>{try{return Promise.race([Promise.resolve(sb.rpc('registrar',{categoria:c,accion:a,detalle:d||null})).catch(()=>{}),new Promise(ok=>setTimeout(ok,1500))])}catch(e){return Promise.resolve()}};window.vLog=gLog;
+window.SEM={U:{I:[2,5],R:[7,15],P:[7,15],C:[15,30]},NOM:{v:'En plazo',a:'Atención',r:'Demorado'},
+ dias(s){if(!s)return 0;const d=new Date(String(s).length<=10?s+'T00:00:00':s);return isNaN(d)?0:Math.max(0,Math.floor((Date.now()-d.getTime())/864e5))},
+ nivel(t,s){const d=this.dias(s),[a,r]=this.U[t];return d>r?'r':d>=a?'a':'v'},
+ txt(d){return d===0?'hoy':d===1?'hace 1 día':`hace ${d} días`},
+ dot(t,s,pre){const d=this.dias(s),n=this.nivel(t,s);return`<span class="sem sem-${n}" title="${this.NOM[n]} · ${pre||''}${this.txt(d)}"><i></i>${pre||''}${this.txt(d)}</span>`},
+ ley(t){const[a,r]=this.U[t];return`<span class="semley"><span class="sem sem-v"><i></i>menos de ${a} días</span><span class="sem sem-a"><i></i>${a} a ${r} días</span><span class="sem sem-r"><i></i>más de ${r} días</span></span>`}};
 window.puede=k=>{const P=window.PROFILE;if(!P)return true;if(P.rol==='admin')return true;if(P.rol!=='tecnico')return false;return k==='tickets'||(P.permisos||[]).includes(k)};
 const gDev=()=>{const u=navigator.userAgent;return(/iPhone|iPad/.test(u)?'iPhone/iPad':/Android/.test(u)?'Android':/Mac/.test(u)?'Mac':/Windows/.test(u)?'Windows':'otro equipo')+(matchMedia('(display-mode: standalone)').matches?' · app instalada':' · navegador')};
 window.vLock=async()=>{await flush();await gLog('sesion','Salió de la app');try{await sb.auth.signOut({scope:'local'})}catch(e){}location.replace(APPURL)};
@@ -824,7 +836,9 @@ const csvq=v=>{const s=String(v??'');return /[;"\n]/.test(s)?'"'+s.replace(/"/g,
 function renderList(){const f=($('#lq').value||'').toLowerCase(),acc=Q.filter(q=>q.estado==='Aceptado');
  $('#lsum').innerHTML=[[Q.length,'presupuestos'],[Q.filter(q=>q.estado==='Enviado').length,'enviados, pendientes'],[acc.length,'aceptados'],[['USD','UYU'].map(m=>{const l=acc.filter(q=>MONQ(q)===m);return l.length?SYM(m)+' '+fmtN(l.reduce((a,q)=>a+tot(q).total,0)):''}).filter(Boolean).join(' · ')||'—','total aceptado']].map(a=>`<div><b>${esc(a[0])}</b><span>${a[1]}</span></div>`).join('');
  const rows=Q.filter(q=>(q.num+' '+(q.cliente?.nombre||'')+' '+q.obra).toLowerCase().includes(f));
- $('#lt tbody').innerHTML=rows.map(q=>`<tr data-id="${esc(q.id)}"><td><b>${esc(q.num)}</b></td><td>${esc(q.cliente?.nombre||'Sin cliente')}</td><td>${fd(q.fecha)}</td><td><span class="st st-${esc(q.estado)}">${esc(q.estado)}</span></td><td class="num">${Fq(q,tot(q).total)}</td><td><div class="acts"><button data-a="open">Abrir</button><button data-a="ldup">Duplicar</button><button data-a="ldel">Borrar</button></div></td></tr>`).join('')||'<tr><td colspan="6" class="mut">No hay presupuestos.</td></tr>'}
+ const pq=q=>/borrador|enviado/i.test(q.estado||'');
+ $('#lt tbody').innerHTML=rows.map(q=>`<tr data-id="${esc(q.id)}"${pq(q)?` class="s${window.SEM.nivel('P',q.fecha)}"`:''}><td><b>${esc(q.num)}</b></td><td>${esc(q.cliente?.nombre||'Sin cliente')}</td><td>${fd(q.fecha)}${pq(q)?`<div>${window.SEM.dot('P',q.fecha)}</div>`:''}</td><td><span class="st st-${esc(q.estado)}">${esc(q.estado)}</span></td><td class="num">${Fq(q,tot(q).total)}</td><td><div class="acts"><button data-a="open">Abrir</button><button data-a="ldup">Duplicar</button><button data-a="ldel">Borrar</button></div></td></tr>`).join('')||'<tr><td colspan="6" class="mut">No hay presupuestos.</td></tr>';
+ {const lg=$('#lt-ley');if(lg)lg.innerHTML=Q.some(pq)?`<b>Sin respuesta</b> (borrador o enviado) ${window.SEM.ley('P')}`:''}}
 
 let mfaPend=null;
 async function renderMfa(){const box=$('#mfabox');const a=await window.vAccount();$('#acc').textContent=a.email;const ci='<input id="mfac" class="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" aria-label="Código de 6 dígitos" style="width:190px;margin:0">';
@@ -1070,8 +1084,8 @@ function renderList(){const ab=T.filter(t=>ABIERTOS.includes(t.estado));
  <select id="tktipo" style="width:auto;margin:0" aria-label="Tipo">${opts([['','Todos los tipos'],['I','Incidentes'],['R','Requerimientos']],filt.tipo)}</select>
  <button class="pri" data-tk="new">+ Nuevo ticket</button><button data-tk="reload">Actualizar</button></div>
  <table class="stack" id="tkt"><thead><tr><th>Nº</th><th>Título</th>${staff?'<th>Cliente</th>':''}<th>Estado</th><th>Prioridad</th><th>Responsable</th><th>Actualizado</th></tr></thead><tbody>
- ${rows.map(t=>`<tr data-tk="open" data-id="${esc(t.id)}" class="tkr e-${esc(t.estado)}" tabindex="0"><td class="c-num"><span class="tn ${esc(t.tipo)}">${esc(t.numero)}</span></td><td class="c-tit"><b>${esc(t.titulo)}</b>${t.categoria?`<div class="mut" style="font-size:13px">${esc(t.categoria)}</div>`:''}</td>${staff?`<td class="c-cli">${esc(t.cliente_nombre||'—')}</td>`:''}<td class="c-est"><span class="es ${esc(t.estado)}">${esc(lab(ESTADOS,t.estado))}</span></td><td class="c-pri"><span class="pr ${esc(t.prioridad)}">${esc(lab(PRIOS,t.prioridad))}</span></td><td class="c-res">${esc(t.asignado_nombre||'Sin asignar')}</td><td class="mut c-upd">${esc(ago(t.updated_at))}</td></tr>`).join('')||`<tr><td colspan="7" class="empty2">${T.length?'No hay tickets con este filtro.':'Todavía no hay tickets. Crea el primero con «Nuevo ticket».'}</td></tr>`}
- </tbody></table>`}
+ ${rows.map(t=>{const ab=ABIERTOS.includes(t.estado),sn=ab?window.SEM.nivel(t.tipo==='R'?'R':'I',t.created_at):'';return`<tr data-tk="open" data-id="${esc(t.id)}" class="tkr e-${esc(t.estado)}${sn?' s'+sn:''}" tabindex="0"><td class="c-num"><span class="tn ${esc(t.tipo)}">${esc(t.numero)}</span></td><td class="c-tit"><b>${esc(t.titulo)}</b>${t.categoria?`<div class="mut" style="font-size:13px">${esc(t.categoria)}</div>`:''}</td>${staff?`<td class="c-cli">${esc(t.cliente_nombre||'—')}</td>`:''}<td class="c-est"><span class="es ${esc(t.estado)}">${esc(lab(ESTADOS,t.estado))}</span>${ab?`<div class="c-sem">${window.SEM.dot(t.tipo==='R'?'R':'I',t.created_at,'abierto ')}</div>`:''}</td><td class="c-pri"><span class="pr ${esc(t.prioridad)}">${esc(lab(PRIOS,t.prioridad))}</span></td><td class="c-res">${esc(t.asignado_nombre||'Sin asignar')}</td><td class="mut c-upd">${esc(ago(t.updated_at))}</td></tr>`}).join('')||`<tr><td colspan="7" class="empty2">${T.length?'No hay tickets con este filtro.':'Todavía no hay tickets. Crea el primero con «Nuevo ticket».'}</td></tr>`}
+ </tbody></table>${T.some(t=>ABIERTOS.includes(t.estado))?`<div class="semleyw"><b>Tiempo abierto</b> · Incidentes ${window.SEM.ley('I')} Requerimientos ${window.SEM.ley('R')}</div>`:''}`}
 
 const conDe=cid=>CON.filter(c=>c.cliente_id===cid);
 const PART=()=>CON.filter(c=>c.cliente_id==null);
@@ -1111,7 +1125,7 @@ function renderDet(){const t=det;if(!t){view='list';return render()}
  const dest=CON.filter(c=>(t.destinatarios||[]).includes(c.id)).map(conTxt).join(', ');
  const key=cliKey(t);
  $('#tkbody').innerHTML=`<div class="bar" style="margin-bottom:0"><button data-tk="back">← Volver</button>${staff?pres:''}${admin?'<button class="danger" data-tk="tdel" style="margin-left:auto">Eliminar ticket</button>':''}</div>
- <div class="tkh"><span class="tn ${esc(t.tipo)}">${esc(t.numero)}</span><span class="mut">${t.tipo==='I'?'Incidente':'Requerimiento'}</span></div><h2 style="margin:6px 0 0;font-size:24px">${esc(t.titulo)}</h2>
+ <div class="tkh"><span class="tn ${esc(t.tipo)}">${esc(t.numero)}</span><span class="mut">${t.tipo==='I'?'Incidente':'Requerimiento'}</span>${ABIERTOS.includes(t.estado)?window.SEM.dot(t.tipo==='R'?'R':'I',t.created_at,'abierto '):''}</div><h2 style="margin:6px 0 0;font-size:24px">${esc(t.titulo)}</h2>
  <div class="meta">
  <div><span>Estado</span>${staff?sel('d-est',ESTADOS,t.estado):`<span class="es ${esc(t.estado)}">${esc(lab(ESTADOS,t.estado))}</span>`}</div>
  <div><span>Prioridad</span>${staff?sel('d-pri',PRIOS,t.prioridad):`<span class="pr ${esc(t.prioridad)}">${esc(lab(PRIOS,t.prioridad))}</span>`}</div>
@@ -1548,6 +1562,8 @@ window.LOGS={open};
  #tkt .c-cli{grid-row:3;grid-column:1/-1;font-size:14px;color:var(--ink)}
  #tkt .c-pri{grid-row:4;grid-column:1;font-size:13px}#tkt .c-res{grid-row:4;grid-column:2/4;font-size:13px;color:var(--mut)}#tkt .c-upd{grid-row:4;grid-column:4;justify-self:end;font-size:12px}
  #tkt tr.e-nuevo{border-left-color:#3b82f6}#tkt tr.e-en_curso{border-left-color:#0f9d75}#tkt tr.e-en_espera{border-left-color:#d99a00}#tkt tr.e-resuelto,#tkt tr.e-cerrado{border-left-color:#9aa5ab;opacity:.85}
+ #tkt tr.tkr.sv{border-left-color:#16a34a}#tkt tr.tkr.sa{border-left-color:#eab308}#tkt tr.tkr.sr{border-left-color:#dc2626}#tkt tr.tkr>td:first-child{box-shadow:none}
+ #tkt .c-est{display:flex!important;flex-direction:column;align-items:flex-end;gap:4px}
  #tkt .empty2{display:block}
  /* botón flotante: nuevo ticket */
  #tkbody .bar [data-tk=new]{position:fixed;right:16px;bottom:calc(78px + env(safe-area-inset-bottom));z-index:25;min-height:56px;border-radius:28px;padding:0 20px;font-size:16px;box-shadow:0 8px 24px #0f9d7555,0 2px 6px #0003;background:var(--ac);border-color:var(--ac);color:#fff;animation:fab .3s ease-out}
@@ -1640,11 +1656,11 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')abrir(false);if(e.ke
 .cbf input[type=search]{flex:1 1 220px}.cbf select{width:auto;flex:0 1 auto}
 #cb-t .n{text-align:right;white-space:nowrap}#cb-t td{vertical-align:top}#cb-t small{display:block;color:var(--mut);font-size:12px}
 .cbe{font-size:12px;font-weight:700;border-radius:6px;padding:2px 8px;white-space:nowrap}.cbe.pend{background:light-dark(#fff3d6,#3a2c05);color:light-dark(#8a5d00,#ffd27a)}.cbe.parc{background:light-dark(#e6efff,#13254a);color:light-dark(#1d4ed8,#9ec0ff)}.cbe.cob{background:light-dark(#e3f6ee,#123a2c);color:light-dark(#0b7a5c,#7fe0bd)}
-#cb-t tr.vence td:first-child{color:#c4342d;font-weight:600}
+
 .cbdlg{width:min(640px,96vw);border:1px solid var(--line);border-radius:16px;padding:18px}.cbcob{border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin:8px 0}.cbcob legend{font-weight:600;padding:0 6px}
 .cbsg{display:flex;gap:10px;align-items:center;border-bottom:1px solid var(--line);padding:8px 0;font-size:15px}.cbsg span{flex:1}.cbsg small{display:block;color:var(--mut)}
 @media(max-width:700px){#cb-t thead{display:none}#cb-t tbody tr{display:grid;grid-template-columns:1fr auto;gap:2px 8px;border:1px solid var(--line);border-left:5px solid #d99a00;border-radius:14px;padding:10px 12px;margin:0 0 10px;background:var(--card)}
- #cb-t tbody tr.e-cob{border-left-color:#0f9d75}#cb-t tbody tr.e-parc{border-left-color:#3b82f6}#cb-t tbody td{display:block;padding:0!important;border:0}#cb-t tbody td::before{display:none}
+ #cb-t tbody tr.e-cob{border-left-color:#0f9d75}#cb-t tbody tr.sv{border-left-color:#16a34a}#cb-t tbody tr.sa{border-left-color:#eab308}#cb-t tbody tr.sr{border-left-color:#dc2626}#cb-t tbody tr>td:first-child{box-shadow:none}#cb-t tbody tr.e-parc{border-left-color:#3b82f6}#cb-t tbody td{display:block;padding:0!important;border:0}#cb-t tbody td::before{display:none}
  #cb-t .c2{grid-column:1/-1;font-weight:700}#cb-t .c3{grid-column:1/-1}#cb-t .c8{grid-column:1/-1;margin-top:6px}}
 </style>
 <script>
@@ -1679,12 +1695,13 @@ function pintar(){const L=filtrados(),pend=ROWS.filter(c=>est(c)!=='cob');
  <div class="c"><b>${esc(suma(ROWS.filter(c=>c.fecha_cobro&&c.fecha_cobro>=mes),c=>N(c.cobrado)))}</b><span>Cobrado este mes</span></div>
  <div><b>${esc(suma(L,c=>N(c.importe)))}</b><span>Importe de la lista (${L.length})</span></div><div><b>${esc(suma(L,c=>N(c.cobrado)))}</b><span>Cobrado de la lista</span></div>`;
  const viejo=new Date();viejo.setDate(viejo.getDate()-30);const vj=viejo.toISOString().slice(0,10);
- $('#cb-t tbody').innerHTML=L.map(c=>{const e=est(c),k=cliKey(c);return`<tr data-id="${c.id}" class="e-${e}${e!=='cob'&&c.fecha<vj?' vence':''}"><td class="c1">${fd(c.fecha)}</td><td class="c2">${esc(c.cliente_nombre||'—')}</td>
+ $('#cb-t tbody').innerHTML=L.map(c=>{const e=est(c),k=cliKey(c);const sn=e!=='cob'?window.SEM.nivel('C',c.fecha):'';return`<tr data-id="${c.id}" class="e-${e}${sn?' s'+sn:''}"><td class="c1">${fd(c.fecha)}${sn?`<div>${window.SEM.dot('C',c.fecha)}</div>`:''}</td><td class="c2">${esc(c.cliente_nombre||'—')}</td>
  <td class="c3">${esc(c.concepto)}<small>${[c.ticket_numero&&'Ticket '+esc(c.ticket_numero),c.presupuesto_num&&'Presupuesto Nº '+esc(c.presupuesto_num),c.factura&&'Factura '+esc(c.factura)].filter(Boolean).join(' · ')}</small></td>
  <td class="n c4">${esc(money(c.moneda,c.importe))}</td><td class="n c5">${N(c.cobrado)?esc(money(c.moneda,c.cobrado)):'—'}</td><td class="c6"><span class="cbe ${e}">${ESTT[e]}</span></td>
  <td class="c7">${c.fecha_cobro?fd(c.fecha_cobro):''}${c.medio?`<small>${esc(c.medio)}</small>`:''}</td>
  <td class="c8" style="white-space:nowrap">${e!=='cob'?'<button class="pri" data-cb="cobrar">Cobrar</button> ':''}<button data-cb="editar">Editar</button>${e!=='cob'&&k?' <button data-cb="avisar" title="Enviar al cliente lo que tiene pendiente de pago">Avisar</button>':''}</td></tr>`}).join('')
   ||`<tr><td colspan="8" class="empty2">${ROWS.length?'No hay trabajos con estos filtros.':'Todavía no registraste trabajos. Usa «+ Registrar trabajo» o la lista de trabajos sin registrar.'}</td></tr>`;
+ $('#cb-ley').innerHTML=ROWS.some(c=>est(c)!=='cob')?`<b>Pendiente de cobro</b> ${window.SEM.ley('C')}`:'';
  sugerencias()}
 function sugerencias(){const conTk=new Set(ROWS.map(c=>c.ticket_id).filter(Boolean)),conPre=new Set(ROWS.map(c=>c.presupuesto_num).filter(Boolean));
  const tk=TKS.filter(t=>['resuelto','cerrado'].includes(t.estado)&&!conTk.has(t.id)).slice(0,60);
