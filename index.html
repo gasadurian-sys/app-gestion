@@ -89,6 +89,7 @@ h2{font-size:20px;margin:28px 0 10px}
 <button data-a="nav" data-v="tk">Tickets</button>
 <button data-a="nav" data-v="emp">Clientes</button>
 <button data-a="nav" data-v="res">Resumen mensual</button>
+<button data-a="nav" data-v="cob">Cobros</button>
 <button data-a="nav" data-v="cat">Catálogo</button>
 <button data-a="nav" data-v="set">Mi empresa</button>
 <button data-a="nav" data-v="log">Logs</button>
@@ -433,7 +434,7 @@ details.emp{padding:0 16px}details.emp>summary{list-style:none;cursor:pointer;di
 <p class="mut" style="font-size:15px;margin-top:-4px">Ingresos, tickets, presupuestos, correos enviados, cambios de clientes y usuarios. Solo lo ven los administradores. Se guarda poco más de un año.</p>
 <div class="bar lgf">
 <input type="search" id="lg-q" placeholder="Buscar en acción, detalle o usuario…" aria-label="Buscar en los logs">
-<select id="lg-cat" aria-label="Tipo"><option value="">Todos los tipos</option><option value="sesion">Ingresos y salidas</option><option value="ticket">Tickets</option><option value="presupuesto">Presupuestos</option><option value="resumen">Resúmenes mensuales</option><option value="clientes">Clientes y contactos</option><option value="usuarios">Usuarios</option><option value="correo">Correo</option><option value="catalogo">Catálogo</option><option value="datos">Copias de datos</option><option value="app">Otros</option></select>
+<select id="lg-cat" aria-label="Tipo"><option value="">Todos los tipos</option><option value="sesion">Ingresos y salidas</option><option value="ticket">Tickets</option><option value="presupuesto">Presupuestos</option><option value="resumen">Resúmenes mensuales</option><option value="clientes">Clientes y contactos</option><option value="usuarios">Usuarios</option><option value="correo">Correo</option><option value="catalogo">Catálogo</option><option value="cobros">Cobros</option><option value="datos">Copias de datos</option><option value="app">Otros</option></select>
 <select id="lg-usr" aria-label="Usuario"><option value="">Todos los usuarios</option></select>
 <label class="lgd">Desde<input type="date" id="lg-d"></label><label class="lgd">Hasta<input type="date" id="lg-h"></label>
 <button data-lg="go">Actualizar</button><button data-lg="csv">Exportar CSV</button>
@@ -457,6 +458,21 @@ details.emp{padding:0 16px}details.emp>summary{list-style:none;cursor:pointer;di
 .lgc{font-size:12px;font-weight:700;border-radius:6px;padding:2px 7px;background:light-dark(#e8f5ef,#163a2e);color:light-dark(#0f7a5c,#7fe0bd);white-space:nowrap}
 </style>
 
+<section id="v-cob" class="view" hidden>
+<h2 style="margin-top:0">Cobros</h2>
+<p class="mut" style="font-size:15px;margin-top:-4px">Registra cada trabajo con su importe y marca cuándo lo cobraste. Solo lo ven los administradores.</p>
+<div id="cb-sum" class="cbsum"></div>
+<div class="bar cbf">
+<input type="search" id="cb-q" placeholder="Buscar cliente, concepto, ticket o factura…" aria-label="Buscar cobros">
+<select id="cb-est" aria-label="Estado"><option value="">Todos</option><option value="pend" selected>Pendientes de cobro</option><option value="parc">Cobrados en parte</option><option value="cob">Cobrados</option></select>
+<select id="cb-cli" aria-label="Cliente"><option value="">Todos los clientes</option></select>
+<select id="cb-por" aria-label="Fechas por"><option value="fecha">Fecha del trabajo</option><option value="fecha_cobro">Fecha de cobro</option></select>
+<label class="lgd">Desde<input type="date" id="cb-d"></label><label class="lgd">Hasta<input type="date" id="cb-h"></label>
+</div>
+<div class="bar"><button class="pri" data-cb="nuevo">+ Registrar trabajo</button><button data-cb="xhtml">Exportar HTML</button><button data-cb="xpdf">Exportar PDF</button><button data-cb="xxls">Exportar Excel</button><span id="cb-st" class="mut" style="font-size:14px"></span></div>
+<details id="cb-sug" class="emp"><summary><b>Trabajos sin registrar</b><span class="mut" id="cb-sugn"></span></summary><div class="empb" id="cb-sugl"></div></details>
+<div class="scroll"><table class="stack" id="cb-t"><thead><tr><th>Fecha</th><th>Cliente</th><th>Concepto</th><th class="n">Importe</th><th class="n">Cobrado</th><th>Estado</th><th>Cobro</th><th></th></tr></thead><tbody></tbody></table></div>
+</section>
 <section id="v-tk" class="view" hidden>
 <div class="sub" id="tksub"></div>
 <div id="tkbody"><p class="empty2">Cargando…</p></div>
@@ -928,7 +944,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-md]');if(!
  if(k==='send')enviarMail();else if(k==='open'){const go=t=>{$('#mdlg').close();abrirCorreo($('#md-to').value,$('#md-sub').value,t)};
   if($('#md-apr').checked){b.disabled=true;mdMsg('Creando el enlace de aprobación…');crearEnlace().then(l=>go($('#md-body').value+textoEnlace(l))).catch(e=>mdMsg('No se pudo crear el enlace: '+(e.message||e),false)).finally(()=>b.disabled=false)}else go($('#md-body').value)}else $('#mdlg').close()});
 function pcount(){const n=Q.filter(q=>q.estado==='Enviado').length;$$('.pcount').forEach(e=>e.textContent=n?`· ${n} esperando respuesta`:'')}
-function show(v){{const nb=document.querySelector(`#nav [data-v=${v==='list'?'pres':v}]`);if(nb&&nb.hidden&&v!=='tk')v='tk'}brand();const sec=v==='emp'?'tk':v;if(sec==='tk')setTimeout(()=>window.TK&&window.TK.open(v==='emp'?'cli':'tickets'),0);$$('.view').forEach(s=>s.hidden=s.id!=='v-'+sec);$$('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===(v==='list'?'pres':v)));$$('.psub button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));pcount();if(v==='list')renderList();if(v==='cat')renderCat();if(v==='set')renderSet();if(v==='pres'){renderEd();loadDir()}if(v==='pres'||v==='list')syncAprob();if(v==='res'&&window.RES)window.RES.open();if(v==='log'&&window.LOGS)window.LOGS.open();window.scrollTo(0,0)}
+function show(v){{const nb=document.querySelector(`#nav [data-v=${v==='list'?'pres':v}]`);if(nb&&nb.hidden&&v!=='tk')v='tk'}brand();const sec=v==='emp'?'tk':v;if(sec==='tk')setTimeout(()=>window.TK&&window.TK.open(v==='emp'?'cli':'tickets'),0);$$('.view').forEach(s=>s.hidden=s.id!=='v-'+sec);$$('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===(v==='list'?'pres':v)));$$('.psub button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));pcount();if(v==='list')renderList();if(v==='cat')renderCat();if(v==='set')renderSet();if(v==='pres'){renderEd();loadDir()}if(v==='pres'||v==='list')syncAprob();if(v==='res'&&window.RES)window.RES.open();if(v==='log'&&window.LOGS)window.LOGS.open();if(v==='cob'&&window.COB)window.COB.open();window.scrollTo(0,0)}
 function dupQ(q){const c=JSON.parse(JSON.stringify(q));Object.assign(c,{id:uid(),num:nextNum(),fecha:today(),estado:'Borrador',creado:Date.now()});c.mat.forEach(m=>m.id=uid());c.mo.forEach(m=>m.id=uid());cur=c;persist();show('pres');toast('Copia creada: Nº '+c.num)}
 
 document.addEventListener('input',e=>{const t=e.target,d=t.dataset;
@@ -1001,7 +1017,7 @@ window.appBridge={nuevoPresupuesto(o){newQ();Object.assign(cur.cliente,o.cliente
 brand();renderEd();
 {const P=window.PROFILE,role=P?P.rol:'admin';
  if(window.TK)window.TK.init(P).then(()=>{if(!$('#v-tk').hidden)window.TK.open()});
- if(role!=='admin'){const b=$('#nav [data-v=log]');if(b)b.hidden=true}
+ if(role!=='admin'){['log','cob'].forEach(v=>{const b=$(`#nav [data-v=${v}]`);if(b)b.hidden=true})}
  if(role==='tecnico'){const pv={pres:'presupuestos',cat:'catalogo',emp:'clientes',res:'resumen'};Object.entries(pv).forEach(([v,k])=>{const b=$(`#nav [data-v=${v}]`);if(b)b.hidden=!window.puede(k)});
   if(!window.puede('presupuestos')){$('#set-emp').hidden=true;$('#nav [data-v=set]').textContent='Mi cuenta'}
   if(!window.puede('presupuestos'))show('tk')}
@@ -1467,7 +1483,7 @@ window.RES={open,recargar(){cargado=false}};
 
 // ===== Logs (solo administradores) =====
 (()=>{const $=s=>document.querySelector(s);const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const CAT={sesion:'Sesión',ticket:'Ticket',presupuesto:'Presupuesto',resumen:'Resumen',clientes:'Clientes',usuarios:'Usuarios',correo:'Correo',catalogo:'Catálogo',datos:'Datos',app:'Otros'};
+const CAT={cobros:'Cobros',sesion:'Sesión',ticket:'Ticket',presupuesto:'Presupuesto',resumen:'Resumen',clientes:'Clientes',usuarios:'Usuarios',correo:'Correo',catalogo:'Catálogo',datos:'Datos',app:'Otros'};
 const PAG=200;let FILAS=[],desde=0,usrOk=false;
 const sb=()=>window.sbClient;
 const fh=s=>{const d=new Date(s);return d.toLocaleDateString('es-UY',{day:'2-digit',month:'2-digit',year:'numeric'})+' '+d.toLocaleTimeString('es-UY',{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false})};
@@ -1559,10 +1575,11 @@ const ICO={tk:I('<path d="M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a
  cat:I('<path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/>'),
  set:I('<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>'),
  log:I('<path d="M3 12h4l3-8 4 16 3-8h4"/>'),
+ cob:I('<rect x="2" y="6" width="20" height="13" rx="2"/><circle cx="12" cy="12.5" r="2.6"/><path d="M6 10v5M18 10v5"/>'),
  lock:I('<path d="M15 3h3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-3M10 17l5-5-5-5M15 12H3"/>'),
  mas:I('<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>')};
-const ORDEN=['tk','pres','emp','res','cat','set','log'];
-const corto={pres:'Presupuesto',tk:'Tickets',emp:'Clientes',res:'Resumen',cat:'Catálogo',log:'Logs'};
+const ORDEN=['tk','pres','cob','emp','res','cat','set','log'];
+const corto={pres:'Presupuesto',tk:'Tickets',emp:'Clientes',res:'Resumen',cat:'Catálogo',log:'Logs',cob:'Cobros'};
 const vib=()=>{try{navigator.vibrate&&navigator.vibrate(8)}catch(e){}};
 const navBtns=()=>[...document.querySelectorAll('#nav button')].filter(b=>!b.hidden&&getComputedStyle(b).display!=='none'||(!b.hidden&&mq.matches));
 function items(){return[...document.querySelectorAll('#nav button')].filter(b=>!b.hidden).map(b=>({k:b.dataset.v||'lock',b,txt:b.textContent.trim()}))}
@@ -1590,6 +1607,158 @@ document.addEventListener('touchend',()=>{if(y0==null)return;const ok=dy>75;y0=n
 let sx=null,sy=null;document.addEventListener('touchstart',e=>{const t=e.touches[0];sx=mq.matches&&t.clientX<28?t.clientX:null;sy=t.clientY},{passive:true});
 document.addEventListener('touchend',e=>{if(sx==null)return;const t=e.changedTouches[0];if(t.clientX-sx>80&&Math.abs(t.clientY-sy)<60){const v=document.querySelector('#tkbody [data-tk=back]');if(v){vib();v.click()}}sx=null},{passive:true});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')abrir(false);if(e.key==='Enter'&&e.target.matches&&e.target.matches('#tkt tr.tkr'))e.target.click()});
+})();
+</script>
+
+<dialog id="cb-dlg" class="cbdlg"><form method="dialog" onsubmit="return false">
+<h2 style="margin-top:0" id="cb-dt">Registrar trabajo</h2>
+<div class="row"><label>Fecha del trabajo<input type="date" id="cf-fecha" required></label><label>Cliente<select id="cf-cli"></select></label></div>
+<label>Concepto<input id="cf-con" maxlength="200" placeholder="Qué trabajo se hizo (ej.: instalación de 4 cámaras)"></label>
+<div class="row"><label>Ticket (opcional)<select id="cf-tk"><option value="">— Sin ticket —</option></select></label><label>Presupuesto Nº (opcional)<input id="cf-pre" maxlength="30" placeholder="Ej.: 2026-0012"></label></div>
+<div class="row"><label>Moneda<select id="cf-mon"><option value="USD">Dólares (U$S)</option><option value="UYU">Pesos ($)</option></select></label><label>Importe a cobrar<input id="cf-imp" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0,00"></label></div>
+<fieldset class="cbcob"><legend>Cobro</legend>
+<div class="bar" style="margin:0 0 6px"><button type="button" data-cb="todo">Cobrado en su totalidad</button><button type="button" data-cb="nada">Pendiente</button></div>
+<div class="row"><label>Importe cobrado<input id="cf-cob" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0,00"></label><label>Fecha de cobro<input type="date" id="cf-fc"></label></div>
+<div class="row"><label>Medio de pago<select id="cf-med"><option value="">—</option><option>Transferencia</option><option>Efectivo</option><option>Depósito</option><option>Tarjeta</option><option>Cheque</option><option>Mercado Pago</option><option>Otro</option></select></label><label>Factura Nº<input id="cf-fac" maxlength="40" placeholder="Número de factura"></label></div>
+</fieldset>
+<label>Nota interna<textarea id="cf-nota" rows="2" placeholder="Opcional"></textarea></label>
+<div class="bar"><button type="button" class="pri" data-cb="guardar">Guardar</button><button type="button" data-cb="cerrar">Cancelar</button><button type="button" class="danger" data-cb="borrar" style="margin-left:auto" hidden>Eliminar</button></div>
+</form></dialog>
+<dialog id="cb-av" class="cbdlg"><form method="dialog" onsubmit="return false">
+<h2 style="margin-top:0">Avisar al cliente lo pendiente de pago</h2>
+<p class="mut" style="font-size:14px;margin-top:-4px" id="cb-avc"></p>
+<div id="cb-avp"></div>
+<label>Otros destinatarios (separados por coma)<input id="cb-avo" inputmode="email" placeholder="Correos adicionales"></label>
+<label>Asunto<input id="cb-avs"></label>
+<label>Mensaje<textarea id="cb-avt" rows="9"></textarea></label>
+<div class="bar"><button type="button" class="pri" data-cb="avenv">Enviar</button><button type="button" data-cb="avx">Cancelar</button><span id="cb-avm" class="mut" style="font-size:14px"></span></div>
+</form></dialog>
+<style>
+#v-cob,#v-res,#v-log{padding-top:16px}
+.cbsum{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:10px 0}.cbsum div{border:1px solid var(--line);border-radius:12px;padding:10px 14px;background:var(--card)}.cbsum b{display:block;font-size:20px}.cbsum span{font-size:13px;color:var(--mut)}.cbsum .p{border-left:5px solid #d99a00}.cbsum .c{border-left:5px solid #0f9d75}
+#cb-t{width:100%;border-collapse:collapse}#cb-t th{text-align:left;font-size:13px;color:var(--mut);font-weight:600;border-bottom:1px solid var(--line);padding:8px 6px}#cb-t td{border-bottom:1px solid var(--line);padding:8px 6px}#cb-t th.n{text-align:right}
+.cbf input[type=search]{flex:1 1 220px}.cbf select{width:auto;flex:0 1 auto}
+#cb-t .n{text-align:right;white-space:nowrap}#cb-t td{vertical-align:top}#cb-t small{display:block;color:var(--mut);font-size:12px}
+.cbe{font-size:12px;font-weight:700;border-radius:6px;padding:2px 8px;white-space:nowrap}.cbe.pend{background:light-dark(#fff3d6,#3a2c05);color:light-dark(#8a5d00,#ffd27a)}.cbe.parc{background:light-dark(#e6efff,#13254a);color:light-dark(#1d4ed8,#9ec0ff)}.cbe.cob{background:light-dark(#e3f6ee,#123a2c);color:light-dark(#0b7a5c,#7fe0bd)}
+#cb-t tr.vence td:first-child{color:#c4342d;font-weight:600}
+.cbdlg{width:min(640px,96vw);border:1px solid var(--line);border-radius:16px;padding:18px}.cbcob{border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin:8px 0}.cbcob legend{font-weight:600;padding:0 6px}
+.cbsg{display:flex;gap:10px;align-items:center;border-bottom:1px solid var(--line);padding:8px 0;font-size:15px}.cbsg span{flex:1}.cbsg small{display:block;color:var(--mut)}
+@media(max-width:700px){#cb-t thead{display:none}#cb-t tbody tr{display:grid;grid-template-columns:1fr auto;gap:2px 8px;border:1px solid var(--line);border-left:5px solid #d99a00;border-radius:14px;padding:10px 12px;margin:0 0 10px;background:var(--card)}
+ #cb-t tbody tr.e-cob{border-left-color:#0f9d75}#cb-t tbody tr.e-parc{border-left-color:#3b82f6}#cb-t tbody td{display:block;padding:0!important;border:0}#cb-t tbody td::before{display:none}
+ #cb-t .c2{grid-column:1/-1;font-weight:700}#cb-t .c3{grid-column:1/-1}#cb-t .c8{grid-column:1/-1;margin-top:6px}}
+</style>
+<script>
+(()=>{const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sb=()=>window.sbClient,A=()=>window.appRes,toast=m=>A()&&A().toast(m);
+const hoy=()=>{const d=new Date();return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
+const N=v=>{const n=Number(String(v??'').replace(',','.'));return isFinite(n)?n:0};
+const fN=n=>Number(n||0).toLocaleString('es-UY',{minimumFractionDigits:2,maximumFractionDigits:2});
+const SYM=m=>m==='UYU'?'$':'U$S',money=(m,n)=>SYM(m)+' '+fN(n);
+const fd=s=>{if(!s)return'';const[y,m,d]=String(s).slice(0,10).split('-');return`${d}/${m}/${y}`};
+const est=c=>N(c.importe)>0&&N(c.cobrado)>=N(c.importe)?'cob':N(c.cobrado)>0?'parc':'pend';
+const ESTT={pend:'Pendiente',parc:'Cobrado en parte',cob:'Cobrado'};
+const okMail=x=>/^[^@\s<>,;]+@[^@\s<>,;]+\.[^@\s<>,;]+$/.test(x);
+let ROWS=[],CLI=[],CON=[],TKS=[],edit=null,avisar=null;
+const cliKey=c=>c.cliente_id?'c:'+c.cliente_id:c.contacto_id?'k:'+c.contacto_id:'';
+function cliOpts(sel,todo){return(todo?'<option value="">Todos los clientes</option>':'<option value="">— Elegir cliente —</option>')
+ +(CLI.length?`<optgroup label="Empresas">${CLI.map(c=>`<option value="c:${c.id}"${sel==='c:'+c.id?' selected':''}>${esc(c.nombre)}</option>`).join('')}</optgroup>`:'')
+ +(CON.some(k=>k.cliente_id==null)?`<optgroup label="Particulares">${CON.filter(k=>k.cliente_id==null).map(k=>`<option value="k:${k.id}"${sel==='k:'+k.id?' selected':''}>${esc(k.nombre||k.email)}</option>`).join('')}</optgroup>`:'')}
+const nomDe=k=>{if(!k)return'';const id=Number(k.slice(2));return k[0]==='c'?(CLI.find(c=>c.id===id)||{}).nombre||'':((x=>x&&(x.nombre||x.email))(CON.find(c=>c.id===id))||'')};
+async function cargar(){const st=$('#cb-st');st.textContent='Cargando…';
+ const[r,c,k,t]=await Promise.all([sb().from('cobros').select('*').order('fecha',{ascending:false}).order('id',{ascending:false}),sb().from('clientes').select('id,nombre').order('nombre'),sb().from('contactos').select('id,cliente_id,nombre,email').order('nombre'),sb().from('tickets').select('id,numero,titulo,estado,cliente_id,contacto_id,cliente_nombre,resuelto_at,updated_at,created_at').order('created_at',{ascending:false}).limit(1000)]);
+ if(r.error){st.textContent='No se pudieron leer los cobros: '+(/cobros|relation|schema cache/i.test(r.error.message)?'falta ejecutar el supabase-instalar.sql nuevo.':r.error.message);return}
+ ROWS=r.data||[];CLI=c.data||[];CON=k.data||[];TKS=t.data||[];const s=$('#cb-cli'),v=s.value;s.innerHTML=cliOpts(v,true);s.value=v;st.textContent='';pintar()}
+function filtrados(){const q=$('#cb-q').value.trim().toLowerCase(),e=$('#cb-est').value,cl=$('#cb-cli').value,por=$('#cb-por').value,d=$('#cb-d').value,h=$('#cb-h').value;
+ return ROWS.filter(c=>{if(e&&est(c)!==e)return false;if(cl&&cliKey(c)!==cl)return false;const f=c[por];if((d||h)&&!f)return false;if(d&&f<d)return false;if(h&&f>h)return false;
+  if(q&&![c.cliente_nombre,c.concepto,c.ticket_numero,c.presupuesto_num,c.factura,c.medio,c.nota].join(' ').toLowerCase().includes(q))return false;return true})}
+const suma=(L,f)=>{const o={};for(const c of L){const v=f(c);if(v)o[c.moneda]=(o[c.moneda]||0)+v}return Object.entries(o).map(([m,v])=>money(m,v)).join(' + ')||'—'};
+function pintar(){const L=filtrados(),pend=ROWS.filter(c=>est(c)!=='cob');
+ const ini=new Date();ini.setDate(1);const mes=hoy().slice(0,8)+'01';
+ $('#cb-sum').innerHTML=`<div class="p"><b>${esc(suma(pend,c=>N(c.importe)-N(c.cobrado)))}</b><span>Pendiente de cobro (${pend.length} trabajo${pend.length!==1?'s':''})</span></div>
+ <div class="c"><b>${esc(suma(ROWS.filter(c=>c.fecha_cobro&&c.fecha_cobro>=mes),c=>N(c.cobrado)))}</b><span>Cobrado este mes</span></div>
+ <div><b>${esc(suma(L,c=>N(c.importe)))}</b><span>Importe de la lista (${L.length})</span></div><div><b>${esc(suma(L,c=>N(c.cobrado)))}</b><span>Cobrado de la lista</span></div>`;
+ const viejo=new Date();viejo.setDate(viejo.getDate()-30);const vj=viejo.toISOString().slice(0,10);
+ $('#cb-t tbody').innerHTML=L.map(c=>{const e=est(c),k=cliKey(c);return`<tr data-id="${c.id}" class="e-${e}${e!=='cob'&&c.fecha<vj?' vence':''}"><td class="c1">${fd(c.fecha)}</td><td class="c2">${esc(c.cliente_nombre||'—')}</td>
+ <td class="c3">${esc(c.concepto)}<small>${[c.ticket_numero&&'Ticket '+esc(c.ticket_numero),c.presupuesto_num&&'Presupuesto Nº '+esc(c.presupuesto_num),c.factura&&'Factura '+esc(c.factura)].filter(Boolean).join(' · ')}</small></td>
+ <td class="n c4">${esc(money(c.moneda,c.importe))}</td><td class="n c5">${N(c.cobrado)?esc(money(c.moneda,c.cobrado)):'—'}</td><td class="c6"><span class="cbe ${e}">${ESTT[e]}</span></td>
+ <td class="c7">${c.fecha_cobro?fd(c.fecha_cobro):''}${c.medio?`<small>${esc(c.medio)}</small>`:''}</td>
+ <td class="c8" style="white-space:nowrap">${e!=='cob'?'<button class="pri" data-cb="cobrar">Cobrar</button> ':''}<button data-cb="editar">Editar</button>${e!=='cob'&&k?' <button data-cb="avisar" title="Enviar al cliente lo que tiene pendiente de pago">Avisar</button>':''}</td></tr>`}).join('')
+  ||`<tr><td colspan="8" class="empty2">${ROWS.length?'No hay trabajos con estos filtros.':'Todavía no registraste trabajos. Usa «+ Registrar trabajo» o la lista de trabajos sin registrar.'}</td></tr>`;
+ sugerencias()}
+function sugerencias(){const conTk=new Set(ROWS.map(c=>c.ticket_id).filter(Boolean)),conPre=new Set(ROWS.map(c=>c.presupuesto_num).filter(Boolean));
+ const tk=TKS.filter(t=>['resuelto','cerrado'].includes(t.estado)&&!conTk.has(t.id)).slice(0,60);
+ const qs=(A()?A().Q():[]).filter(q=>/acept/i.test(q.estado||'')&&!conPre.has(String(q.num))).slice(0,60);
+ $('#cb-sugn').textContent=` · ${tk.length+qs.length} trabajo${tk.length+qs.length!==1?'s':''}`;
+ $('#cb-sugl').innerHTML=(tk.length+qs.length?'<p class="mut" style="font-size:14px;margin:4px 0">Tickets resueltos y presupuestos aceptados que todavía no anotaste en Cobros.</p>':'<p class="mut" style="font-size:14px">Todo registrado.</p>')
+  +qs.map(q=>{const t=A().tot(q);return`<div class="cbsg"><span><b>Presupuesto Nº ${esc(q.num)}</b> · ${esc((q.cliente||{}).nombre||'')}<small>${esc(String(q.obra||'').split('\n')[0].slice(0,90))} · ${esc(A().Fq(q,t.total))}</small></span><button data-cb="dpre" data-q="${esc(q.id)}">Registrar</button></div>`}).join('')
+  +tk.map(t=>`<div class="cbsg"><span><b>${esc(t.numero)}</b> · ${esc(t.cliente_nombre||'')}<small>${esc(t.titulo)} · resuelto ${fd(String(t.resuelto_at||t.updated_at||'').slice(0,10))}</small></span><button data-cb="dtk" data-t="${t.id}">Registrar</button></div>`).join('')}
+function tkOpts(k,sel){const L=TKS.filter(t=>!k||cliKey(t)===k).slice(0,200);return'<option value="">— Sin ticket —</option>'+L.map(t=>`<option value="${t.id}"${String(sel)===String(t.id)?' selected':''}>${esc(t.numero)} · ${esc(t.titulo.slice(0,50))}</option>`).join('')}
+function abrir(c){edit=c&&c.id?c:null;c=c||{};$('#cb-dt').textContent=edit?'Editar trabajo / cobro':'Registrar trabajo';
+ const k=cliKey(c);$('#cf-cli').innerHTML=cliOpts(k,false);$('#cf-fecha').value=c.fecha||hoy();$('#cf-con').value=c.concepto||'';$('#cf-tk').innerHTML=tkOpts(k,c.ticket_id||'');
+ $('#cf-pre').value=c.presupuesto_num||'';$('#cf-mon').value=c.moneda||'USD';$('#cf-imp').value=c.importe!=null&&c.importe!==''?N(c.importe):'';$('#cf-cob').value=N(c.cobrado)?N(c.cobrado):'';
+ $('#cf-fc').value=c.fecha_cobro||'';$('#cf-med').value=c.medio||'';$('#cf-fac').value=c.factura||'';$('#cf-nota').value=c.nota||'';
+ $('[data-cb=borrar]').hidden=!edit;$('#cb-dlg').showModal()}
+async function guardar(b){const k=$('#cf-cli').value,imp=N($('#cf-imp').value),cob=N($('#cf-cob').value);
+ if(!$('#cf-con').value.trim())return toast('Escribe el concepto del trabajo');if(!k&&!$('#cf-tk').value)return toast('Elige el cliente');if(imp<0||cob<0)return toast('Los importes no pueden ser negativos');
+ if(cob>imp&&!confirm('El importe cobrado es mayor que el importe a cobrar. ¿Guardar igual?'))return;
+ const p={fecha:$('#cf-fecha').value||hoy(),cliente_id:k[0]==='c'?Number(k.slice(2)):null,contacto_id:k[0]==='k'?Number(k.slice(2)):null,cliente_nombre:nomDe(k)||null,concepto:$('#cf-con').value.trim(),
+  ticket_id:$('#cf-tk').value?Number($('#cf-tk').value):null,presupuesto_num:$('#cf-pre').value.trim()||null,moneda:$('#cf-mon').value,importe:imp,cobrado:cob,fecha_cobro:cob?($('#cf-fc').value||hoy()):null,
+  medio:$('#cf-med').value||null,factura:$('#cf-fac').value.trim()||null,nota:$('#cf-nota').value.trim()||null};
+ b.disabled=true;try{const{error}=edit?await sb().from('cobros').update(p).eq('id',edit.id):await sb().from('cobros').insert(p);if(error)throw error;$('#cb-dlg').close();toast(edit?'Guardado':'Trabajo registrado');await cargar()}
+ catch(x){toast('No se pudo guardar: '+(x.message||x))}finally{b.disabled=false}}
+// ---- exportar
+function doc(L){const S=A()?A().S():{},ttl='Trabajos y cobros',f=[$('#cb-est').selectedOptions[0].text,$('#cb-cli').value?$('#cb-cli').selectedOptions[0].text:'',($('#cb-d').value||$('#cb-h').value)?`${$('#cb-por').selectedOptions[0].text}: ${fd($('#cb-d').value)||'…'} a ${fd($('#cb-h').value)||'…'}`:''].filter(Boolean).join(' · ');
+ const css=`.cbdoc{font-family:Inter,Arial,sans-serif;color:#111214;font-size:12px;background:#fff;padding:24px 28px;max-width:1000px;margin:0 auto;box-sizing:border-box}.cbdoc h1{font-size:20px;margin:0}.cbdoc .s{color:#6b7078;margin:4px 0 14px}
+.cbdoc .hd{display:flex;justify-content:space-between;align-items:end;border-bottom:3px solid #0f9d75;padding-bottom:10px;margin-bottom:12px}.cbdoc table{width:100%;border-collapse:collapse}.cbdoc th{text-align:left;font-size:11px;color:#6b7078;border-bottom:1px solid #cfd6d4;padding:5px}
+.cbdoc td{border-bottom:1px solid #eceff0;padding:5px;vertical-align:top}.cbdoc tr{page-break-inside:avoid}.cbdoc .n{text-align:right;white-space:nowrap}.cbdoc small{display:block;color:#6b7078}.cbdoc .t{margin-top:12px;text-align:right;font-size:13px}.cbdoc .e{font-weight:700}.cbdoc .pend{color:#8a5d00}.cbdoc .cob{color:#0b7a5c}.cbdoc .parc{color:#1d4ed8}`;
+ const body=`<div class="cbdoc"><div class="hd"><div><h1>${esc(ttl)}</h1><div class="s">${esc(S.empresa||'Velia')}${f?' · '+esc(f):''}</div></div><div class="s">Emitido el ${fd(hoy())}</div></div>
+ <table><thead><tr><th>Fecha</th><th>Cliente</th><th>Concepto</th><th class="n">Importe</th><th class="n">Cobrado</th><th class="n">Saldo</th><th>Estado</th><th>Cobro</th><th>Factura</th></tr></thead><tbody>
+ ${L.map(c=>{const e=est(c);return`<tr><td>${fd(c.fecha)}</td><td>${esc(c.cliente_nombre||'')}</td><td>${esc(c.concepto)}<small>${[c.ticket_numero&&'Ticket '+esc(c.ticket_numero),c.presupuesto_num&&'Pres. '+esc(c.presupuesto_num)].filter(Boolean).join(' · ')}</small></td><td class="n">${esc(money(c.moneda,c.importe))}</td><td class="n">${esc(money(c.moneda,c.cobrado))}</td><td class="n">${esc(money(c.moneda,Math.max(0,N(c.importe)-N(c.cobrado))))}</td><td class="e ${e}">${ESTT[e]}</td><td>${fd(c.fecha_cobro)}${c.medio?`<small>${esc(c.medio)}</small>`:''}</td><td>${esc(c.factura||'')}</td></tr>`}).join('')}
+ </tbody></table><div class="t">Importe: <b>${esc(suma(L,c=>N(c.importe)))}</b> · Cobrado: <b>${esc(suma(L,c=>N(c.cobrado)))}</b> · Saldo: <b>${esc(suma(L,c=>Math.max(0,N(c.importe)-N(c.cobrado))))}</b></div></div>`;
+ return{css,body,full:`<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(ttl)}</title><style>body{margin:0;background:#eef1f0}${css}</style></head><body>${body}</body></html>`}}
+const nombre=ext=>`cobros-${hoy()}.${ext}`;
+function bajarBlob(b,n){const u=URL.createObjectURL(b),l=document.createElement('a');l.href=u;l.download=n;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}
+async function exportar(tipo,b){const L=filtrados();if(!L.length)return toast('No hay trabajos en la lista para exportar');b.disabled=true;const t0=b.textContent;b.textContent='Preparando…';
+ try{if(tipo==='html')bajarBlob(new Blob([doc(L).full],{type:'text/html'}),nombre('html'));
+  else if(tipo==='pdf'){const d=doc(L),H2P=await A().lib('h2p'),box=document.createElement('div'),sy=window.scrollY;box.style.cssText='position:absolute;left:-10000px;top:0;width:1000px;background:#fff';box.innerHTML=`<style>${d.css}</style>${d.body}`;document.body.appendChild(box);window.scrollTo(0,0);
+   try{await H2P().set({margin:[8,6,10,6],filename:nombre('pdf'),image:{type:'jpeg',quality:0.95},html2canvas:{scale:2,backgroundColor:'#ffffff',scrollX:0,scrollY:0},jsPDF:{unit:'mm',format:'a4',orientation:'landscape'},pagebreak:{mode:['css','legacy'],avoid:['tr']}}).from(box.querySelector('.cbdoc')).save()}finally{box.remove();window.scrollTo(0,sy)}}
+  else{const X=await A().lib('xlsx'),filas=L.map(c=>({'Fecha trabajo':c.fecha,'Cliente':c.cliente_nombre||'','Concepto':c.concepto,'Ticket':c.ticket_numero||'','Presupuesto':c.presupuesto_num||'','Moneda':c.moneda==='UYU'?'$':'U$S','Importe':N(c.importe),'Cobrado':N(c.cobrado),'Saldo':Math.max(0,N(c.importe)-N(c.cobrado)),'Estado':ESTT[est(c)],'Fecha cobro':c.fecha_cobro||'','Medio':c.medio||'','Factura':c.factura||'','Nota':c.nota||''}));
+   const ws=X.utils.json_to_sheet(filas);ws['!cols']=[12,26,40,12,12,7,12,12,12,16,12,14,14,30].map(w=>({wch:w}));const wb=X.utils.book_new();X.utils.book_append_sheet(wb,ws,'Cobros');X.writeFile(wb,nombre('xlsx'))}
+  A().appLog('cobros','Exportó cobros a '+(tipo==='xls'?'Excel':tipo.toUpperCase()),`${L.length} trabajos`)}
+ catch(x){toast('No se pudo exportar: '+(x.message||x))}finally{b.disabled=false;b.textContent=t0}}
+// ---- avisar al cliente lo pendiente
+function abrirAviso(c){const k=cliKey(c),L=ROWS.filter(x=>cliKey(x)===k&&est(x)!=='cob'),cons=k[0]==='c'?CON.filter(x=>x.cliente_id===Number(k.slice(2))):CON.filter(x=>x.id===Number(k.slice(2)));
+ avisar={k,L};const S=A()?A().S():{};$('#cb-avc').textContent=`${c.cliente_nombre||''} · ${L.length} trabajo${L.length!==1?'s':''} pendiente${L.length!==1?'s':''} · saldo ${suma(L,x=>N(x.importe)-N(x.cobrado))}`;
+ $('#cb-avp').innerHTML=cons.filter(x=>okMail(x.email||'')).map(x=>`<label class="rso"><input type="checkbox" data-avp="${esc(x.email)}" checked> ${esc(x.nombre||'')} &lt;${esc(x.email)}&gt;</label>`).join('')||'<p class="mut" style="font-size:14px">Este cliente no tiene contactos con correo: escríbelo abajo.</p>';
+ $('#cb-avo').value='';$('#cb-avs').value=`Detalle de trabajos pendientes de pago · ${S.empresa||'Velia'}`;
+ const nom=((cons.find(x=>x.nombre)||{}).nombre||'').split(' ')[0];
+ $('#cb-avt').value=`Hola${nom?' '+nom:''},\n\nTe compartimos el detalle de los trabajos pendientes de pago:\n\n${L.map(x=>`• ${fd(x.fecha)} · ${x.concepto}${x.factura?' · factura '+x.factura:''}: ${money(x.moneda,N(x.importe)-N(x.cobrado))}`).join('\n')}\n\nSaldo total: ${suma(L,x=>N(x.importe)-N(x.cobrado))}\n\nSi ya realizaste el pago, por favor desestima este mensaje. Cualquier consulta, quedamos a las órdenes.\n\nSaludos,\n${S.empresa||'Velia'}`;
+ $('#cb-avm').textContent='';$('#cb-av').showModal()}
+async function enviarAviso(b){const para=[...$$('[data-avp]:checked').map(x=>x.dataset.avp),...$('#cb-avo').value.split(/[,;\s]+/).filter(Boolean)].map(x=>x.trim().toLowerCase());
+ if(!para.length)return toast('Elige o escribe al menos un destinatario');const mal=para.find(x=>!okMail(x));if(mal)return toast('Revisa este correo: '+mal);
+ b.disabled=true;$('#cb-avm').textContent='Enviando…';
+ try{const{data,error}=await sb().functions.invoke('notificar-ticket',{body:{accion:'enviar',tipo:'cobro',para:[...new Set(para)],cc:[],asunto:$('#cb-avs').value.trim(),texto:$('#cb-avt').value}});let r=data;if(error){try{r=await error.context.json()}catch(x){r={ok:false,error:error.message}}}
+  if(!r||!r.ok)throw new Error((r&&r.error)||'sin respuesta de la función');$('#cb-av').close();toast('Aviso enviado a '+para.join(', '))}
+ catch(x){$('#cb-avm').textContent='';toast('No se pudo enviar: '+(x.message||x))}finally{b.disabled=false}}
+document.addEventListener('input',e=>{if(e.target.id==='cb-q')pintar()});
+document.addEventListener('change',e=>{const t=e.target;if(['cb-est','cb-cli','cb-por','cb-d','cb-h'].includes(t.id))pintar();
+ if(t.id==='cf-cli')$('#cf-tk').innerHTML=tkOpts(t.value,'');
+ if(t.id==='cf-tk'&&t.value){const tk=TKS.find(x=>String(x.id)===t.value);if(tk){if(!$('#cf-con').value)$('#cf-con').value=tk.titulo;const k=cliKey(tk);if(k&&!$('#cf-cli').value)$('#cf-cli').value=k}}
+ if(t.id==='cf-cob'&&N(t.value)&&!$('#cf-fc').value)$('#cf-fc').value=hoy()});
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-cb]');if(!b)return;const a=b.dataset.cb,id=b.closest('tr')?.dataset.id,c=ROWS.find(x=>String(x.id)===id);
+ if(a==='nuevo')return abrir(null);if(a==='editar'&&c)return abrir(c);
+ if(a==='cobrar'&&c){abrir(c);$('#cf-cob').value=N(c.importe);$('#cf-fc').value=hoy();$('#cf-med').focus();return}
+ if(a==='todo'){$('#cf-cob').value=N($('#cf-imp').value);if(!$('#cf-fc').value)$('#cf-fc').value=hoy();return}
+ if(a==='nada'){$('#cf-cob').value='';$('#cf-fc').value='';return}
+ if(a==='cerrar')return $('#cb-dlg').close();if(a==='guardar')return guardar(b);
+ if(a==='borrar'&&edit){if(!confirm('¿Eliminar este registro de cobro? Queda anotado en los Logs.'))return;const{error}=await sb().from('cobros').delete().eq('id',edit.id);if(error)return toast('No se pudo eliminar: '+error.message);$('#cb-dlg').close();toast('Eliminado');return cargar()}
+ if(a==='dtk'){const t=TKS.find(x=>String(x.id)===b.dataset.t);if(t)abrir({fecha:String(t.resuelto_at||t.updated_at||'').slice(0,10)||hoy(),cliente_id:t.cliente_id,contacto_id:t.contacto_id,concepto:t.titulo,ticket_id:t.id});return}
+ if(a==='dpre'){const q=A().Q().find(x=>x.id===b.dataset.q);if(!q)return;const k=q.cliente||{},tk=q.ticket?TKS.find(t=>t.numero===q.ticket):null;
+  abrir({fecha:q.fecha||hoy(),cliente_id:k.cliente_id||null,contacto_id:k.cliente_id?null:(k.contacto_id||null),concepto:String(q.obra||'Presupuesto Nº '+q.num).split('\n')[0].slice(0,200),presupuesto_num:String(q.num),ticket_id:tk?tk.id:null,moneda:A().MONQ(q)==='UYU'?'UYU':'USD',importe:Math.round(A().tot(q).total*100)/100});return}
+ if(a==='xhtml'||a==='xpdf'||a==='xxls')return exportar(a.slice(1).replace('xls','excel').replace('excel','xls'),b);
+ if(a==='avisar'&&c)return abrirAviso(c);if(a==='avx')return $('#cb-av').close();if(a==='avenv')return enviarAviso(b)});
+window.COB={open(){if(!window.PROFILE||window.PROFILE.rol!=='admin'){$('#cb-st').textContent='Solo para administradores.';return}cargar()}};
 })();
 </script>
 <script>if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script>
