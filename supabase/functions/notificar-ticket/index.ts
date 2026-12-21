@@ -1,6 +1,6 @@
 // Velia · avisos por correo de tickets (Supabase Edge Function "notificar-ticket")
 // La llama la base de datos (pg_net) cada vez que se agrega una nota visible al cliente.
-// También la usa la app (Mi empresa → Correo) para probar la configuración SMTP.
+// También la usa la app: probar el SMTP, enviar presupuestos con adjuntos y dar de alta / baja usuarios.
 // El servidor de correo se toma de la base (configurado desde la app); si no hay, de los secretos SMTP_*.
 // Secretos necesarios: NOTIF_SECRET, APP_URL (y opcionalmente SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, SMTP_FROM)
 import { createClient } from "npm:@supabase/supabase-js@2";
@@ -70,6 +70,19 @@ async function probar(req: Request, body: Record<string, any>) {
 // las respuestas del cliente vuelven a la casilla del remitente (sirve también con Brevo o Resend, cuyo usuario no es un correo)
 const responderA = (c: Smtp) => (c.from.match(/<([^>]+)>/)?.[1] ?? (c.from.includes("@") ? c.from : c.user)).trim();
 
+// registro de actividad (Logs): nunca hace fallar lo principal
+async function anotar(usuario: string | null, categoria: string, accion: string, detalle = "", usuarioId: string | null = null) {
+  try { await sb.from("registro").insert({ usuario: usuario || "sistema", usuario_id: usuarioId, categoria, accion: accion.slice(0, 200), detalle: detalle.slice(0, 1000) }); } catch (_) { /* sin registro */ }
+}
+
+// usuarios del equipo marcados en Tickets → Usuarios para recibir copia de todos los correos
+async function copias(excluir: string[] = []): Promise<string[]> {
+  const { data, error } = await sb.from("profiles").select("email").eq("copia_correos", true).in("rol", ["admin", "tecnico"]);
+  if (error) return [];
+  const fuera = new Set(excluir.map((x) => x.toLowerCase()));
+  return [...new Set((data ?? []).map((p: { email: string }) => String(p.email ?? "").toLowerCase()).filter((e) => e && !fuera.has(e)))];
+}
+
 // Envío de un presupuesto desde la app (técnicos y administradores), con el PDF adjunto
 async function enviar(req: Request, body: Record<string, any>) {
   const auth = req.headers.get("Authorization") ?? "";
@@ -77,8 +90,12 @@ async function enviar(req: Request, body: Record<string, any>) {
   const { data: u } = await yo.auth.getUser();
   if (!u?.user) return json({ ok: false, error: "Sesión vencida: vuelve a entrar a la app." }, 401);
   // la lectura del perfil pasa por las reglas de la base (incluido el código del celular si está activado)
-  const { data: pf } = await yo.from("profiles").select("rol").eq("id", u.user.id).maybeSingle();
+  const { data: pf } = await yo.from("profiles").select("rol,permisos").eq("id", u.user.id).maybeSingle();
   if (!pf || !["admin", "tecnico"].includes(pf.rol)) return json({ ok: false, error: "Solo el equipo puede enviar presupuestos." }, 403);
+  if (body.tipo === "cobro" && pf.rol !== "admin") return json({ ok: false, error: "Solo un administrador puede enviar avisos de cobro." }, 403);
+  const necesita = body.tipo === "resumen" ? "resumen" : "presupuestos";
+  if (pf.rol !== "admin" && !(pf.permisos ?? []).includes(necesita))
+    return json({ ok: false, error: necesita === "resumen" ? "No tienes permiso para enviar resúmenes mensuales." : "No tienes permiso para enviar presupuestos." }, 403);
   const okMail = (x: string) => /^[^@\s<>,;]+@[^@\s<>,;]+\.[^@\s<>,;]+$/.test(x);
   const lista = (v: unknown) => (Array.isArray(v) ? v : []).map((x) => String(x).trim()).filter(Boolean);
   const para = lista(body.para), cc = lista(body.cc);
@@ -89,16 +106,29 @@ async function enviar(req: Request, body: Record<string, any>) {
   const adj = body.adjunto && typeof body.adjunto.base64 === "string" ? body.adjunto : null;
   const boton = body.boton && /^https:\/\/[^\s"<>]+$/.test(String(body.boton.url ?? "")) ? { url: String(body.boton.url), texto: String(body.boton.texto ?? "Ver presupuesto").slice(0, 60) } : null;
   if (adj && adj.base64.length > 10_000_000) return json({ ok: false, error: "El PDF es demasiado grande para enviarlo." }, 400);
+  // otros archivos adjuntos del presupuesto (PDF, Excel, TXT, imágenes)
+  const extra = (Array.isArray(body.adjuntos) ? body.adjuntos : []).filter((a: any) => a && typeof a.base64 === "string" && /^[A-Za-z0-9+/=\r\n]*$/.test(a.base64));
+  if (extra.length > 10) return json({ ok: false, error: "Máximo 10 archivos adjuntos por correo." }, 400);
+  if (extra.reduce((n: number, a: any) => n + a.base64.length, adj ? adj.base64.length : 0) > 26_000_000) return json({ ok: false, error: "Los adjuntos suman demasiado (máximo unos 18 MB en total)." }, 400);
+  const nombreArchivo = (n: unknown, d: string) => String(n || d).replace(/[\\/:*?"<>|\r\n]+/g, "-").slice(0, 120) || d;
   const smtp = await smtpGuardado();
   if (!smtp.host || !smtp.user || !smtp.pass) return json({ ok: false, error: "Falta configurar el servidor de correo en Mi empresa → Correo." }, 400);
+  const cco = await copias([...para, ...cc]);
   try {
     await transporte(smtp).sendMail({
-      from: smtp.from, replyTo: responderA(smtp), to: para.join(", "), cc: cc.length ? cc.join(", ") : undefined, subject: asunto, text: texto,
+      from: smtp.from, replyTo: responderA(smtp), to: para.join(", "), cc: cc.length ? cc.join(", ") : undefined, bcc: cco.length ? cco.join(", ") : undefined, subject: asunto, text: texto,
       html: `<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.5;color:#111214">${esc(texto).replace(/https:\/\/[^\s<]+/g, (u) => `<a href="${u}" style="color:#0f9d75">${u}</a>`).replace(/\n/g, "<br>")}${boton ? `<p style="margin:22px 0"><a href="${esc(boton.url)}" style="background:#0f9d75;color:#ffffff;text-decoration:none;padding:12px 22px;border-radius:10px;font-weight:bold;display:inline-block">${esc(boton.texto)}</a></p>` : ""}</div>`,
-      attachments: adj ? [{ filename: String(adj.nombre || "Presupuesto.pdf").replace(/[^\w.\- ]+/g, "-").slice(0, 100), content: adj.base64, encoding: "base64", contentType: "application/pdf" }] : [],
+      attachments: [
+        ...(adj ? [{ filename: String(adj.nombre || "Presupuesto.pdf").replace(/[^\w.\- ]+/g, "-").slice(0, 100), content: adj.base64, encoding: "base64", contentType: "application/pdf" }] : []),
+        ...extra.map((a: any, i: number) => ({ filename: nombreArchivo(a.nombre, `adjunto-${i + 1}`), content: a.base64, encoding: "base64", contentType: /^[\w.+-]+\/[\w.+-]+$/.test(String(a.tipo)) ? String(a.tipo) : "application/octet-stream" })),
+      ],
     });
+    const nArch = (adj ? 1 : 0) + extra.length;
+    await anotar(u.user.email ?? null, body.tipo === "resumen" ? "resumen" : body.tipo === "cobro" ? "cobros" : "presupuesto", body.tipo === "resumen" ? "Resumen enviado por correo" : body.tipo === "cobro" ? "Aviso de saldo pendiente enviado" : "Presupuesto enviado por correo",
+      `${asunto} → ${[...para, ...cc].join(", ")}${nArch ? ` · ${nArch} adjunto${nArch > 1 ? "s" : ""}` : ""}`, u.user.id);
     return json({ ok: true });
   } catch (e) {
+    await anotar(u.user.email ?? null, "correo", "Error al enviar correo", `${asunto} → ${para.join(", ")}: ${errorSmtp(e)}`, u.user.id);
     return json({ ok: false, error: errorSmtp(e) });
   }
 }
@@ -115,8 +145,9 @@ async function avisoAprobacion(id: number) {
       texto: `Presupuesto Nº ${a.numero} ${ok ? "APROBADO" : "NO aprobado"} por el cliente desde el enlace del correo (${quien}).` });
   }
   const { data: eq } = await sb.from("profiles").select("id,email,rol").in("rol", ["admin"]);
-  const para = new Set<string>((eq ?? []).map((p: any) => p.email).filter(Boolean));
-  if (a.creado_por) { const { data: c } = await sb.from("profiles").select("email").eq("id", a.creado_por).maybeSingle(); if (c?.email) para.add(c.email); }
+  const para = new Set<string>((eq ?? []).map((p: any) => String(p.email ?? "").toLowerCase()).filter(Boolean));
+  if (a.creado_por) { const { data: c } = await sb.from("profiles").select("email").eq("id", a.creado_por).maybeSingle(); if (c?.email) para.add(String(c.email).toLowerCase()); }
+  for (const e of await copias()) para.add(e);
   if (!para.size) return json({ ok: true, enviados: 0 });
   const smtp = await smtpGuardado();
   const app = env("APP_URL");
@@ -165,12 +196,146 @@ ${paraCliente ? `<p style="font-size:13px;color:#6b7078;margin:0">Si es tu prime
   return { asunto, html, texto };
 }
 
+
+// ===== Usuarios: alta (invitación por correo o contraseña definida por el admin), reenvío y baja =====
+const ROLES = ["admin", "tecnico", "cliente"];
+async function adminLlamador(req: Request) {
+  const auth = req.headers.get("Authorization") ?? "";
+  const yo = createClient(env("SUPABASE_URL"), env("SUPABASE_ANON_KEY"), { global: { headers: { Authorization: auth } } });
+  const { error: noAdmin } = await yo.rpc("correo_config"); // la base valida administrador + código del celular
+  if (noAdmin) return null;
+  const { data: u } = await yo.auth.getUser();
+  return u?.user ?? null;
+}
+const plantilla = (titulo: string, parrafos: string[], boton: { url: string; texto: string } | null, pie: string) =>
+  `<!doctype html><html><body style="margin:0;background:#f3f5f5;font-family:Arial,sans-serif;color:#111214"><table width="100%" cellpadding="0" cellspacing="0" style="padding:24px 0"><tr><td align="center"><table width="560" cellpadding="0" cellspacing="0" style="max-width:560px;width:100%;background:#ffffff;border-radius:14px;overflow:hidden">
+<tr><td style="padding:20px 24px;border-bottom:3px solid #0f9d75"><b style="color:#0f9d75;font-size:22px">vel</b><b style="font-size:22px">ia</b> <span style="color:#6b7078;font-size:13px">· Seguridad e IT</span></td></tr>
+<tr><td style="padding:22px 24px;font-size:15px;line-height:1.55"><h2 style="margin:0 0 12px;font-size:19px">${esc(titulo)}</h2>${parrafos.map((p) => `<p style="margin:0 0 12px">${p}</p>`).join("")}
+${boton ? `<p style="margin:22px 0"><a href="${esc(boton.url)}" style="background:#0f9d75;color:#ffffff;text-decoration:none;padding:12px 22px;border-radius:10px;font-weight:bold;display:inline-block">${esc(boton.texto)}</a></p><p style="font-size:12px;color:#8a9097;margin:0;word-break:break-all">Si el botón no funciona, copia este enlace en el navegador:<br>${esc(boton.url)}</p>` : ""}
+</td></tr><tr><td style="padding:14px 24px;background:#f6f8f8;color:#8a9097;font-size:12px">${esc(pie)}</td></tr></table></td></tr></table></body></html>`;
+
+async function mandar(para: string, asunto: string, html: string, texto: string) {
+  const smtp = await smtpGuardado();
+  if (!smtp.host || !smtp.user || !smtp.pass) return "Falta configurar el servidor de correo en Mi empresa → Correo.";
+  try { await transporte(smtp).sendMail({ from: smtp.from, replyTo: responderA(smtp), to: para, subject: asunto, html, text: texto }); return ""; }
+  catch (e) { return errorSmtp(e); }
+}
+function correoInvitacion(nombre: string, email: string, link: string, nueva: boolean) {
+  const titulo = nueva ? "Te invitamos a Velia" : "Crea o cambia tu contraseña";
+  const p = [
+    `Hola${nombre ? " " + esc(nombre) : ""},`,
+    nueva ? `Se creó una cuenta para <b>${esc(email)}</b> en el portal de Velia (tickets y presupuestos).` : `Recibimos un pedido para que elijas la contraseña de tu cuenta <b>${esc(email)}</b> en Velia.`,
+    "Pulsa el botón para elegir tu contraseña. El enlace es personal y sirve una sola vez; si vence, pide al administrador que te lo reenvíe.",
+  ];
+  const html = plantilla(titulo, p, { url: link, texto: "Crear mi contraseña" }, "Si no esperabas este correo, puedes ignorarlo.");
+  const texto = `${titulo}\n\nCuenta: ${email}\nPara elegir tu contraseña abre este enlace (sirve una sola vez):\n${link}`;
+  return { asunto: nueva ? "Tu cuenta en Velia" : "Elige tu contraseña de Velia", html, texto };
+}
+function correoAlta(nombre: string, email: string, app: string) {
+  const p = [
+    `Hola${nombre ? " " + esc(nombre) : ""},`,
+    `Se creó tu cuenta <b>${esc(email)}</b> en el portal de Velia (tickets y presupuestos).`,
+    "Entra con este correo y la contraseña que te indicó el administrador. Te recomendamos cambiarla al ingresar (Mi empresa → Seguridad, o «¿Olvidaste tu contraseña?»).",
+  ];
+  return { asunto: "Tu cuenta en Velia", html: plantilla("Tu cuenta está lista", p, { url: app, texto: "Entrar a Velia" }, "La contraseña nunca se envía por correo."), texto: `Tu cuenta ${email} está lista en ${app}\nEntra con la contraseña que te indicó el administrador.` };
+}
+async function borrarArchivos(uid: string) {
+  try {
+    const b = sb.storage.from("adjuntos");
+    const { data: carpetas } = await b.list(uid, { limit: 1000 });
+    for (const c of carpetas ?? []) {
+      const { data: fs } = await b.list(`${uid}/${c.name}`, { limit: 1000 });
+      const paths = (fs ?? []).map((f) => `${uid}/${c.name}/${f.name}`);
+      if (paths.length) await b.remove(paths);
+    }
+  } catch (_) { /* sin adjuntos o sin espacio de archivos */ }
+}
+async function usuarios(req: Request, body: Record<string, any>) {
+  const yo = await adminLlamador(req);
+  if (!yo) return json({ ok: false, error: "Solo un administrador (con el código del celular, si lo tiene activado) puede gestionar usuarios." }, 403);
+  // dirección de la app para los enlaces: el secreto APP_URL o, si falta, la dirección desde donde se usa la app
+  const origen = (req.headers.get("Origin") ?? "").trim();
+  const app = (env("APP_URL").trim() || (/^https:\/\/[^\s/]+$/.test(origen) ? origen : "")).replace(/\/?$/, "/");
+  const sinApp = () => json({ ok: false, error: "Falta el secreto APP_URL en Edge Functions → Secrets (valor: https://app.velia.uy/)." }, 400);
+
+  if (body.accion === "usuario_borrar") {
+    const id = String(body.id ?? "");
+    if (!/^[0-9a-f-]{36}$/i.test(id)) return json({ ok: false, error: "Usuario no válido." }, 400);
+    if (id === yo.id) return json({ ok: false, error: "No puedes eliminar tu propia cuenta." }, 400);
+    const quien = (await sb.auth.admin.getUserById(id)).data?.user?.email ?? id;
+    await borrarArchivos(id);
+    const { error } = await sb.auth.admin.deleteUser(id);
+    if (error && !/not found/i.test(error.message)) return json({ ok: false, error: "No se pudo eliminar: " + error.message }, 400);
+    await sb.from("profiles").delete().eq("id", id);
+    await anotar(yo.email ?? null, "usuarios", "Usuario eliminado: " + quien, "", yo.id);
+    return json({ ok: true });
+  }
+
+  if (body.accion === "usuario_reenviar") {
+    if (!/^https:\/\//.test(app)) return sinApp();
+    const id = String(body.id ?? "");
+    const { data: u, error } = await sb.auth.admin.getUserById(id);
+    if (error || !u?.user?.email) return json({ ok: false, error: "No se encontró el usuario." }, 404);
+    const { data: pf } = await sb.from("profiles").select("nombre").eq("id", id).maybeSingle();
+    const { data: l, error: le } = await sb.auth.admin.generateLink({ type: "recovery", email: u.user.email, options: { redirectTo: app } });
+    if (le || !l?.properties?.action_link) return json({ ok: false, error: "No se pudo generar el enlace: " + (le?.message ?? "") }, 400);
+    const m = correoInvitacion(pf?.nombre ?? "", u.user.email, l.properties.action_link, !u.user.last_sign_in_at);
+    const fallo = await mandar(u.user.email, m.asunto, m.html, m.texto);
+    await anotar(yo.email ?? null, "usuarios", "Acceso reenviado a " + u.user.email, fallo ? "No se pudo enviar el correo: " + fallo : "Correo enviado", yo.id);
+    return json(fallo ? { ok: true, enviado: false, error: fallo, link: l.properties.action_link } : { ok: true, enviado: true });
+  }
+
+  // usuario_crear
+  if (!/^https:\/\//.test(app)) return sinApp();
+  const email = String(body.email ?? "").trim().toLowerCase();
+  if (!/^[^@\s<>,;]+@[^@\s<>,;]+\.[^@\s<>,;]+$/.test(email)) return json({ ok: false, error: "Escribe un correo válido." }, 400);
+  const nombre = String(body.nombre ?? "").trim().slice(0, 120) || email.split("@")[0];
+  const rol = ROLES.includes(body.rol) ? body.rol : "cliente";
+  const clienteId = rol === "cliente" && Number(body.cliente_id) > 0 ? Number(body.cliente_id) : null;
+  const particular = rol === "cliente" && !clienteId && !!body.particular;
+  const modo = body.modo === "clave" ? "clave" : "invitar";
+  const clave = String(body.clave ?? "");
+  if (modo === "clave" && clave.length < 10) return json({ ok: false, error: "La contraseña debe tener al menos 10 caracteres." }, 400);
+
+  let id = "", link = "";
+  if (modo === "clave") {
+    const { data, error } = await sb.auth.admin.createUser({ email, password: clave, email_confirm: true, user_metadata: { nombre } });
+    if (error) return json({ ok: false, error: /already|exists|registered/i.test(error.message) ? "Ya existe una cuenta con ese correo." : /password/i.test(error.message) ? "La contraseña no cumple los requisitos: " + error.message : error.message }, 400);
+    id = data.user.id;
+  } else {
+    const { data, error } = await sb.auth.admin.generateLink({ type: "invite", email, options: { redirectTo: app, data: { nombre } } });
+    if (error) return json({ ok: false, error: /already|exists|registered/i.test(error.message) ? "Ya existe una cuenta con ese correo." : error.message }, 400);
+    id = data.user.id; link = data.properties.action_link;
+  }
+  // el perfil lo crea la base al dar de alta la cuenta; aquí se fijan nombre, rol y empresa
+  const PERMISOS = ["presupuestos", "catalogo", "clientes", "resumen"];
+  const permisos = rol === "tecnico" ? (Array.isArray(body.permisos) ? body.permisos : []).filter((x: unknown) => PERMISOS.includes(String(x))) : [];
+  const { error: pe } = await sb.from("profiles").upsert({ id, email, nombre, rol, cliente_id: clienteId, permisos });
+  if (pe) return json({ ok: false, error: "La cuenta se creó, pero no se pudo guardar el rol: " + pe.message }, 400);
+  if (clienteId) await sb.from("contactos").upsert({ cliente_id: clienteId, nombre, email }, { onConflict: "cliente_id,email", ignoreDuplicates: true });
+  if (particular) {
+    const { data: k } = await sb.from("contactos").select("id").is("cliente_id", null).eq("email", email).maybeSingle();
+    if (!k) await sb.from("contactos").insert({ cliente_id: null, nombre, email });
+  }
+  await anotar(yo.email ?? null, "usuarios", "Usuario creado: " + email, `rol ${rol} · ${modo === "invitar" ? "invitación por correo" : "contraseña definida por el administrador"}`, yo.id);
+  if (modo === "invitar") {
+    const m = correoInvitacion(nombre, email, link, true);
+    const fallo = await mandar(email, m.asunto, m.html, m.texto);
+    return json(fallo ? { ok: true, id, enviado: false, error: fallo, link } : { ok: true, id, enviado: true });
+  }
+  if (body.avisar === false) return json({ ok: true, id, enviado: false });
+  const m = correoAlta(nombre, email, app);
+  const fallo = await mandar(email, m.asunto, m.html, m.texto);
+  return json({ ok: true, id, enviado: !fallo, error: fallo || undefined });
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   let body: Record<string, any>;
   try { body = await req.json(); } catch { return new Response("bad request", { status: 400, headers: CORS }); }
   if (body.accion === "probar") return probar(req, body);
   if (body.accion === "enviar") return enviar(req, body);
+  if (["usuario_crear", "usuario_reenviar", "usuario_borrar"].includes(body.accion)) return usuarios(req, body);
   if (!env("NOTIF_SECRET") || req.headers.get("x-vigia-secret") !== env("NOTIF_SECRET")) return new Response("forbidden", { status: 403 });
   if (body.aprobacion_id) return avisoAprobacion(Number(body.aprobacion_id));
   const notaId = Number(body.nota_id);
@@ -197,6 +362,8 @@ Deno.serve(async (req) => {
     const q = t.asignado_id ? sb.from("profiles").select("email").eq("id", t.asignado_id) : sb.from("profiles").select("email").eq("rol", "admin");
     equipo = ((await q).data ?? []).map((p: { email: string }) => String(p.email).toLowerCase());
   }
+  // copia de todos los avisos (creación, comentarios, cambios de estado y asignación) a quienes la pidieron
+  equipo.push(...await copias());
   clientes = [...new Set(clientes)].filter((e) => e && e !== autorMail);
   equipo = [...new Set(equipo)].filter((e) => e && e !== autorMail && !clientes.includes(e));
   if (!clientes.length && !equipo.length) {
@@ -216,6 +383,7 @@ Deno.serve(async (req) => {
     return new Response("ok");
   } catch (e) {
     await sb.from("ticket_notas").update({ avisado: false, aviso: "Error al enviar: " + errorSmtp(e).slice(0, 200) }).eq("id", n.id);
+    await anotar(null, "correo", "Error al enviar aviso del ticket " + t.numero, errorSmtp(e));
     return new Response("error", { status: 500 });
   }
 });
