@@ -406,6 +406,8 @@ html.apro body>*:not(#aprob):not(script):not(style){display:none!important}
 @media(display-mode:standalone){header{padding-top:env(safe-area-inset-top)}body{padding-bottom:env(safe-area-inset-bottom)}}
 .mdlg{border:0;border-radius:16px;padding:22px;width:min(560px,94vw);box-shadow:0 20px 60px #0004}.mdlg::backdrop{background:#0006}.mdlg label{display:block;margin:0 0 10px}
 button.danger{color:#b3261e;border-color:#e6b8b3;background:#fff}button.danger:hover{background:#fdecea}
+.tkadj{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 0}.pch{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:20px;padding:3px 4px 3px 10px;font-size:13px;background:var(--card)}.pch .x{min-height:28px;width:28px;padding:0;justify-content:center;border-radius:14px}
+.nadj{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 2px}.adjb{min-height:34px;font-size:13px;padding:0 10px;border-radius:18px;background:var(--card)}.adjb small{color:var(--mut)}
 .sem{display:inline-flex;gap:5px;align-items:center;font-size:12px;font-weight:600;white-space:nowrap;line-height:1.2}.sem i{width:10px;height:10px;border-radius:50%;flex:none;box-shadow:0 0 0 2px light-dark(#fff,#0b0f11),0 0 0 3px currentColor}
 .sem-v{color:light-dark(#15803d,#4ade80)}.sem-v i{background:#16a34a}.sem-a{color:light-dark(#a16207,#facc15)}.sem-a i{background:#eab308}.sem-r{color:light-dark(#b91c1c,#f87171)}.sem-r i{background:#dc2626;animation:semp 1.6s ease-in-out infinite}
 @keyframes semp{50%{box-shadow:0 0 0 2px light-dark(#fff,#0b0f11),0 0 0 6px #dc262655}}
@@ -1087,6 +1089,18 @@ function renderList(){const ab=T.filter(t=>ABIERTOS.includes(t.estado));
  ${rows.map(t=>{const ab=ABIERTOS.includes(t.estado),sn=ab?window.SEM.nivel(t.tipo==='R'?'R':'I',t.created_at):'';return`<tr data-tk="open" data-id="${esc(t.id)}" class="tkr e-${esc(t.estado)}${sn?' s'+sn:''}" tabindex="0"><td class="c-num"><span class="tn ${esc(t.tipo)}">${esc(t.numero)}</span></td><td class="c-tit"><b>${esc(t.titulo)}</b>${t.categoria?`<div class="mut" style="font-size:13px">${esc(t.categoria)}</div>`:''}</td>${staff?`<td class="c-cli">${esc(t.cliente_nombre||'—')}</td>`:''}<td class="c-est"><span class="es ${esc(t.estado)}">${esc(lab(ESTADOS,t.estado))}</span>${ab?`<div class="c-sem">${window.SEM.dot(t.tipo==='R'?'R':'I',t.created_at,'abierto ')}</div>`:''}</td><td class="c-pri"><span class="pr ${esc(t.prioridad)}">${esc(lab(PRIOS,t.prioridad))}</span></td><td class="c-res">${esc(t.asignado_nombre||'Sin asignar')}</td><td class="mut c-upd">${esc(ago(t.updated_at))}</td></tr>`}).join('')||`<tr><td colspan="7" class="empty2">${T.length?'No hay tickets con este filtro.':'Todavía no hay tickets. Crea el primero con «Nuevo ticket».'}</td></tr>`}
  </tbody></table>${T.some(t=>ABIERTOS.includes(t.estado))?`<div class="semleyw"><b>Tiempo abierto</b> · Incidentes ${window.SEM.ley('I')} Requerimientos ${window.SEM.ley('R')}</div>`:''}`}
 
+const PEND={com:[],int:[]},TKADJ=/\.(pdf|xlsx|xls|xlsm|ods|csv|txt|docx?|png|jpe?g|zip)$/i;
+const tsz=n=>n<1048576?Math.max(1,Math.round(n/1024))+' KB':(n/1048576).toFixed(1).replace('.',',')+' MB';
+const tico=n=>/\.pdf$/i.test(n)?'📄':/\.(png|jpe?g)$/i.test(n)?'🖼️':/\.(xlsx?|xlsm|ods|csv)$/i.test(n)?'📊':/\.zip$/i.test(n)?'🗜️':'📝';
+const adjH=n=>Array.isArray(n.adjuntos)&&n.adjuntos.length?`<div class="nadj">${n.adjuntos.map((x,i)=>`<button type="button" class="adjb" data-tkd="${esc(n.id)}:${i}" title="Descargar">${tico(x.nombre)} ${esc(x.nombre)} <small>${tsz(Number(x.tam)||0)}</small></button>`).join('')}</div>`:'';
+const pendH=k=>PEND[k].map((f,i)=>`<span class="pch">${tico(f.name)} ${esc(f.name)} <small>${tsz(f.size)}</small><button type="button" class="x" data-tkp="${k}:${i}" aria-label="Quitar ${esc(f.name)}">×</button></span>`).join('');
+document.addEventListener('change',e=>{const k=e.target.dataset&&e.target.dataset.tkf;if(!k)return;
+ for(const f of e.target.files){if(!TKADJ.test(f.name)){toast(`«${f.name}»: solo PDF, Excel, Word, TXT, CSV, imágenes o ZIP`);continue}if(f.size>10*1024*1024){toast(`«${f.name}» supera 10 MB`);continue}if(PEND[k].length>=10){toast('Máximo 10 archivos por mensaje');break}PEND[k].push(f)}
+ e.target.value='';const box=$('#adj-'+k);if(box)box.innerHTML=pendH(k)});
+document.addEventListener('click',async e=>{const p=e.target.closest('[data-tkp]');if(p){const[k,i]=p.dataset.tkp.split(':');PEND[k].splice(Number(i),1);$('#adj-'+k).innerHTML=pendH(k);return}
+ const d=e.target.closest('[data-tkd]');if(!d)return;const[id,i]=d.dataset.tkd.split(':'),n=(typeof notas!=='undefined'?notas:[]).find(x=>String(x.id)===id),x=n&&n.adjuntos&&n.adjuntos[Number(i)];if(!x)return;
+ d.disabled=true;try{const{data,error}=await sb.storage.from('tickets').download(x.path);if(error)throw error;const u=URL.createObjectURL(new Blob([data],{type:x.tipo||'application/octet-stream'})),l=document.createElement('a');l.href=u;l.download=x.nombre;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}
+ catch(err){toast('No se pudo descargar: '+(err.message||err))}finally{d.disabled=false}});
 const conDe=cid=>CON.filter(c=>c.cliente_id===cid);
 const PART=()=>CON.filter(c=>c.cliente_id==null);
 const conTxt=c=>(c.nombre?c.nombre+' · ':'')+c.email;
@@ -1111,7 +1125,7 @@ function renderNew(){const tipo=renderNew.tipo||'I',mk=staff?'':myKey();
  <fieldset class="dstf"><legend>${staff?'Avisar por correo (opcional)':'Avisos por correo'}</legend>${staff?'<p class="mut small" style="margin:2px 0 4px">Marca los contactos del cliente que deben recibir los avisos de este ticket.</p>':''}<div id="nt-dst">${staff?destBox('',[]):destBox(mk,CON.filter(c=>c.email===myMail()).map(c=>c.id))}</div></fieldset>
  <div class="bar"><button class="pri" data-tk="create">Crear ticket</button><button data-tk="back">Cancelar</button></div></div>`;$('#nt-tit').focus()}
 
-async function openDet(id){det=T.find(t=>String(t.id)===String(id))||null;view='det';notas=[];render();
+async function openDet(id){det=T.find(t=>String(t.id)===String(id))||null;view='det';notas=[];PEND.com=[];PEND.int=[];render();
  try{const [t]=await q(sb.from('tickets').select('*').eq('id',id));if(t){det=t;const i=T.findIndex(x=>x.id===t.id);if(i>-1)T[i]=t}
   notas=await q(sb.from('ticket_notas').select('*').eq('ticket_id',id).order('created_at',{ascending:true}));if(view==='det')renderDet()}catch(e){toast(err(e))}}
 const LOCK='<svg class="lock" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5zm-3 8V7a3 3 0 1 1 6 0v3H9z"/></svg>';
@@ -1139,15 +1153,17 @@ function renderDet(){const t=det;if(!t){view='list';return render()}
  <div class="tkcols${staff?'':' one'}">
  <section class="conv"><h3>${staff?'Conversación con el cliente':'Conversación con Velia'}</h3>
   <p class="mut small">${staff?(dest?`El cliente ve estos mensajes y se envían por correo a: <b>${esc(dest)}</b>.`:'El cliente ve estos mensajes en el portal. Ningún contacto está marcado para recibirlos por correo.'):'Escribe aquí tus consultas; el equipo de Velia te responde en este mismo lugar.'}</p>
-  <div class="msgs">${coms.map(n=>`<div class="msg ${team(n)?'team':'cli'}"><div class="who">${esc(n.autor_nombre||'')} · ${esc(fdt(n.created_at))}</div><div class="txt">${esc(n.texto)}</div>${avi(n)}</div>`).join('')||'<p class="mut small">Todavía no hay mensajes.</p>'}</div>
+  <div class="msgs">${coms.map(n=>`<div class="msg ${team(n)?'team':'cli'}"><div class="who">${esc(n.autor_nombre||'')} · ${esc(fdt(n.created_at))}</div><div class="txt">${esc(n.texto)}</div>${adjH(n)}${avi(n)}</div>`).join('')||'<p class="mut small">Todavía no hay mensajes.</p>'}</div>
   <label>${staff?'Responder al cliente':'Escribir un mensaje'}<textarea id="d-com" rows="3" placeholder="${staff?'Lo que escribas aquí lo verá el cliente…':'Tu consulta o información adicional…'}"></textarea></label>
-  <div class="bar"><button class="pri" data-tk="com">${staff?'Enviar al cliente':'Enviar mensaje'}</button></div>
+  <div class="tkadj" id="adj-com">${pendH('com')}</div>
+  <div class="bar"><label class="btn">📎 Adjuntar archivo<input type="file" multiple hidden data-tkf="com" accept=".pdf,.xlsx,.xls,.xlsm,.ods,.csv,.txt,.doc,.docx,.png,.jpg,.jpeg,.zip"></label><button class="pri" data-tk="com">${staff?'Enviar al cliente':'Enviar mensaje'}</button></div>
  </section>
  ${staff?`<section class="int"><h3>${LOCK} Notas internas</h3>
   <div class="intbanner">${LOCK}<span><b>Solo para el equipo técnico.</b> El cliente no ve estas notas y nunca se envían por correo.</span></div>
-  <div class="msgs">${ints.map(n=>`<div class="msg int"><div class="who"><span class="itag">${LOCK} INTERNO</span> ${esc(n.autor_nombre||'')} · ${esc(fdt(n.created_at))}</div><div class="txt">${esc(n.texto)}</div></div>`).join('')||'<p class="mut small">Sin notas internas.</p>'}</div>
+  <div class="msgs">${ints.map(n=>`<div class="msg int"><div class="who"><span class="itag">${LOCK} INTERNO</span> ${esc(n.autor_nombre||'')} · ${esc(fdt(n.created_at))}</div><div class="txt">${esc(n.texto)}</div>${adjH(n)}</div>`).join('')||'<p class="mut small">Sin notas internas.</p>'}</div>
   <label>Nueva nota interna<textarea id="d-int" rows="3" placeholder="Solo visible para técnicos y administradores…"></textarea></label>
-  <div class="bar"><button class="intbtn" data-tk="int">${LOCK} Guardar nota interna</button></div>
+  <div class="tkadj" id="adj-int">${pendH('int')}</div>
+  <div class="bar"><label class="btn">📎 Adjuntar archivo<input type="file" multiple hidden data-tkf="int" accept=".pdf,.xlsx,.xls,.xlsm,.ods,.csv,.txt,.doc,.docx,.png,.jpg,.jpeg,.zip"></label><button class="intbtn" data-tk="int">${LOCK} Guardar nota interna</button></div>
  </section>`:''}
  </div>
  <details class="hist"><summary>Historial de cambios${staff?' y avisos':''} (${evs.length})</summary>
@@ -1214,12 +1230,17 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-tk]'
   if(staff){Object.assign(row,parseKey($('#nt-cli').value));row.asignado_id=$('#nt-asig').value||null}
   row.destinatarios=[...document.querySelectorAll('#nt-dst .dst:checked')].map(i=>Number(i.value));
   const r=await q(sb.from('tickets').insert(row).select());b.disabled=false;T.unshift(r[0]);toast(`Ticket ${r[0].numero} creado`);openDet(r[0].id)}
- if(a==='com'||a==='int'){const ta=$(a==='com'?'#d-com':'#d-int'),txt=ta.value.trim();if(!txt)return toast('Escribe el texto primero');b.disabled=true;
-  await q(sb.from('ticket_notas').insert({ticket_id:det.id,tipo:a==='com'?'comentario':'interna',texto:txt}));
+ if(a==='com'||a==='int'){const ta=$(a==='com'?'#d-com':'#d-int'),fs=PEND[a];let txt=ta.value.trim();if(!txt&&!fs.length)return toast('Escribe el texto o adjunta un archivo');b.disabled=true;
+  const subidos=[],bk=fs.length?sb.storage.from('tickets'):null,t0=b.innerHTML;
+  try{for(const f of fs){b.textContent=`Subiendo ${subidos.length+1}/${fs.length}…`;const path=`${det.id}/${a==='com'?'pub':'int'}/${Date.now().toString(36)}${Math.random().toString(36).slice(2,7)}-${f.name.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\w.-]+/g,'_').slice(-80)}`;
+    const{error}=await bk.upload(path,f,{contentType:f.type||'application/octet-stream',upsert:false});if(error)throw error;subidos.push({path,nombre:f.name.slice(0,150),tipo:f.type||'application/octet-stream',tam:f.size})}}
+  catch(x){if(subidos.length)bk.remove(subidos.map(s=>s.path)).catch(()=>{});b.disabled=false;b.innerHTML=t0;return toast('No se pudo subir el archivo: '+(/bucket not found|not found/i.test(x.message||'')?'falta ejecutar el supabase-instalar.sql nuevo (espacio «tickets»).':x.message||x))}
+  b.innerHTML=t0;if(!txt)txt=(subidos.length>1?'Archivos adjuntos: ':'Archivo adjunto: ')+subidos.map(s=>s.nombre).join(', ');
+  await q(sb.from('ticket_notas').insert({ticket_id:det.id,tipo:a==='com'?'comentario':'interna',texto:txt,adjuntos:subidos}));PEND[a]=[];
   notas=await q(sb.from('ticket_notas').select('*').eq('ticket_id',det.id).order('created_at',{ascending:true}));det.updated_at=new Date().toISOString();renderDet();toast(a==='com'?(staff?'Mensaje enviado al cliente':'Mensaje enviado'):'Nota interna guardada (el cliente no la ve)')}
  if(a==='tdel'){if(!admin||!det)return;const t=det;
  if(!confirm(`¿Eliminar el ticket ${t.numero} «${t.titulo}»?\n\nSe borran también su conversación, notas internas e historial. No se puede deshacer.`))return;
- b.disabled=true;try{const{error,count}=await sb.from('tickets').delete({count:'exact'}).eq('id',t.id);if(error)throw error;if(count===0)throw new Error('No tienes permiso para eliminar tickets (falta actualizar la base de datos: ejecuta el supabase-instalar.sql nuevo).');
+ b.disabled=true;try{const{error,count}=await sb.from('tickets').delete({count:'exact'}).eq('id',t.id);if(error)throw error;if(count===0)throw new Error('No tienes permiso para eliminar tickets (falta actualizar la base de datos: ejecuta el supabase-instalar.sql nuevo).');{const ps=notas.flatMap(n=>(n.adjuntos||[]).map(x=>x.path)).filter(Boolean);if(ps.length)sb.storage.from('tickets').remove(ps).catch(()=>{})}
   T=T.filter(x=>x.id!==t.id);det=null;view='list';render();toast(`Ticket ${t.numero} eliminado`)}catch(e){b.disabled=false;toast('No se pudo eliminar: '+(e.message||e))}return}
 if(a==='dsave'){const d=[...document.querySelectorAll('#d-dst .dst:checked')].map(i=>Number(i.value));await upd({destinatarios:d})}
  if(a==='mkpres'){const c=CLI.find(x=>x.id===det.cliente_id)||{};
