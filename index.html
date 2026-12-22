@@ -1705,7 +1705,7 @@ function cliOpts(sel,todo){return(todo?'<option value="">Todos los clientes</opt
  +(CON.some(k=>k.cliente_id==null)?`<optgroup label="Particulares">${CON.filter(k=>k.cliente_id==null).map(k=>`<option value="k:${k.id}"${sel==='k:'+k.id?' selected':''}>${esc(k.nombre||k.email)}</option>`).join('')}</optgroup>`:'')}
 const nomDe=k=>{if(!k)return'';const id=Number(k.slice(2));return k[0]==='c'?(CLI.find(c=>c.id===id)||{}).nombre||'':((x=>x&&(x.nombre||x.email))(CON.find(c=>c.id===id))||'')};
 async function cargar(){const st=$('#cb-st');st.textContent='Cargando…';
- const[r,c,k,t]=await Promise.all([sb().from('cobros').select('*').order('fecha',{ascending:false}).order('id',{ascending:false}),sb().from('clientes').select('id,nombre').order('nombre'),sb().from('contactos').select('id,cliente_id,nombre,email').order('nombre'),sb().from('tickets').select('id,numero,titulo,estado,cliente_id,contacto_id,cliente_nombre,resuelto_at,updated_at,created_at').order('created_at',{ascending:false}).limit(1000)]);
+ const[r,c,k,t]=await Promise.all([sb().from('cobros').select('*').order('fecha',{ascending:false}).order('id',{ascending:false}),sb().from('clientes').select('id,nombre').order('nombre'),sb().from('contactos').select('id,cliente_id,nombre,email').order('nombre'),sb().from('tickets').select('id,numero,titulo,estado,cliente_id,contacto_id,cliente_nombre,resuelto_at,updated_at,created_at,presupuesto').order('created_at',{ascending:false}).limit(1000)]);
  if(r.error){st.textContent='No se pudieron leer los cobros: '+(/cobros|relation|schema cache/i.test(r.error.message)?'falta ejecutar el supabase-instalar.sql nuevo.':r.error.message);return}
  ROWS=r.data||[];CLI=c.data||[];CON=k.data||[];TKS=t.data||[];const s=$('#cb-cli'),v=s.value;s.innerHTML=cliOpts(v,true);s.value=v;st.textContent='';pintar()}
 function filtrados(){const q=$('#cb-q').value.trim().toLowerCase(),e=$('#cb-est').value,cl=$('#cb-cli').value,por=$('#cb-por').value,d=$('#cb-d').value,h=$('#cb-h').value;
@@ -1729,13 +1729,14 @@ function pintar(){const L=filtrados(),pend=ROWS.filter(c=>est(c)!=='cob');
   ||`<tr><td colspan="8" class="empty2">${ROWS.length?'No hay trabajos con estos filtros.':'Todavía no registraste trabajos. Usa «+ Registrar trabajo» o la lista de trabajos sin registrar.'}</td></tr>`;
  $('#cb-ley').innerHTML=ROWS.some(c=>est(c)!=='cob')?`<b>Pendiente de cobro</b> ${window.SEM.ley('C')}`:'';
  sugerencias()}
-function sugerencias(){const conTk=new Set(ROWS.map(c=>c.ticket_id).filter(Boolean)),conPre=new Set(ROWS.map(c=>c.presupuesto_num).filter(Boolean));
- const tk=TKS.filter(t=>['resuelto','cerrado'].includes(t.estado)&&!conTk.has(t.id)).slice(0,60);
- const qs=(A()?A().Q():[]).filter(q=>/acept/i.test(q.estado||'')&&!conPre.has(String(q.num))).slice(0,60);
+function sugerencias(){const tkId=new Set(ROWS.map(c=>c.ticket_id).filter(Boolean)),tkNum=new Set(ROWS.map(c=>c.ticket_numero).filter(Boolean)),preNum=new Set(ROWS.map(c=>c.presupuesto_num).filter(Boolean).map(String));
+ // un trabajo ya está registrado si su presupuesto o su ticket (o el ticket/presupuesto vinculado) ya figura en Cobros
+ const qs=(A()?A().Q():[]).filter(q=>/acept/i.test(q.estado||'')&&!preNum.has(String(q.num))&&!(q.ticket&&tkNum.has(q.ticket))).slice(0,60),qNums=new Set(qs.map(q=>String(q.num)));
+ const tk=TKS.filter(t=>['resuelto','cerrado'].includes(t.estado)&&!tkId.has(t.id)&&!(t.presupuesto&&preNum.has(String(t.presupuesto)))&&!(t.presupuesto&&qNums.has(String(t.presupuesto)))).slice(0,60);
  $('#cb-sugn').textContent=` · ${tk.length+qs.length} trabajo${tk.length+qs.length!==1?'s':''}`;
- $('#cb-sugl').innerHTML=(tk.length+qs.length?'<p class="mut" style="font-size:14px;margin:4px 0">Tickets resueltos y presupuestos aceptados que todavía no anotaste en Cobros.</p>':'<p class="mut" style="font-size:14px">Todo registrado.</p>')
-  +qs.map(q=>{const t=A().tot(q);return`<div class="cbsg"><span><b>Presupuesto Nº ${esc(q.num)}</b> · ${esc((q.cliente||{}).nombre||'')}<small>${esc(String(q.obra||'').split('\n')[0].slice(0,90))} · ${esc(A().Fq(q,t.total))}</small></span><button data-cb="dpre" data-q="${esc(q.id)}">Registrar</button></div>`}).join('')
-  +tk.map(t=>`<div class="cbsg"><span><b>${esc(t.numero)}</b> · ${esc(t.cliente_nombre||'')}<small>${esc(t.titulo)} · resuelto ${fd(String(t.resuelto_at||t.updated_at||'').slice(0,10))}</small></span><button data-cb="dtk" data-t="${t.id}">Registrar</button></div>`).join('')}
+ $('#cb-sugl').innerHTML=(tk.length+qs.length?'<p class="mut" style="font-size:14px;margin:4px 0">Presupuestos aceptados y tickets resueltos que todavía no anotaste. Si el trabajo tiene presupuesto, se registra el presupuesto (con su importe) y queda vinculado a su ticket.</p>':'<p class="mut" style="font-size:14px">Todo registrado.</p>')
+  +qs.map(q=>{const t=A().tot(q);return`<div class="cbsg"><span><b>Presupuesto Nº ${esc(q.num)}</b>${q.ticket?' · ticket '+esc(q.ticket):''} · ${esc((q.cliente||{}).nombre||'')}<small>${esc(String(q.obra||'').split('\n')[0].slice(0,90))} · ${esc(A().Fq(q,t.total))}</small></span><button data-cb="dpre" data-q="${esc(q.id)}">Registrar</button></div>`}).join('')
+  +tk.map(t=>`<div class="cbsg"><span><b>${esc(t.numero)}</b>${t.presupuesto?' · presupuesto '+esc(t.presupuesto):''} · ${esc(t.cliente_nombre||'')}<small>${esc(t.titulo)} · resuelto ${fd(String(t.resuelto_at||t.updated_at||'').slice(0,10))}</small></span><button data-cb="dtk" data-t="${t.id}">Registrar</button></div>`).join('')}
 function tkOpts(k,sel){const L=TKS.filter(t=>!k||cliKey(t)===k).slice(0,200);return'<option value="">— Sin ticket —</option>'+L.map(t=>`<option value="${t.id}"${String(sel)===String(t.id)?' selected':''}>${esc(t.numero)} · ${esc(t.titulo.slice(0,50))}</option>`).join('')}
 function abrir(c){edit=c&&c.id?c:null;c=c||{};$('#cb-dt').textContent=edit?'Editar trabajo / cobro':'Registrar trabajo';
  const k=cliKey(c);$('#cf-cli').innerHTML=cliOpts(k,false);$('#cf-fecha').value=c.fecha||hoy();$('#cf-con').value=c.concepto||'';$('#cf-tk').innerHTML=tkOpts(k,c.ticket_id||'');
@@ -1748,6 +1749,8 @@ async function guardar(b){const k=$('#cf-cli').value,imp=N($('#cf-imp').value),c
  const p={fecha:$('#cf-fecha').value||hoy(),cliente_id:k[0]==='c'?Number(k.slice(2)):null,contacto_id:k[0]==='k'?Number(k.slice(2)):null,cliente_nombre:nomDe(k)||null,concepto:$('#cf-con').value.trim(),
   ticket_id:$('#cf-tk').value?Number($('#cf-tk').value):null,presupuesto_num:$('#cf-pre').value.trim()||null,moneda:$('#cf-mon').value,importe:imp,cobrado:cob,fecha_cobro:cob?($('#cf-fc').value||hoy()):null,
   medio:$('#cf-med').value||null,factura:$('#cf-fac').value.trim()||null,nota:$('#cf-nota').value.trim()||null};
+ {const tk=p.ticket_id?TKS.find(x=>x.id===p.ticket_id):null;if(tk&&tk.presupuesto&&!p.presupuesto_num)p.presupuesto_num=String(tk.presupuesto);
+  if(!p.ticket_id&&p.presupuesto_num){const q=A().Q().find(x=>String(x.num)===p.presupuesto_num),t2=q&&q.ticket?TKS.find(x=>x.numero===q.ticket):TKS.find(x=>String(x.presupuesto)===p.presupuesto_num);if(t2)p.ticket_id=t2.id}}
  b.disabled=true;try{const{error}=edit?await sb().from('cobros').update(p).eq('id',edit.id):await sb().from('cobros').insert(p);if(error)throw error;$('#cb-dlg').close();toast(edit?'Guardado':'Trabajo registrado');await cargar()}
  catch(x){toast('No se pudo guardar: '+(x.message||x))}finally{b.disabled=false}}
 // ---- exportar
@@ -1802,7 +1805,8 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-cb]'
  if((a==='borrar'&&edit)||(a==='eliminar'&&c)){const x=a==='borrar'?edit:c;
   if(!confirm(`¿Eliminar este cobro?\n\n${x.cliente_nombre||''} · ${x.concepto}\n${money(x.moneda,x.importe)}${N(x.cobrado)?' (cobrado '+money(x.moneda,x.cobrado)+')':''}\n\nNo se puede deshacer. Queda anotado en los Logs.`))return;
   b.disabled=true;const{error}=await sb().from('cobros').delete().eq('id',x.id);b.disabled=false;if(error)return toast('No se pudo eliminar: '+error.message);if(a==='borrar')$('#cb-dlg').close();toast('Cobro eliminado');return cargar()}
- if(a==='dtk'){const t=TKS.find(x=>String(x.id)===b.dataset.t);if(t)abrir({fecha:String(t.resuelto_at||t.updated_at||'').slice(0,10)||hoy(),cliente_id:t.cliente_id,contacto_id:t.contacto_id,concepto:t.titulo,ticket_id:t.id});return}
+ if(a==='dtk'){const t=TKS.find(x=>String(x.id)===b.dataset.t);if(!t)return;const q=t.presupuesto?A().Q().find(x=>String(x.num)===String(t.presupuesto)):null;
+  abrir({fecha:String(t.resuelto_at||t.updated_at||'').slice(0,10)||hoy(),cliente_id:t.cliente_id,contacto_id:t.contacto_id,concepto:t.titulo,ticket_id:t.id,presupuesto_num:t.presupuesto?String(t.presupuesto):null,...(q?{moneda:A().MONQ(q)==='UYU'?'UYU':'USD',importe:Math.round(A().tot(q).total*100)/100}:{})});return}
  if(a==='dpre'){const q=A().Q().find(x=>x.id===b.dataset.q);if(!q)return;const k=q.cliente||{},tk=q.ticket?TKS.find(t=>t.numero===q.ticket):null;
   abrir({fecha:q.fecha||hoy(),cliente_id:k.cliente_id||null,contacto_id:k.cliente_id?null:(k.contacto_id||null),concepto:String(q.obra||'Presupuesto Nº '+q.num).split('\n')[0].slice(0,200),presupuesto_num:String(q.num),ticket_id:tk?tk.id:null,moneda:A().MONQ(q)==='UYU'?'UYU':'USD',importe:Math.round(A().tot(q).total*100)/100});return}
  if(a==='xhtml'||a==='xpdf'||a==='xxls')return exportar(a.slice(1).replace('xls','excel').replace('excel','xls'),b);
