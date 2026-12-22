@@ -206,7 +206,7 @@ h2{font-size:20px;margin:28px 0 10px}
 <label>Para<input id="md-to" type="text" inputmode="email" autocomplete="off" placeholder="Correo del cliente (varios separados por coma)"></label>
 <label>Con copia (opcional)<input id="md-cc" type="text" inputmode="email" autocomplete="off" placeholder="Otros correos que reciben copia"></label>
 <label>Asunto<input id="md-sub" autocomplete="off" placeholder="Asunto del correo"></label>
-<label>Mensaje<textarea id="md-body" rows="8" placeholder="Texto del correo"></textarea></label>
+<label>Mensaje<textarea id="md-body" rows="8" placeholder="Texto del correo. Puedes pegar imágenes (Cmd/Ctrl + V): van dentro del correo."></textarea></label><div class="tkadj" id="md-img"></div>
 <label style="display:flex;gap:8px;align-items:center;font-size:15px"><input type="checkbox" id="md-pdf" style="width:20px;min-height:20px;margin:0"> Adjuntar el presupuesto en PDF</label>
 <label style="display:flex;gap:8px;align-items:center;font-size:15px"><input type="checkbox" id="md-apr" style="width:20px;min-height:20px;margin:0"> Incluir enlace para que el cliente apruebe el presupuesto en línea</label>
 <div id="md-adj"></div>
@@ -407,6 +407,8 @@ html.apro body>*:not(#aprob):not(script):not(style){display:none!important}
 .mdlg{border:0;border-radius:16px;padding:22px;width:min(560px,94vw);box-shadow:0 20px 60px #0004}.mdlg::backdrop{background:#0006}.mdlg label{display:block;margin:0 0 10px}
 button.danger{color:#b3261e;border-color:#e6b8b3;background:#fff}button.danger:hover{background:#fdecea}
 .tkadj{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 0}.pch{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:20px;padding:3px 4px 3px 10px;font-size:13px;background:var(--card)}.pch .x{min-height:28px;width:28px;padding:0;justify-content:center;border-radius:14px}
+.adjimgb{padding:0;min-height:0;border-radius:10px;overflow:hidden;border:1px solid var(--line);background:var(--card)}.adjimg{display:block;max-width:220px;max-height:160px;object-fit:cover}
+[data-tkdrop].drop{outline:3px dashed var(--ac);outline-offset:4px;border-radius:12px}
 .nadj{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 2px}.adjb{min-height:34px;font-size:13px;padding:0 10px;border-radius:18px;background:var(--card)}.adjb small{color:var(--mut)}
 .sem{display:inline-flex;gap:5px;align-items:center;font-size:12px;font-weight:600;white-space:nowrap;line-height:1.2}.sem i{width:10px;height:10px;border-radius:50%;flex:none;box-shadow:0 0 0 2px light-dark(#fff,#0b0f11),0 0 0 3px currentColor}
 .sem-v{color:light-dark(#15803d,#4ade80)}.sem-v i{background:#16a34a}.sem-a{color:light-dark(#a16207,#facc15)}.sem-a i{background:#eab308}.sem-r{color:light-dark(#b91c1c,#f87171)}.sem-r i{background:#dc2626;animation:semp 1.6s ease-in-out infinite}
@@ -893,7 +895,7 @@ function abrirCorreo(to,sub,body){try{navigator.clipboard.writeText(body).catch(
  toast(app==='gmail'?'Se abrió Gmail. Adjunta el PDF antes de enviar (el texto también quedó copiado).':app==='zoho'?'Se abrió Zoho Mail. Si falta el texto, pégalo (quedó copiado). Adjunta el PDF antes de enviar.':'Se abrió tu correo (el texto también quedó copiado). Adjunta el PDF antes de enviar.')}
 function abrirEnvio(){const d=$('#mdlg'),c=cur.cliente||{},P=window.PROFILE;
  if(!d||!window.sbClient||!P||!['admin','tecnico'].includes(P.rol))return abrirCorreo(c.mail,mailAsunto(),mailTexto());
- $('#md-to').value=c.mail||'';$('#md-cc').value='';$('#md-sub').value=mailAsunto();$('#md-body').value=mailTexto();$('#md-pdf').checked=true;$('#md-apr').checked=true;mdMsg('');$('#md-adj').innerHTML=(cur.adj||[]).map(a=>`<label><input type="checkbox" data-mda="${esc(a.id)}" checked> Adjuntar ${esc(a.nombre)} <small class="mut">(${fsz(N(a.tam))})</small></label>`).join('');$('#md-send').disabled=false;
+ MDIMG.length=0;$('#md-img').innerHTML='';$('#md-to').value=c.mail||'';$('#md-cc').value='';$('#md-sub').value=mailAsunto();$('#md-body').value=mailTexto();$('#md-pdf').checked=true;$('#md-apr').checked=true;mdMsg('');$('#md-adj').innerHTML=(cur.adj||[]).map(a=>`<label><input type="checkbox" data-mda="${esc(a.id)}" checked> Adjuntar ${esc(a.nombre)} <small class="mut">(${fsz(N(a.tam))})</small></label>`).join('');$('#md-send').disabled=false;
  $('#md-from').textContent='Se envía desde la cuenta configurada en Mi empresa → Correo.';
  if(P.rol==='admin')window.sbClient.rpc('correo_config').then(({data})=>{if(data&&data.host)$('#md-from').textContent=`Se envía desde ${data.from||data.user} (${data.host}).`;else if(data)$('#md-from').innerHTML='<b>Aún no configuraste el servidor de correo.</b> Hazlo en Mi empresa → Correo, o usa «Abrir en mi correo».'}).catch(()=>{});
  d.showModal();setTimeout(()=>$('#md-to').focus(),50)}
@@ -908,6 +910,14 @@ async function pdfBase64(){const H2P=await lib('h2p'),org=$('#sheet'),box=docume
 const ADJ_OK=/\.(pdf|xlsx|xls|xlsm|ods|csv|txt|png|jpe?g)$/i,ADJ_MAX=10*1024*1024,ADJ_MAIL=15*1024*1024;
 const ADJ_MIME={pdf:'application/pdf',png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',txt:'text/plain',csv:'text/csv',xls:'application/vnd.ms-excel',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',xlsm:'application/vnd.ms-excel.sheet.macroEnabled.12',ods:'application/vnd.oasis.opendocument.spreadsheet'};
 const adjExt=n=>(String(n).match(/\.([a-z0-9]+)$/i)||[])[1]?.toLowerCase()||'';
+// imágenes pegadas en el texto de un correo (presupuesto): se envían dentro del mensaje
+const MDIMG=[];
+const pegadas=(e,max)=>{const L=[...(e.clipboardData?.items||[])].filter(it=>it.kind==='file'&&/^image\//.test(it.type)).map(it=>it.getAsFile()).filter(Boolean);if(!L.length)return[];e.preventDefault();
+ return L.filter(f=>f.size<=max).map((f,i)=>new File([f],`imagen-${Date.now().toString(36)}${i}.${(f.type.split('/')[1]||'png').replace('jpeg','jpg')}`,{type:f.type}))};
+window.imgsPegadas=pegadas;
+const mdImgH=()=>MDIMG.map((f,i)=>`<span class="pch">🖼️ ${esc(f.name)} <small>${Math.max(1,Math.round(f.size/1024))} KB</small><button type="button" class="x" data-mdi="${i}" aria-label="Quitar imagen">×</button></span>`).join('');
+document.addEventListener('paste',e=>{if(e.target.id!=='md-body')return;const fs=pegadas(e,5*1024*1024);if(!fs.length)return;MDIMG.push(...fs.slice(0,10-MDIMG.length));$('#md-img').innerHTML=mdImgH();toast('Imagen pegada: irá dentro del correo')});
+document.addEventListener('click',e=>{const x=e.target.closest('[data-mdi]');if(!x)return;MDIMG.splice(Number(x.dataset.mdi),1);$('#md-img').innerHTML=mdImgH()});
 const appLog=(c,a,d)=>{if(window.vLog)window.vLog(c,a,d)};
 const fsz=n=>n<1024?n+' B':n<1048576?Math.round(n/1024)+' KB':(n/1048576).toFixed(1).replace('.',',')+' MB';
 const adjIco=n=>({pdf:'📄',png:'🖼️',jpg:'🖼️',jpeg:'🖼️',txt:'📝',csv:'📊',xls:'📊',xlsx:'📊',xlsm:'📊',ods:'📊'})[adjExt(n)]||'📎';
@@ -947,6 +957,7 @@ async function enviarMail(){const para=listaMails($('#md-to').value),cc=listaMai
  const sub=$('#md-sub').value.trim()||mailAsunto(),body=$('#md-body').value;$('#md-send').disabled=true;
  try{let adj=null;if($('#md-pdf').checked){mdMsg('Generando el PDF…');adj={nombre:`Presupuesto-${String(cur.num).replace(/[^\w.-]+/g,'-')}.pdf`,base64:await pdfBase64()}}
   const sel=(cur.adj||[]).filter(a=>$(`#md-adj [data-mda="${a.id}"]`)?.checked),otros=[];
+  for(const f of MDIMG)otros.push({nombre:f.name,tipo:f.type,base64:await b64Blob(f),inline:true});
   if(sel.reduce((n,a)=>n+N(a.tam),0)>ADJ_MAIL)throw new Error('Los adjuntos elegidos suman más de 15 MB: desmarca alguno.');
   for(const a of sel){mdMsg(`Preparando ${a.nombre}…`);otros.push({nombre:a.nombre,tipo:a.tipo,base64:await b64Blob(await adjBlob(a))})}
   let txt=body,boton=null;if($('#md-apr').checked){mdMsg('Creando el enlace de aprobación…');const l=await crearEnlace();txt+=textoEnlace(l);boton={url:l,texto:'Ver y aprobar el presupuesto'}}
@@ -1089,18 +1100,49 @@ function renderList(){const ab=T.filter(t=>ABIERTOS.includes(t.estado));
  ${rows.map(t=>{const ab=ABIERTOS.includes(t.estado),sn=ab?window.SEM.nivel(t.tipo==='R'?'R':'I',t.created_at):'';return`<tr data-tk="open" data-id="${esc(t.id)}" class="tkr e-${esc(t.estado)}${sn?' s'+sn:''}" tabindex="0"><td class="c-num"><span class="tn ${esc(t.tipo)}">${esc(t.numero)}</span></td><td class="c-tit"><b>${esc(t.titulo)}</b>${t.categoria?`<div class="mut" style="font-size:13px">${esc(t.categoria)}</div>`:''}</td>${staff?`<td class="c-cli">${esc(t.cliente_nombre||'—')}</td>`:''}<td class="c-est"><span class="es ${esc(t.estado)}">${esc(lab(ESTADOS,t.estado))}</span>${ab?`<div class="c-sem">${window.SEM.dot(t.tipo==='R'?'R':'I',t.created_at,'abierto ')}</div>`:''}</td><td class="c-pri"><span class="pr ${esc(t.prioridad)}">${esc(lab(PRIOS,t.prioridad))}</span></td><td class="c-res">${esc(t.asignado_nombre||'Sin asignar')}</td><td class="mut c-upd">${esc(ago(t.updated_at))}</td></tr>`}).join('')||`<tr><td colspan="7" class="empty2">${T.length?'No hay tickets con este filtro.':'Todavía no hay tickets. Crea el primero con «Nuevo ticket».'}</td></tr>`}
  </tbody></table>${T.some(t=>ABIERTOS.includes(t.estado))?`<div class="semleyw"><b>Tiempo abierto</b> · Incidentes ${window.SEM.ley('I')} Requerimientos ${window.SEM.ley('R')}</div>`:''}`}
 
-const PEND={com:[],int:[]},TKADJ=/\.(pdf|xlsx|xls|xlsm|ods|csv|txt|docx?|png|jpe?g|zip)$/i;
+const PEND={com:[],int:[],nuevo:[]},TKADJ=/\.(pdf|xlsx|xls|xlsm|ods|csv|txt|docx?|png|jpe?g|gif|webp|html?|eml|msg|zip)$/i;
 const tsz=n=>n<1048576?Math.max(1,Math.round(n/1024))+' KB':(n/1048576).toFixed(1).replace('.',',')+' MB';
-const tico=n=>/\.pdf$/i.test(n)?'📄':/\.(png|jpe?g)$/i.test(n)?'🖼️':/\.(xlsx?|xlsm|ods|csv)$/i.test(n)?'📊':/\.zip$/i.test(n)?'🗜️':'📝';
-const adjH=n=>Array.isArray(n.adjuntos)&&n.adjuntos.length?`<div class="nadj">${n.adjuntos.map((x,i)=>`<button type="button" class="adjb" data-tkd="${esc(n.id)}:${i}" title="Descargar">${tico(x.nombre)} ${esc(x.nombre)} <small>${tsz(Number(x.tam)||0)}</small></button>`).join('')}</div>`:'';
+const tico=n=>/\.pdf$/i.test(n)?'📄':/\.(png|jpe?g|gif|webp)$/i.test(n)?'🖼️':/\.(xlsx?|xlsm|ods|csv)$/i.test(n)?'📊':/\.zip$/i.test(n)?'🗜️':/\.(eml|msg)$/i.test(n)?'✉️':/\.html?$/i.test(n)?'🌐':'📝';
+const esImg=x=>/^image\/(png|jpe?g|gif|webp)$/i.test(x.tipo||'')||/\.(png|jpe?g|gif|webp)$/i.test(x.nombre||'');
+// lista de archivos de un mensaje o del ticket; las imágenes se muestran en miniatura
+const adjLista=(L,attr)=>Array.isArray(L)&&L.length?`<div class="nadj">${L.map((x,i)=>esImg(x)?`<button type="button" class="adjimgb" ${attr(i)} title="Descargar ${esc(x.nombre)}"><img class="adjimg" data-tkimg="${esc(x.path)}" alt="${esc(x.nombre)}"></button>`:`<button type="button" class="adjb" ${attr(i)} title="Descargar">${tico(x.nombre)} ${esc(x.nombre)} <small>${tsz(Number(x.tam)||0)}</small></button>`).join('')}</div>`:'';
+const adjH=n=>adjLista(n.adjuntos,i=>`data-tkd="${esc(n.id)}:${i}"`);
 const pendH=k=>PEND[k].map((f,i)=>`<span class="pch">${tico(f.name)} ${esc(f.name)} <small>${tsz(f.size)}</small><button type="button" class="x" data-tkp="${k}:${i}" aria-label="Quitar ${esc(f.name)}">×</button></span>`).join('');
-document.addEventListener('change',e=>{const k=e.target.dataset&&e.target.dataset.tkf;if(!k)return;
- for(const f of e.target.files){if(!TKADJ.test(f.name)){toast(`«${f.name}»: solo PDF, Excel, Word, TXT, CSV, imágenes o ZIP`);continue}if(f.size>10*1024*1024){toast(`«${f.name}» supera 10 MB`);continue}if(PEND[k].length>=10){toast('Máximo 10 archivos por mensaje');break}PEND[k].push(f)}
- e.target.value='';const box=$('#adj-'+k);if(box)box.innerHTML=pendH(k)});
+const IMGURL=new Map();
+async function cargarMiniaturas(){for(const im of document.querySelectorAll('img[data-tkimg]:not([src])')){const p=im.dataset.tkimg;
+ try{if(!IMGURL.has(p)){const{data,error}=await sb.storage.from('tickets').download(p);if(error)throw error;IMGURL.set(p,URL.createObjectURL(data))}im.src=IMGURL.get(p)}catch(e){im.replaceWith(Object.assign(document.createElement('span'),{textContent:'🖼️ '+(im.alt||'imagen')}))}}}
+// correos .eml: se lee remitente, asunto, fecha, texto y sus archivos
+async function leerEml(f){const{default:PostalMime}=await import('https://cdn.jsdelivr.net/npm/postal-mime@2.3.2/+esm');const m=await PostalMime.parse(await f.arrayBuffer());
+ const de=m.from?((m.from.name?m.from.name+' ':'')+'<'+(m.from.address||'')+'>'):'',fecha=m.date?new Date(m.date).toLocaleString('es-UY'):'';
+ const txt=(m.text||String(m.html||'').replace(/<style[\s\S]*?<\/style>/gi,'').replace(/<br\s*\/?>/gi,'\n').replace(/<\/p>/gi,'\n').replace(/<[^>]+>/g,'').replace(/&nbsp;/g,' ').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>')).replace(/\n{3,}/g,'\n\n').trim();
+ const files=(m.attachments||[]).filter(a=>a.content&&a.disposition!=='inline'||/^image\//.test(a.mimeType||'')).slice(0,9).map((a,i)=>new File([a.content],a.filename||`adjunto-${i+1}${/^image\/png/.test(a.mimeType)?'.png':/^image\//.test(a.mimeType)?'.jpg':''}`,{type:a.mimeType||'application/octet-stream'}));
+ return{texto:`✉️ Correo de ${de}${fecha?' · '+fecha:''}\nAsunto: ${m.subject||'(sin asunto)'}\n\n${txt}`.slice(0,20000),files}}
+const TA={com:'#d-com',int:'#d-int',nuevo:'#nt-desc'};
+async function agregarArchivos(k,list){let n=0;
+ for(const f of list){if(!TKADJ.test(f.name)){toast(`«${f.name}»: tipo de archivo no permitido`);continue}if(f.size>10*1024*1024){toast(`«${f.name}» supera 10 MB`);continue}if(PEND[k].length>=10){toast('Máximo 10 archivos por mensaje');break}
+  PEND[k].push(f);n++;
+  if(/\.eml$/i.test(f.name)){try{const e=await leerEml(f),ta=$(TA[k]);if(ta){ta.value=(ta.value.trim()?ta.value.trim()+'\n\n':'')+e.texto}for(const x of e.files){if(PEND[k].length>=10)break;if(x.size<=10*1024*1024&&TKADJ.test(x.name))PEND[k].push(x)}toast('Correo importado: revisa el texto y envía')}catch(x){toast('Se adjunta el correo, pero no se pudo leer su contenido')}}}
+ const box=$('#adj-'+k);if(box)box.innerHTML=pendH(k);return n}
+document.addEventListener('change',e=>{const k=e.target.dataset&&e.target.dataset.tkf;if(!k)return;const fs=[...e.target.files];e.target.value='';agregarArchivos(k,fs)});
+// pegar imágenes (captura de pantalla) en el texto: quedan como adjunto
+document.addEventListener('paste',e=>{const k=Object.keys(TA).find(x=>e.target.matches&&e.target.matches(TA[x]));if(!k)return;
+ const imgs=[...(e.clipboardData?.items||[])].filter(it=>it.kind==='file'&&/^image\//.test(it.type)).map(it=>it.getAsFile()).filter(Boolean);if(!imgs.length)return;e.preventDefault();
+ const fs=imgs.map((f,i)=>new File([f],`imagen-pegada-${new Date().toISOString().slice(0,19).replace(/[-:T]/g,'')}${imgs.length>1?'-'+(i+1):''}.${(f.type.split('/')[1]||'png').replace('jpeg','jpg')}`,{type:f.type}));
+ agregarArchivos(k,fs).then(n=>n&&toast(n>1?`${n} imágenes pegadas como adjunto`:'Imagen pegada como adjunto'))});
+// arrastrar archivos o correos sobre el formulario
+document.addEventListener('dragover',e=>{const z=e.target.closest&&e.target.closest('[data-tkdrop]');if(z){e.preventDefault();z.classList.add('drop')}});
+document.addEventListener('dragleave',e=>{const z=e.target.closest&&e.target.closest('[data-tkdrop]');if(z&&!z.contains(e.relatedTarget))z.classList.remove('drop')});
+document.addEventListener('drop',e=>{const z=e.target.closest&&e.target.closest('[data-tkdrop]');if(!z)return;e.preventDefault();z.classList.remove('drop');const fs=[...(e.dataTransfer?.files||[])];if(fs.length)agregarArchivos(z.dataset.tkdrop,fs)});
 document.addEventListener('click',async e=>{const p=e.target.closest('[data-tkp]');if(p){const[k,i]=p.dataset.tkp.split(':');PEND[k].splice(Number(i),1);$('#adj-'+k).innerHTML=pendH(k);return}
- const d=e.target.closest('[data-tkd]');if(!d)return;const[id,i]=d.dataset.tkd.split(':'),n=(typeof notas!=='undefined'?notas:[]).find(x=>String(x.id)===id),x=n&&n.adjuntos&&n.adjuntos[Number(i)];if(!x)return;
- d.disabled=true;try{const{data,error}=await sb.storage.from('tickets').download(x.path);if(error)throw error;const u=URL.createObjectURL(new Blob([data],{type:x.tipo||'application/octet-stream'})),l=document.createElement('a');l.href=u;l.download=x.nombre;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}
+ const d=e.target.closest('[data-tkd],[data-tkda]');if(!d)return;let x;
+ if(d.dataset.tkda!=null)x=(det&&det.adjuntos||[])[Number(d.dataset.tkda)];else{const[id,i]=d.dataset.tkd.split(':'),n=notas.find(y=>String(y.id)===id);x=n&&n.adjuntos&&n.adjuntos[Number(i)]}
+ if(!x)return;d.disabled=true;try{const{data,error}=await sb.storage.from('tickets').download(x.path);if(error)throw error;const u=URL.createObjectURL(new Blob([data],{type:x.tipo||'application/octet-stream'})),l=document.createElement('a');l.href=u;l.download=x.nombre;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}
  catch(err){toast('No se pudo descargar: '+(err.message||err))}finally{d.disabled=false}});
+{const _rd=renderDet;renderDet=function(){const r=_rd.apply(this,arguments);cargarMiniaturas();return r}}
+async function subirArchivos(tid,carpeta,fs,b){const bk=sb.storage.from('tickets'),out=[];
+ try{for(const f of fs){if(b)b.textContent=`Subiendo ${out.length+1}/${fs.length}…`;const path=`${tid}/${carpeta}/${Date.now().toString(36)}${Math.random().toString(36).slice(2,7)}-${f.name.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\w.-]+/g,'_').slice(-80)}`;
+   const{error}=await bk.upload(path,f,{contentType:f.type||'application/octet-stream',upsert:false});if(error)throw error;out.push({path,nombre:f.name.slice(0,150),tipo:f.type||'application/octet-stream',tam:f.size})}return{ok:true,out}}
+ catch(x){return{ok:false,out,error:/bucket not found|not found/i.test(x.message||'')?'falta ejecutar el supabase-instalar.sql nuevo (espacio «tickets»).':x.message||String(x)}}}
 const conDe=cid=>CON.filter(c=>c.cliente_id===cid);
 const PART=()=>CON.filter(c=>c.cliente_id==null);
 const conTxt=c=>(c.nombre?c.nombre+' · ':'')+c.email;
@@ -1117,7 +1159,8 @@ function renderNew(){const tipo=renderNew.tipo||'I',mk=staff?'':myKey();
  $('#tkbody').innerHTML=`<div class="tkform"><h2 style="margin-top:0">Nuevo ticket</h2>
  <div class="seg" role="radiogroup" aria-label="Tipo"><label><input type="radio" name="tkt" value="I"${tipo==='I'?' checked':''}> Incidente <span class="mut" style="font-size:13px">algo no funciona</span></label><label><input type="radio" name="tkt" value="R"${tipo==='R'?' checked':''}> Requerimiento <span class="mut" style="font-size:13px">pedido o instalación nueva</span></label></div>
  <label>Título<input id="nt-tit" maxlength="140" placeholder="Resumen breve del problema o pedido"></label>
- <label style="margin-top:10px">Descripción<textarea id="nt-desc" rows="4" placeholder="Detalle: qué pasa, desde cuándo y dónde"></textarea></label>
+ <div data-tkdrop="nuevo"><label style="margin-top:10px">Descripción<textarea id="nt-desc" rows="4" placeholder="Detalle: qué pasa, desde cuándo y dónde. Puedes pegar capturas de pantalla (Cmd/Ctrl + V)."></textarea></label>
+ <div class="tkadj" id="adj-nuevo">${pendH('nuevo')}</div><div class="bar" style="margin:6px 0 0"><label class="btn">📎 Adjuntar archivos<input type="file" multiple hidden data-tkf="nuevo" accept=".pdf,.xlsx,.xls,.xlsm,.ods,.csv,.txt,.doc,.docx,.png,.jpg,.jpeg,.gif,.webp,.html,.htm,.eml,.msg,.zip"></label><span class="mut small">PDF, Excel, Word, imágenes, HTML, correos .eml… hasta 10 MB cada uno. También puedes arrastrarlos aquí.</span></div></div>
  <div class="row" style="margin-top:10px"><label>Categoría<select id="nt-cat">${CATS.map(c=>`<option>${esc(c)}</option>`).join('')}</select></label>
  <label>Prioridad<select id="nt-pri">${opts(PRIOS,'media')}</select></label>
  ${staff?`<label>Cliente${cliSelect('nt-cli','')}</label>
@@ -1149,21 +1192,21 @@ function renderDet(){const t=det;if(!t){view='list';return render()}
  <div><span>Abierto</span>${esc(fdt(t.created_at))}${t.solicitante_nombre?` · ${esc(t.solicitante_nombre)}`:''}</div>
  ${t.resuelto_at?`<div><span>Resuelto</span>${esc(fdt(t.resuelto_at))}</div>`:''}</div>
  ${staff?`<fieldset class="dstf"><legend>Avisar por correo (opcional)</legend><div id="d-dst">${destBox(key,t.destinatarios||[])}</div>${key&&(parseKey(key).cliente_id==null||conDe(parseKey(key).cliente_id).length)?'<div class="bar" style="margin:8px 0 0"><button data-tk="dsave">Guardar avisos</button></div>':''}</fieldset>`:''}
- ${t.descripcion?`<div class="desc">${esc(t.descripcion)}</div>`:''}
+ ${t.descripcion||(t.adjuntos||[]).length?`<div class="desc">${esc(t.descripcion||'')}${adjLista(t.adjuntos,i=>`data-tkda="${i}"`)}</div>`:''}
  <div class="tkcols${staff?'':' one'}">
- <section class="conv"><h3>${staff?'Conversación con el cliente':'Conversación con Velia'}</h3>
+ <section class="conv" data-tkdrop="com"><h3>${staff?'Conversación con el cliente':'Conversación con Velia'}</h3>
   <p class="mut small">${staff?(dest?`El cliente ve estos mensajes y se envían por correo a: <b>${esc(dest)}</b>.`:'El cliente ve estos mensajes en el portal. Ningún contacto está marcado para recibirlos por correo.'):'Escribe aquí tus consultas; el equipo de Velia te responde en este mismo lugar.'}</p>
   <div class="msgs">${coms.map(n=>`<div class="msg ${team(n)?'team':'cli'}"><div class="who">${esc(n.autor_nombre||'')} · ${esc(fdt(n.created_at))}</div><div class="txt">${esc(n.texto)}</div>${adjH(n)}${avi(n)}</div>`).join('')||'<p class="mut small">Todavía no hay mensajes.</p>'}</div>
-  <label>${staff?'Responder al cliente':'Escribir un mensaje'}<textarea id="d-com" rows="3" placeholder="${staff?'Lo que escribas aquí lo verá el cliente…':'Tu consulta o información adicional…'}"></textarea></label>
+  <label>${staff?'Responder al cliente':'Escribir un mensaje'}<textarea id="d-com" rows="3" placeholder="${staff?'Lo que escribas aquí lo verá el cliente… (puedes pegar imágenes o arrastrar un correo .eml)':'Tu consulta o información adicional… (puedes pegar imágenes)'}"></textarea></label>
   <div class="tkadj" id="adj-com">${pendH('com')}</div>
-  <div class="bar"><label class="btn">📎 Adjuntar archivo<input type="file" multiple hidden data-tkf="com" accept=".pdf,.xlsx,.xls,.xlsm,.ods,.csv,.txt,.doc,.docx,.png,.jpg,.jpeg,.zip"></label><button class="pri" data-tk="com">${staff?'Enviar al cliente':'Enviar mensaje'}</button></div>
+  <div class="bar"><label class="btn">📎 Adjuntar archivo<input type="file" multiple hidden data-tkf="com" accept=".pdf,.xlsx,.xls,.xlsm,.ods,.csv,.txt,.doc,.docx,.png,.jpg,.jpeg,.gif,.webp,.html,.htm,.eml,.msg,.zip"></label><button class="pri" data-tk="com">${staff?'Enviar al cliente':'Enviar mensaje'}</button></div>
  </section>
- ${staff?`<section class="int"><h3>${LOCK} Notas internas</h3>
+ ${staff?`<section class="int" data-tkdrop="int"><h3>${LOCK} Notas internas</h3>
   <div class="intbanner">${LOCK}<span><b>Solo para el equipo técnico.</b> El cliente no ve estas notas y nunca se envían por correo.</span></div>
   <div class="msgs">${ints.map(n=>`<div class="msg int"><div class="who"><span class="itag">${LOCK} INTERNO</span> ${esc(n.autor_nombre||'')} · ${esc(fdt(n.created_at))}</div><div class="txt">${esc(n.texto)}</div>${adjH(n)}</div>`).join('')||'<p class="mut small">Sin notas internas.</p>'}</div>
-  <label>Nueva nota interna<textarea id="d-int" rows="3" placeholder="Solo visible para técnicos y administradores…"></textarea></label>
+  <label>Nueva nota interna<textarea id="d-int" rows="3" placeholder="Solo visible para técnicos y administradores… (puedes pegar imágenes o arrastrar un correo .eml)"></textarea></label>
   <div class="tkadj" id="adj-int">${pendH('int')}</div>
-  <div class="bar"><label class="btn">📎 Adjuntar archivo<input type="file" multiple hidden data-tkf="int" accept=".pdf,.xlsx,.xls,.xlsm,.ods,.csv,.txt,.doc,.docx,.png,.jpg,.jpeg,.zip"></label><button class="intbtn" data-tk="int">${LOCK} Guardar nota interna</button></div>
+  <div class="bar"><label class="btn">📎 Adjuntar archivo<input type="file" multiple hidden data-tkf="int" accept=".pdf,.xlsx,.xls,.xlsm,.ods,.csv,.txt,.doc,.docx,.png,.jpg,.jpeg,.gif,.webp,.html,.htm,.eml,.msg,.zip"></label><button class="intbtn" data-tk="int">${LOCK} Guardar nota interna</button></div>
  </section>`:''}
  </div>
  <details class="hist"><summary>Historial de cambios${staff?' y avisos':''} (${evs.length})</summary>
@@ -1221,7 +1264,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-tk]'
  try{
  if(a==='sub'){view=b.dataset.v;render();try{await loadAll();render()}catch(x){}}
  if(a==='k'){filt.k=filt.k===b.dataset.v&&b.dataset.v!=='abiertos'?'abiertos':b.dataset.v;renderList()}
- if(a==='new'){view='new';render()}
+ if(a==='new'){view='new';PEND.nuevo=[];render()}
  if(a==='back'){view='list';det=null;render()}
  if(a==='reload'){b.disabled=true;await loadAll();render();toast('Lista actualizada')}
  if(a==='open')openDet(b.dataset.id);
@@ -1229,12 +1272,14 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-tk]'
   const row={tipo:document.querySelector('input[name=tkt]:checked').value,titulo:tit,descripcion:$('#nt-desc').value.trim()||null,categoria:$('#nt-cat').value,prioridad:$('#nt-pri').value};
   if(staff){Object.assign(row,parseKey($('#nt-cli').value));row.asignado_id=$('#nt-asig').value||null}
   row.destinatarios=[...document.querySelectorAll('#nt-dst .dst:checked')].map(i=>Number(i.value));
-  const r=await q(sb.from('tickets').insert(row).select());b.disabled=false;T.unshift(r[0]);toast(`Ticket ${r[0].numero} creado`);openDet(r[0].id)}
+  const fs=PEND.nuevo.slice();if(fs.length)row.adjuntos_pend=true;const t0=b.innerHTML;
+  const r=await q(sb.from('tickets').insert(row).select());const tk=r[0];
+  if(fs.length){const up=await subirArchivos(tk.id,'pub',fs,b);const{error}=await sb.rpc('ticket_adjuntar',{p_id:tk.id,p_adj:up.out});if(!error)tk.adjuntos=up.out;tk.adjuntos_pend=false;
+   if(!up.ok||error)toast('El ticket se creó, pero no se pudieron guardar todos los archivos: '+(up.error||error.message))}
+  PEND.nuevo=[];b.disabled=false;b.innerHTML=t0;T.unshift(tk);toast(`Ticket ${tk.numero} creado`+(fs.length?` con ${fs.length} archivo${fs.length>1?'s':''}`:''));openDet(tk.id)}
  if(a==='com'||a==='int'){const ta=$(a==='com'?'#d-com':'#d-int'),fs=PEND[a];let txt=ta.value.trim();if(!txt&&!fs.length)return toast('Escribe el texto o adjunta un archivo');b.disabled=true;
-  const subidos=[],bk=fs.length?sb.storage.from('tickets'):null,t0=b.innerHTML;
-  try{for(const f of fs){b.textContent=`Subiendo ${subidos.length+1}/${fs.length}…`;const path=`${det.id}/${a==='com'?'pub':'int'}/${Date.now().toString(36)}${Math.random().toString(36).slice(2,7)}-${f.name.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\w.-]+/g,'_').slice(-80)}`;
-    const{error}=await bk.upload(path,f,{contentType:f.type||'application/octet-stream',upsert:false});if(error)throw error;subidos.push({path,nombre:f.name.slice(0,150),tipo:f.type||'application/octet-stream',tam:f.size})}}
-  catch(x){if(subidos.length)bk.remove(subidos.map(s=>s.path)).catch(()=>{});b.disabled=false;b.innerHTML=t0;return toast('No se pudo subir el archivo: '+(/bucket not found|not found/i.test(x.message||'')?'falta ejecutar el supabase-instalar.sql nuevo (espacio «tickets»).':x.message||x))}
+  const t0=b.innerHTML;let subidos=[];
+  if(fs.length){const up=await subirArchivos(det.id,a==='com'?'pub':'int',fs,b);subidos=up.out;if(!up.ok){if(subidos.length)sb.storage.from('tickets').remove(subidos.map(s=>s.path)).catch(()=>{});b.disabled=false;b.innerHTML=t0;return toast('No se pudo subir el archivo: '+up.error)}}
   b.innerHTML=t0;if(!txt)txt=(subidos.length>1?'Archivos adjuntos: ':'Archivo adjunto: ')+subidos.map(s=>s.nombre).join(', ');
   await q(sb.from('ticket_notas').insert({ticket_id:det.id,tipo:a==='com'?'comentario':'interna',texto:txt,adjuntos:subidos}));PEND[a]=[];
   notas=await q(sb.from('ticket_notas').select('*').eq('ticket_id',det.id).order('created_at',{ascending:true}));det.updated_at=new Date().toISOString();renderDet();toast(a==='com'?(staff?'Mensaje enviado al cliente':'Mensaje enviado'):'Nota interna guardada (el cliente no la ve)')}
@@ -1378,7 +1423,7 @@ const EST={nuevo:'Nuevo',en_curso:'En curso',en_espera:'En espera',resuelto:'Res
 const norm=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim();
 const dloc=s=>{if(!s)return'';const d=new Date(s);return isNaN(d)?'':d.toLocaleDateString('es-UY',{day:'2-digit',month:'2-digit',year:'numeric'})};
 const okMail=x=>/^[^@\s<>,;]+@[^@\s<>,;]+\.[^@\s<>,;]+$/.test(x);
-const FACT_OK=/\.(pdf|png|jpe?g|xlsx?|xlsm|ods|csv|txt)$/i;
+const FACT_OK=/\.(pdf|png|jpe?g|gif|webp|xlsx?|xlsm|ods|csv|txt|html?|docx?)$/i;
 let A,sb,CLI=[],CON=[],TKS=[],QS=[],FACT=[],cargado=false,pide=0;
 const toast=m=>A&&A.toast(m);
 const dd=s=>{const[y,m,d]=s.split('-');return`${d}/${m}/${y}`};
@@ -1485,6 +1530,7 @@ function bajar(nombre,b64,tipo){const bin=atob(b64),u=new Uint8Array(bin.length)
 const fmt=()=>document.querySelector('[name=rs-fmt]:checked')?.value||'pdf';
 const msg=t=>{const m=$('#rs-msg');if(m)m.textContent=t};
 
+document.addEventListener('paste',e=>{if(e.target.id!=='rs-txt'||!window.imgsPegadas)return;const fs=window.imgsPegadas(e,5*1024*1024);if(!fs.length)return;fs.forEach(f=>{f._inline=true;FACT.push(f)});renderFact();toast('Imagen pegada: irá dentro del correo')});
 document.addEventListener('change',e=>{const t=e.target;
  if(t.id==='rs-modo'){const rg=t.value==='rango';$('#rs-mesL').hidden=rg;$('#rs-rgL').hidden=!rg;
   if(rg&&!$('#rs-desde').value){const R=(()=>{const v=$('#rs-mes').value;return/^\d{4}-\d{2}$/.test(v)?v:null})();if(R){const[y,m]=R.split('-').map(Number);$('#rs-desde').value=`${R}-01`;$('#rs-hasta').value=`${R}-${String(new Date(y,m,0).getDate()).padStart(2,'0')}`}}}
@@ -1508,7 +1554,7 @@ document.addEventListener('click',async e=>{const rf=e.target.closest('[data-rf]
    b.textContent='Enviando…';msg('Armando el resumen…');
    const body={accion:'enviar',tipo:'resumen',para:[...new Set(para)],cc,asunto:$('#rs-sub').value.trim()||doc.ttl,texto:$('#rs-txt').value,adjuntos:[]};
    if(fmt()==='html')body.adjuntos.push({nombre:archivo(d,'html'),tipo:'text/html',base64:b64txt(doc.full)});else body.adjunto={nombre:archivo(d,'pdf'),base64:await pdfB64(doc,archivo(d,'pdf'))};
-   for(const f of FACT)body.adjuntos.push({nombre:f.name,tipo:f.type||'application/octet-stream',base64:await b64file(f)});
+   for(const f of FACT)body.adjuntos.push({nombre:f.name,tipo:f.type||'application/octet-stream',base64:await b64file(f),inline:!!f._inline});
    msg('Enviando…');const{data,error}=await sb.functions.invoke('notificar-ticket',{body});let r=data;if(error){try{r=await error.context.json()}catch(x){r={ok:false,error:error.message}}}
    if(!r||!r.ok){msg('');return toast('No se pudo enviar: '+((r&&r.error)||'sin respuesta de la función'))}
    msg(`Enviado a ${body.para.join(', ')} · ${new Date().toLocaleTimeString('es-UY',{hour:'2-digit',minute:'2-digit'})}`);toast('Resumen enviado por correo')}}
