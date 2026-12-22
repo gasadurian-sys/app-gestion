@@ -439,7 +439,7 @@ details.emp{padding:0 16px}details.emp>summary{list-style:none;cursor:pointer;di
 <div class="row" id="rs-rgL" hidden><label>Desde<input type="date" id="rs-desde"></label><label>Hasta (inclusive)<input type="date" id="rs-hasta"></label></div>
 <div id="rs-body"></div>
 </section>
-<dialog id="rs-pv"><div class="bar" style="justify-content:space-between;margin:0 0 8px"><b>Vista previa del resumen</b><button data-rs="pvx">Cerrar</button></div><iframe id="rs-if" title="Vista previa del resumen"></iframe></dialog>
+<dialog id="rs-pv"><div class="bar" style="justify-content:space-between;margin:0 0 8px"><b id="rs-pvt">Vista previa del resumen</b><button data-rs="pvx">Cerrar</button></div><iframe id="rs-if" title="Vista previa del resumen"></iframe></dialog>
 
 <section id="v-log" class="view" hidden>
 <h2 style="margin-top:0">Logs: actividad de la herramienta</h2>
@@ -1045,7 +1045,12 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||
  }});
 
 window.appShow=v=>show(v);
-window.appRes={Q:()=>Q,S:()=>S,BR,LOGO,tot,pu,Fq,fq,fd,fmtN,MONQ,lib,toast,today,appLog};
+// membrete con el logo y los datos de la empresa (mismo que ve el cliente en PDF, HTML y vista previa)
+function membrete(titulo,sub){const L=S.logo===LOGO?(S.cobrand?BR.co:BR.v).replace('<svg ',S.cobrand?'<svg width="300" height="64" ':'<svg width="132" height="64" '):S.logo?`<img src="${esc(S.logo)}" alt="" style="max-height:64px;max-width:220px">`:`<b style="font-size:22px">${esc(S.empresa||'')}</b>`;
+ const info=[S.nif?'RUT '+S.nif:'',S.dir,S.tel,S.mail,S.web].filter(Boolean).map(esc).join(' · ');
+ return{cab:`<div style="display:flex;justify-content:space-between;align-items:center;gap:16px;border-bottom:3px solid #0f9d75;padding-bottom:12px;margin-bottom:18px"><div>${L}</div><div style="text-align:right;font-family:Inter,Arial,sans-serif"><b style="display:block;font-size:17px;color:#111214">${esc(titulo)}</b>${sub?`<span style="color:#6b7078;font-size:13px">${esc(sub)}</span>`:''}</div></div>`,
+  pie:info?`<div style="margin-top:26px;padding-top:10px;border-top:1px solid #dfe5e3;font:11px Inter,Arial,sans-serif;color:#6b7078;text-align:center">${esc(S.empresa||'')}${info?' · '+info:''}</div>`:''}}
+window.appRes={Q:()=>Q,S:()=>S,BR,LOGO,tot,pu,Fq,fq,fd,fmtN,MONQ,lib,toast,today,appLog,membrete};
 window.appBridge={nuevoPresupuesto(o){newQ();Object.assign(cur.cliente,o.cliente);cur.obra=o.obra;cur.ticket=o.ticket;persist();show('pres');return cur.num},
  abrir(num){const q=Q.find(x=>x.num===num);if(!q)return false;cur=q;W('pres_cur',cur.id);show('pres');return true}};
 brand();renderEd();
@@ -1561,7 +1566,7 @@ document.addEventListener('click',async e=>{const rf=e.target.closest('[data-rf]
  if(a==='tt'||a==='tq'){const L=$$(a==='tt'?'[data-rt]':'[data-rq]'),on=!L.every(x=>x.checked);L.forEach(x=>x.checked=on);return}
  let d;try{d=await datos()}catch(x){return toast(x.message||String(x))}
  const doc=docHTML(d);
- if(a==='pv'){$('#rs-if').srcdoc=doc.full;$('#rs-pv').showModal();return}
+ if(a==='pv'){$('#rs-pvt').textContent='Vista previa del resumen (tal cual lo recibe el cliente)';$('#rs-if').srcdoc=doc.full;$('#rs-pv').showModal();return}
  b.disabled=true;const t0=b.textContent;
  try{
   if(a==='dl'){b.textContent='Preparando…';if(fmt()==='html')bajar(archivo(d,'html'),b64txt(doc.full),'text/html');else bajar(archivo(d,'pdf'),await pdfB64(doc,archivo(d,'pdf')),'application/pdf');
@@ -1827,10 +1832,11 @@ function doc(L){const S=A()?A().S():{},ttl='Trabajos y cobros',f=[$('#cb-est').s
  const css=`.cbdoc{font-family:Inter,Arial,sans-serif;color:#111214;font-size:12px;background:#fff;padding:24px 28px;max-width:1000px;margin:0 auto;box-sizing:border-box}.cbdoc h1{font-size:20px;margin:0}.cbdoc .s{color:#6b7078;margin:4px 0 14px}
 .cbdoc .hd{display:flex;justify-content:space-between;align-items:end;border-bottom:3px solid #0f9d75;padding-bottom:10px;margin-bottom:12px}.cbdoc table{width:100%;border-collapse:collapse}.cbdoc th{text-align:left;font-size:11px;color:#6b7078;border-bottom:1px solid #cfd6d4;padding:5px}
 .cbdoc td{border-bottom:1px solid #eceff0;padding:5px;vertical-align:top}.cbdoc tr{page-break-inside:avoid}.cbdoc .n{text-align:right;white-space:nowrap}.cbdoc small{display:block;color:#6b7078}.cbdoc .t{margin-top:12px;text-align:right;font-size:13px}.cbdoc .e{font-weight:700}.cbdoc .pend{color:#8a5d00}.cbdoc .cob{color:#0b7a5c}.cbdoc .parc{color:#1d4ed8}`;
- const body=`<div class="cbdoc"><div class="hd"><div><h1>${esc(ttl)}</h1><div class="s">${esc(S.empresa||'Velia')}${f?' · '+esc(f):''}</div></div><div class="s">Emitido el ${fd(hoy())}</div></div>
+ const MB=A().membrete?A().membrete(ttl,'Emitido el '+fd(hoy())):{cab:'',pie:''};
+ const body=`<div class="cbdoc">${MB.cab}${f?`<div class="s">${esc(f)}</div>`:''}
  <table><thead><tr><th>Fecha</th><th>Cliente</th><th>Concepto</th><th class="n">Importe</th><th class="n">Cobrado</th><th class="n">Saldo</th><th>Estado</th><th>Cobro</th><th>Factura</th></tr></thead><tbody>
  ${L.map(c=>{const e=est(c);return`<tr><td>${fd(c.fecha)}</td><td>${esc(c.cliente_nombre||'')}</td><td>${esc(c.concepto)}<small>${[c.ticket_numero&&'Ticket '+esc(c.ticket_numero),c.presupuesto_num&&'Pres. '+esc(c.presupuesto_num)].filter(Boolean).join(' · ')}</small></td><td class="n">${esc(money(c.moneda,c.importe))}</td><td class="n">${esc(money(c.moneda,c.cobrado))}</td><td class="n">${esc(money(c.moneda,Math.max(0,N(c.importe)-N(c.cobrado))))}</td><td class="e ${e}">${ESTT[e]}</td><td>${fd(c.fecha_cobro)}${c.medio?`<small>${esc(c.medio)}</small>`:''}</td><td>${esc(c.factura||'')}</td></tr>`}).join('')}
- </tbody></table><div class="t">Importe: <b>${esc(suma(L,c=>N(c.importe)))}</b> · Cobrado: <b>${esc(suma(L,c=>N(c.cobrado)))}</b> · Saldo: <b>${esc(suma(L,c=>Math.max(0,N(c.importe)-N(c.cobrado))))}</b></div></div>`;
+ </tbody></table><div class="t">Importe: <b>${esc(suma(L,c=>N(c.importe)))}</b> · Cobrado: <b>${esc(suma(L,c=>N(c.cobrado)))}</b> · Saldo: <b>${esc(suma(L,c=>Math.max(0,N(c.importe)-N(c.cobrado))))}</b></div>${MB.pie}</div>`;
  return{css,body,full:`<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(ttl)}</title><style>body{margin:0;background:#eef1f0}${css}</style></head><body>${body}</body></html>`}}
 const nombre=ext=>`cobros-${hoy()}.${ext}`;
 function bajarBlob(b,n){const u=URL.createObjectURL(b),l=document.createElement('a');l.href=u;l.download=n;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}
@@ -2029,15 +2035,16 @@ function vars(c){const S=A()?A().S():{},cl=c.cliente_id?CLI.find(x=>x.id===c.cli
   titulo:v(c.titulo),tipo:lab(TIPOS,c.tipo).toLowerCase(),inicio:c.fecha_inicio?fd(c.fecha_inicio):'—',fin:c.fecha_fin?fd(c.fecha_fin):'tiempo indeterminado',renovacion:c.renovacion_auto?'Se renueva automáticamente por períodos iguales, salvo aviso en contrario de cualquiera de las partes.':'No se renueva automáticamente.',
   aviso_dias:v(c.aviso_dias),importe:N(c.importe)?money(c.moneda,c.importe):'a convenir',periodicidad:lab(PERI,c.periodicidad).toLowerCase(),horas:c.horas_incluidas!=null?String(c.horas_incluidas).replace('.',','):'—',sla_alta:v(c.sla_alta),sla_media:v(c.sla_media),sla_baja:v(c.sla_baja),resolucion:v(c.resolucion_horas),horario:v(c.horario),
   alcance:v(c.alcance),exclusiones:v(c.exclusiones),condiciones:v(c.condiciones),presupuesto:c.presupuesto_num?'Nº '+c.presupuesto_num:'—'}}
-function render(txt,c){const V=vars(c),fill=s=>esc(s).replace(/\{(\w+)\}/g,(m,k)=>k in V?esc(V[k]):m).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
+function render(txt,c){const MB=A()&&A().membrete?A().membrete('Acuerdo de servicio',c.numero||''):{cab:'',pie:''},V=vars(c),fill=s=>esc(s).replace(/\{(\w+)\}/g,(m,k)=>k in V?esc(V[k]):m).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
  const out=[];let ul=null;for(const ln of String(txt||TEXTO_DEF).split('\n')){if(/^[-•]\s/.test(ln.trim())){if(!ul){ul=[];out.push(ul)}ul.push(`<li>${fill(ln.trim().replace(/^[-•]\s*/,''))}</li>`);continue}ul=null;
   if(/^#\s/.test(ln))out.push(`<h1>${fill(ln.slice(2))}</h1>`);else if(/^##\s/.test(ln))out.push(`<h2>${fill(ln.slice(3))}</h2>`);else if(!ln.trim())out.push('');else out.push(`<p>${fill(ln).replace(/\n/g,'<br>')}</p>`)}
  // valores con varias líneas (alcance, exclusiones…) se respetan
  const body=out.map(x=>Array.isArray(x)?`<ul>${x.join('')}</ul>`:x).join('\n').replace(/<p>([^<]*?(?:<b>[^<]*<\/b>[^<]*)*)<\/p>/g,(m,t)=>`<p>${t.replace(/\n/g,'<br>')}</p>`);
  const css=`.ctdoc{font-family:Georgia,'Times New Roman',serif;color:#111214;font-size:13px;line-height:1.55;background:#fff;padding:36px 44px;max-width:800px;margin:0 auto;box-sizing:border-box}.ctdoc h1{font:700 19px Inter,Arial,sans-serif;text-align:center;margin:0 0 6px}.ctdoc h2{font:700 14px Inter,Arial,sans-serif;margin:18px 0 4px;color:#0f7a5c}.ctdoc p{margin:4px 0;white-space:pre-wrap}.ctdoc ul{margin:4px 0 4px 18px;padding:0}.ctdoc li{margin:2px 0}.ctdoc .bor{color:#b45309;text-align:center;font:600 11px Inter,Arial,sans-serif;letter-spacing:.08em}`;
- return{css,body:`<div class="ctdoc">${c.estado==='borrador'?'<div class="bor">BORRADOR</div>':''}${body}</div>`,full:t=>`<!doctype html><html lang="es"><head><meta charset="utf-8"><title>${esc(t)}</title><style>body{margin:0;background:#eef1f0}${css}</style></head><body><div class="ctdoc">${c.estado==='borrador'?'<div class="bor">BORRADOR</div>':''}${body}</div></body></html>`}}
+ const doc=`<div class="ctdoc">${MB.cab}${c.estado==='borrador'?'<div class="bor">BORRADOR</div>':''}${body}${MB.pie}</div>`;
+ return{css,body:doc,full:t=>`<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(t)}</title><style>body{margin:0;background:#eef1f0}${css}@media print{body{background:#fff}}</style></head><body>${doc}</body></html>`}}
 async function documento(c,tipo,b){const d=render(PL.texto,c),nombre=`Contrato-${c.numero||'borrador'}-${(c.cliente_nombre||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\w]+/g,'-')}`.replace(/-+$/,'');
- if(tipo==='ver'){$('#rs-if').srcdoc=d.full(nombre);$('#rs-pv').showModal();return}
+ if(tipo==='ver'){$('#rs-pvt').textContent='Vista previa del contrato (tal cual lo recibe el cliente)';$('#rs-if').srcdoc=d.full(nombre);$('#rs-pv').showModal();return}
  if(tipo==='html'){const u=URL.createObjectURL(new Blob([d.full(nombre)],{type:'text/html'})),l=document.createElement('a');l.href=u;l.download=nombre+'.html';document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);return}
  b.disabled=true;const H2P=await A().lib('h2p'),box=document.createElement('div'),sy=window.scrollY;box.style.cssText='position:absolute;left:-10000px;top:0;width:800px;background:#fff';box.innerHTML=`<style>${d.css}</style>${d.body}`;document.body.appendChild(box);window.scrollTo(0,0);
  try{await H2P().set({margin:[12,10,14,10],filename:nombre+'.pdf',image:{type:'jpeg',quality:0.95},html2canvas:{scale:2,backgroundColor:'#ffffff',scrollX:0,scrollY:0},jsPDF:{unit:'mm',format:'a4',orientation:'portrait'},pagebreak:{mode:['css','legacy'],avoid:['li','h2','p']}}).from(box.querySelector('.ctdoc')).save()}
@@ -2067,7 +2074,7 @@ document.addEventListener('click',async e=>{const f=e.target.closest('[data-ctf]
  if(a==='tab'){if(b.dataset.v==='plantilla')plantilla();else lista();return}
  if(a==='nuevo')return nuevo();if(a==='volver')return lista();if(a==='guardar')return guardar(b);
  if(a==='pguardar')return guardarPl(b);if(a==='prest'){if(confirm('¿Reemplazar el texto por el modelo sugerido? (no se guarda hasta que toques «Guardar plantilla»)'))$('#ct-txt').value=TEXTO_DEF;return}
- if(a==='pver'){const d=render($('#ct-txt').value,ejemplo());$('#rs-if').srcdoc=d.full('Vista previa');$('#rs-pv').showModal();return}
+ if(a==='pver'){$('#rs-pvt').textContent='Vista previa de la plantilla (con datos de ejemplo)';const d=render($('#ct-txt').value,ejemplo());$('#rs-if').srcdoc=d.full('Vista previa');$('#rs-pv').showModal();return}
  if(['pdf','html','ver'].includes(a)&&edit&&edit.id)return documento(Object.assign({},edit,leer(),{numero:edit.numero}),a,b);
  if(a==='vpre'){const q=A().Q().find(x=>x.id===b.dataset.n);if(q&&window.appBridge&&window.appBridge.abrir)window.appBridge.abrir(q.num);return}
  if(a==='borrar'&&edit&&edit.id){const nt=TKS.filter(t=>t.contrato_id===edit.id).length;if(!confirm(`¿Eliminar el contrato ${edit.numero}?${nt?`\n\nTiene ${nt} ticket(s) vinculado(s): quedarán sin contrato.`:''}\nNo se puede deshacer. Queda en los Logs.`))return;
