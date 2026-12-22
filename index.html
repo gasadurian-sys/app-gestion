@@ -212,6 +212,7 @@ h2{font-size:20px;margin:28px 0 10px}
 <label style="display:flex;gap:8px;align-items:center;font-size:15px"><input type="checkbox" id="md-pdf" style="width:20px;min-height:20px;margin:0"> Adjuntar el presupuesto en PDF</label>
 <label style="display:flex;gap:8px;align-items:center;font-size:15px"><input type="checkbox" id="md-apr" style="width:20px;min-height:20px;margin:0"> Incluir enlace para que el cliente apruebe el presupuesto en línea</label>
 <div id="md-adj"></div>
+<div class="mdwa"><label>WhatsApp del cliente (opcional)<input id="md-wa" type="tel" autocomplete="off" placeholder="Celular, ej. 099 123 456 (varios separados por coma)"></label><button type="button" data-md="wa" class="wabtn">💬 Enviar por WhatsApp</button></div>
 <p id="md-msg" role="status" style="font-size:14px;min-height:1.2em;margin:8px 0"></p>
 <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end"><button type="button" data-md="cancel">Cancelar</button><button type="button" data-md="open">Abrir en mi correo</button><button type="button" class="pri" id="md-send" data-md="send">Enviar</button></div>
 </form></dialog>
@@ -333,10 +334,40 @@ summary{font:600 18px 'Space Grotesk',sans-serif;cursor:pointer;min-height:32px}
 <div class="tools" style="display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 8px"><button type="button" data-smtp="test">Probar y enviar correo de prueba</button><button type="button" class="pri" data-smtp="save">Guardar configuración</button></div>
 <p id="sm-msg" class="mut" style="font-size:14px;margin:4px 0" role="status"></p>
 <p id="sm-state" style="font-size:14px;margin:4px 0"></p>
-<p class="mut" style="font-size:13px">La contraseña se guarda en el servidor y nunca se vuelve a mostrar: deja el campo vacío para mantener la guardada. Usa una <b>contraseña de aplicación</b> del proveedor, no la contraseña normal. Los servidores de Supabase bloquean el puerto 587 en algunas regiones: si la prueba falla con STARTTLS, usa SSL/TLS en el puerto 465.</p>
+<p class="mut" style="font-size:13px" id="sm-nota">La contraseña se guarda en el servidor y nunca se vuelve a mostrar: deja el campo vacío para mantener la guardada. Usa una <b>contraseña de aplicación</b> del proveedor, no la contraseña normal. Los servidores de Supabase bloquean el puerto 587 en algunas regiones: si la prueba falla con STARTTLS, usa SSL/TLS en el puerto 465.</p>
+</div>
+<div id="waBox" hidden>
+<h2>WhatsApp</h2>
+<p class="mut" style="font-size:14px;margin-top:0">Sin configurar nada, en cada ticket y presupuesto tenés un botón que abre WhatsApp con el mensaje escrito. Con la <b>API oficial de WhatsApp (Meta)</b> además: el cliente abre tickets escribiendo a tu número, sus mensajes y fotos se suman al ticket, tus respuestas le llegan por WhatsApp y vos y tus técnicos reciben un aviso. Meta cobra cada aviso (centavos de dólar); la guía de configuración está en el README.</p>
+<div class="row">
+<label>Avisos y asistente<select id="wa-act"><option value="no">Desactivados (solo botones)</option><option value="si">Activados (API de WhatsApp)</option></select></label>
+<label>Mensajes que llegan<select id="wa-modo"><option value="asistente">Asistente: pregunta y crea el ticket</option><option value="bandeja">Bandeja: el equipo crea el ticket</option></select></label>
+<label>Número de WhatsApp de la empresa<input id="wa-num" type="tel" placeholder="Ej.: 099 123 456" autocomplete="off"></label>
+</div>
+<div class="row">
+<label>Identificador del número (Phone number ID)<input id="wa-pid" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="Número largo de Meta"></label>
+<label>Token de acceso permanente<input id="wa-tok" type="password" autocomplete="new-password" placeholder="Token del usuario del sistema"></label>
+<label>Clave secreta de la app (App secret)<input id="wa-sec" type="password" autocomplete="new-password" placeholder="Para verificar que los mensajes vienen de Meta"></label>
+</div>
+<div class="row">
+<label>Token de verificación del webhook<input id="wa-ver" autocomplete="off" spellcheck="false"></label>
+<label>Idioma de las plantillas<select id="wa-idi"><option value="es">Español (es)</option><option value="es_AR">Español (Argentina)</option><option value="es_ES">Español (España)</option><option value="es_MX">Español (México)</option></select></label>
+<label>Avisar al cliente cambios de estado<select id="wa-est"><option value="si">Sí (estado y mensajes)</option><option value="no">No, solo los mensajes</option></select></label>
+</div>
+<p style="font-size:14px;margin:4px 0">Dirección del webhook (pegala en Meta): <code id="wa-url"></code> <button type="button" data-wa="copiar" style="min-height:32px">Copiar</button></p>
+<details class="wadet"><summary>Plantillas y mensaje de bienvenida</summary>
+<p class="mut" style="font-size:13px">Creá estas plantillas en WhatsApp Manager (categoría <b>Utilidad</b>, idioma español) con el mismo nombre y texto. Meta tarda de minutos a un día en aprobarlas.</p>
+<div class="row"><label>Avisos al cliente<input id="wa-pl-cli" placeholder="velia_ticket_cliente"></label><label>Avisos al equipo<input id="wa-pl-eq" placeholder="velia_aviso_equipo"></label><label>Presupuestos<input id="wa-pl-pre" placeholder="velia_presupuesto"></label></div>
+<div id="wa-pls"></div>
+<label>Bienvenida del asistente (usa {nombre} y {empresa})<textarea id="wa-bien" rows="5"></textarea></label>
+</details>
+<div class="row"><label>Enviar prueba al WhatsApp<input id="wa-to" type="tel" placeholder="Tu celular, ej. 099 123 456" autocomplete="off"></label></div>
+<div class="tools" style="display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 8px"><button type="button" data-wa="probar">Enviar prueba</button><button type="button" class="pri" data-wa="guardar">Guardar WhatsApp</button></div>
+<p id="wa-msg" class="mut" style="font-size:14px;margin:4px 0" role="status"></p>
+<p id="wa-state" style="font-size:14px;margin:4px 0"></p>
 </div>
 </div><h2 id="set-acc-h">Seguridad</h2>
-<div id="miacc"></div>
+<div id="miacc"></div><div id="mi-wa"></div>
 <p style="font-size:15px">Cuenta: <b id="acc"></b> · <button data-a="lock" style="min-height:36px">Cerrar sesión</button></p>
 <h3 style="margin:18px 0 6px">Verificación en dos pasos</h3>
 <div id="mfabox"><p class="mut">Cargando…</p></div>
@@ -446,7 +477,7 @@ details.emp{padding:0 16px}details.emp>summary{list-style:none;cursor:pointer;di
 <p class="mut" style="font-size:15px;margin-top:-4px">Ingresos, tickets, presupuestos, correos enviados, cambios de clientes y usuarios. Solo lo ven los administradores. Se guarda poco más de un año.</p>
 <div class="bar lgf">
 <input type="search" id="lg-q" placeholder="Buscar en acción, detalle o usuario…" aria-label="Buscar en los logs">
-<select id="lg-cat" aria-label="Tipo"><option value="">Todos los tipos</option><option value="sesion">Ingresos y salidas</option><option value="ticket">Tickets</option><option value="presupuesto">Presupuestos</option><option value="resumen">Resúmenes mensuales</option><option value="clientes">Clientes y contactos</option><option value="usuarios">Usuarios</option><option value="correo">Correo</option><option value="catalogo">Catálogo</option><option value="cobros">Cobros</option><option value="contratos">Contratos</option><option value="wiki">Wiki</option><option value="datos">Copias de datos</option><option value="app">Otros</option></select>
+<select id="lg-cat" aria-label="Tipo"><option value="">Todos los tipos</option><option value="sesion">Ingresos y salidas</option><option value="ticket">Tickets</option><option value="presupuesto">Presupuestos</option><option value="resumen">Resúmenes mensuales</option><option value="clientes">Clientes y contactos</option><option value="usuarios">Usuarios</option><option value="correo">Correo</option><option value="catalogo">Catálogo</option><option value="cobros">Cobros</option><option value="contratos">Contratos</option><option value="wiki">Wiki</option><option value="whatsapp">WhatsApp</option><option value="datos">Copias de datos</option><option value="app">Otros</option></select>
 <select id="lg-usr" aria-label="Usuario"><option value="">Todos los usuarios</option></select>
 <label class="lgd">Desde<input type="date" id="lg-d"></label><label class="lgd">Hasta<input type="date" id="lg-h"></label>
 <button data-lg="go">Actualizar</button><button data-lg="csv">Exportar CSV</button>
@@ -793,7 +824,7 @@ function renderCat(){const f=($('#cq').value||'').toLowerCase(),m=catFilter();
 function catFilter(){const f=($('#cq').value||'').toLowerCase().split(/\s+/).filter(Boolean);return C.filter(c=>{const s=(c.cod+' '+c.desc+' '+(c.prov||'')+' '+(c.info||'')).toLowerCase();return f.every(x=>s.includes(x))})}
 // ---- librerías que se cargan solo cuando hacen falta
 const LIBS={xlsx:['https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js','XLSX'],pdf:['https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js','pdfjsLib'],
- pdfw:'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js',h2p:['https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js','html2pdf']};
+ pdfw:'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js',h2p:['https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js','html2pdf'],zip:['https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js','JSZip']};
 const libP={};function lib(k){const[u,g]=LIBS[k];if(window[g])return Promise.resolve(window[g]);return libP[k]||(libP[k]=new Promise((ok,ko)=>{const s=document.createElement('script');s.src=u;s.onload=()=>window[g]?ok(window[g]):ko(new Error('No se pudo cargar '+u));s.onerror=()=>{delete libP[k];ko(new Error('Sin conexión para cargar el lector de archivos'))};document.head.appendChild(s)}))}
 async function pdfRows(buf){const pj=await lib('pdf');pj.GlobalWorkerOptions.workerSrc=LIBS.pdfw;const doc=await pj.getDocument({data:buf}).promise;const out=[];
  for(let p=1;p<=doc.numPages;p++){const tc=await(await doc.getPage(p)).getTextContent();const L=[];
@@ -860,7 +891,7 @@ let impText='';
 function doImport(d){if(!d)return toast('Contraseña incorrecta o archivo no válido');if(d.pres_s)S=Object.assign({},DS,d.pres_s);if(Array.isArray(d.pres_c))C=d.pres_c;if(Array.isArray(d.pres_q))Q=d.pres_q;
  W('pres_s',S);W('pres_c',C);W('pres_q',Q);cur=Q[0]||null;if(!cur)newQ();$('#impw').hidden=true;$('#impp').value='';impText='';brand();renderList();toast('Datos importados');appLog('datos','Importó una copia de datos')}
 document.addEventListener('vigia-sync',e=>{const el=$('#syncst');if(!el)return;const d=e.detail;el.textContent={saving:'Guardando…',pending:'Cambios sin guardar…',ok:'Guardado en tu cuenta',error:'Sin conexión: se reintentará'}[d.st]||'';el.style.color=d.st==='error'?'#c83232':'';if(d.st==='error')toast(d.msg)});
-function renderSet(){renderMfa();window.SMTPUI&&window.SMTPUI.load();$$('[data-s]').forEach(e=>{if(e.type==='checkbox')e.checked=!!S[e.dataset.s];else e.value=S[e.dataset.s]??''});
+function renderSet(){renderMfa();window.SMTPUI&&window.SMTPUI.load();window.WA&&window.WA.estado().then(()=>window.WA.cargarCfg());$$('[data-s]').forEach(e=>{if(e.type==='checkbox')e.checked=!!S[e.dataset.s];else e.value=S[e.dataset.s]??''});
  $('#logoPv').innerHTML=(S.logo?`<img src="${esc(S.logo)}" alt="Logo">`:'')+`<label class="btn">${S.logo?'Cambiar':'Subir'} logo<input type="file" id="lf" accept="image/*" hidden></label>`+(S.logo?'<button data-a="nologo">Quitar</button>':'')+(S.logo!==LOGO?'<button data-a="deflogo">Usar logo Velia</button>':'')}
 
 function brand(){const h=$('h1.brand');try{localStorage.setItem('vigia_cobrand',S.cobrand?'1':'0')}catch(e){}
@@ -902,7 +933,7 @@ function abrirCorreo(to,sub,body){try{navigator.clipboard.writeText(body).catch(
  toast(app==='gmail'?'Se abrió Gmail. Adjunta el PDF antes de enviar (el texto también quedó copiado).':app==='zoho'?'Se abrió Zoho Mail. Si falta el texto, pégalo (quedó copiado). Adjunta el PDF antes de enviar.':'Se abrió tu correo (el texto también quedó copiado). Adjunta el PDF antes de enviar.')}
 function abrirEnvio(){const d=$('#mdlg'),c=cur.cliente||{},P=window.PROFILE;
  if(!d||!window.sbClient||!P||!['admin','tecnico'].includes(P.rol))return abrirCorreo(c.mail,mailAsunto(),mailTexto());
- MDIMG.length=0;$('#md-img').innerHTML='';$('#md-to').value=c.mail||'';$('#md-cc').value='';$('#md-sub').value=mailAsunto();$('#md-body').value=mailTexto();$('#md-pdf').checked=true;$('#md-apr').checked=true;mdMsg('');$('#md-adj').innerHTML=(cur.adj||[]).map(a=>`<label><input type="checkbox" data-mda="${esc(a.id)}" checked> Adjuntar ${esc(a.nombre)} <small class="mut">(${fsz(N(a.tam))})</small></label>`).join('');$('#md-send').disabled=false;
+ MDIMG.length=0;$('#md-img').innerHTML='';$('#md-to').value=c.mail||'';$('#md-wa').value=c.tel||'';$('#md-cc').value='';$('#md-sub').value=mailAsunto();$('#md-body').value=mailTexto();$('#md-pdf').checked=true;$('#md-apr').checked=true;mdMsg('');$('#md-adj').innerHTML=(cur.adj||[]).map(a=>`<label><input type="checkbox" data-mda="${esc(a.id)}" checked> Adjuntar ${esc(a.nombre)} <small class="mut">(${fsz(N(a.tam))})</small></label>`).join('');$('#md-send').disabled=false;
  $('#md-from').textContent='Se envía desde la cuenta configurada en Mi empresa → Correo.';
  if(P.rol==='admin')window.sbClient.rpc('correo_config').then(({data})=>{if(data&&data.host)$('#md-from').textContent=`Se envía desde ${data.from||data.user} (${data.host}).`;else if(data)$('#md-from').innerHTML='<b>Aún no configuraste el servidor de correo.</b> Hazlo en Mi empresa → Correo, o usa «Abrir en mi correo».'}).catch(()=>{});
  d.showModal();setTimeout(()=>$('#md-to').focus(),50)}
@@ -974,7 +1005,20 @@ async function enviarMail(){const para=listaMails($('#md-to').value),cc=listaMai
   marcarEnviado();$('#mdlg').close();toast('Presupuesto enviado a '+para.join(', '));
   if(cur.ticket&&window.TK)window.TK.notaInterna(cur.ticket,`Presupuesto Nº ${cur.num} enviado por correo a ${[...para,...cc].join(', ')}`).catch(()=>{})}
  catch(e){mdMsg('No se pudo enviar: '+(e.message||e),false)}finally{$('#md-send').disabled=false}}
+// presupuesto por WhatsApp: con la API sale solo (plantilla con el enlace); sin la API se abre WhatsApp con el mensaje escrito
+async function enviarWa(){const W=window.WA;if(!W)return;const nums=$('#md-wa').value.split(/[,;\n]+/).map(W.norm).filter(Boolean);
+ if(!nums.length)return mdMsg('Escribe el celular del cliente para WhatsApp.',false);const b=$('[data-md=wa]');b.disabled=true;
+ // sin la API se abre WhatsApp: la ventana se abre ya (en el toque) para que el navegador no la bloquee
+ let win=!W.activo()?window.open('about:blank','_blank'):null;
+ try{mdMsg('Creando el enlace para ver y aprobar el presupuesto…');const l=await crearEnlace();const c=cur.cliente||{},total=F(tot(cur).total),nombre=(c.at||c.nombre||'').split(' ')[0];
+  const est=await W.estado();
+  if(est.activo){mdMsg('Enviando por WhatsApp…');const r=await W.fn({accion:'wa_presupuesto',numeros:nums,nombre:c.at||c.nombre||'',num:String(cur.num),total,link:l});
+   if(!r.ok)throw new Error(r.error||'WhatsApp no aceptó el mensaje');marcarEnviado();$('#mdlg').close();toast('Presupuesto enviado por WhatsApp a '+nums.map(W.fmt).join(', '));return}
+  const txt=`Hola${nombre?' '+nombre:''}, te envío el presupuesto Nº ${cur.num} por ${total}.\nPodés verlo y aprobarlo acá: ${l}`;
+  if(win&&!win.closed)win.location.href=W.link(nums[0],txt);else window.open(W.link(nums[0],txt),'_blank');win=null;marcarEnviado();mdMsg('Se abrió WhatsApp con el mensaje: revisalo y tocá Enviar.',true)}
+ catch(e){mdMsg('No se pudo enviar por WhatsApp: '+(e.message||e),false)}finally{b.disabled=false;if(win)try{win.close()}catch(x){}}}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-md]');if(!b)return;e.preventDefault();const k=b.dataset.md;
+ if(k==='wa')return enviarWa();
  if(k==='send')enviarMail();else if(k==='open'){const go=t=>{$('#mdlg').close();abrirCorreo($('#md-to').value,$('#md-sub').value,t)};
   if($('#md-apr').checked){b.disabled=true;mdMsg('Creando el enlace de aprobación…');crearEnlace().then(l=>go($('#md-body').value+textoEnlace(l))).catch(e=>mdMsg('No se pudo crear el enlace: '+(e.message||e),false)).finally(()=>b.disabled=false)}else go($('#md-body').value)}else $('#mdlg').close()});
 function pcount(){const n=Q.filter(q=>q.estado==='Enviado').length;$$('.pcount').forEach(e=>e.textContent=n?`· ${n} esperando respuesta`:'')}
@@ -1074,7 +1118,7 @@ const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ESTADOS=[['nuevo','Nuevo'],['en_curso','En curso'],['en_espera','En espera'],['resuelto','Resuelto'],['cerrado','Cerrado']];
 const PRIOS=[['critica','Crítica'],['alta','Alta'],['media','Media'],['baja','Baja']];
-const CATS=['Cámaras / CCTV','Alarma','Red / Wi-Fi','Soporte IT','Control de acceso','Otro'];
+const CATS=['Cámaras / CCTV','Alarma','Red / Wi-Fi','Soporte IT','Control de acceso','Presupuesto','Otro'];
 const lab=(arr,v)=>(arr.find(x=>x[0]===v)||[v,v])[1];
 const ABIERTOS=['nuevo','en_curso','en_espera'];
 const fdt=s=>{if(!s)return'';const d=new Date(s);return d.toLocaleDateString('es-UY',{day:'2-digit',month:'2-digit',year:'numeric'})+' '+d.toLocaleTimeString('es-UY',{hour:'2-digit',minute:'2-digit'})};
@@ -1089,12 +1133,12 @@ async function loadAll(){
  T=await q(sb.from('tickets').select('*').order('updated_at',{ascending:false}).limit(1000));
  CON=await q(sb.from('contactos').select('*').order('nombre'));
  if(staff){CLI=await q(sb.from('clientes').select('*').order('nombre'));USR=await q(sb.from('profiles').select('*').order('email'))}}
-function subnav(){if(view==='cli'){$('#tksub').innerHTML='';return}const b=[['list','Tickets']];if(admin)b.push(['usr','Usuarios']);
+function subnav(){if(view==='cli'){$('#tksub').innerHTML='';return}const b=[['list','Tickets']];if(staff&&window.WA&&window.WA.hay())b.push(['wa','💬 WhatsApp'+(window.WA.pend()?` <span class="wab">${window.WA.pend()}</span>`:'')]);if(admin)b.push(['usr','Usuarios']);
  $('#tksub').innerHTML=b.length>1?b.map(([v,t])=>`<button data-tk="sub" data-v="${v}" class="${view===v||(v==='list'&&['new','det'].includes(view))?'on':''}">${t}</button>`).join(''):''}
 function render(){subnav();const B=$('#tkbody');
  if(setupErr){B.innerHTML=`<p class="note">${esc(setupErr)}</p>`;return}
  if(!staff&&!P.cliente_id&&!CON.some(c=>c.email===myMail())){B.innerHTML='<div class="note" style="margin-top:16px"><b>Tu cuenta está pendiente de activación.</b><br>Velia la vinculará a tu empresa y podrás abrir tickets y ver su estado.</div>';return}
- if(view==='list')return renderList();if(view==='new')return renderNew();if(view==='det')return renderDet();if(view==='cli')return renderCli();if(view==='usr')return renderUsr()}
+ if(view==='list')return renderList();if(view==='new')return renderNew();if(view==='det')return renderDet();if(view==='cli')return renderCli();if(view==='usr')return renderUsr();if(view==='wa'){if(window.WA)return window.WA.bandeja($('#tkbody'));view='list';return renderList()}}
 
 function match(t){const f=filt;if(f.k==='abiertos'&&!ABIERTOS.includes(t.estado))return false;if(f.k==='I'&&!(t.tipo==='I'&&ABIERTOS.includes(t.estado)))return false;
  if(f.k==='R'&&!(t.tipo==='R'&&ABIERTOS.includes(t.estado)))return false;if(f.k==='mios'&&!(t.asignado_id===P.id&&ABIERTOS.includes(t.estado)))return false;
@@ -1120,7 +1164,7 @@ function ctrBox(t){const k=t.cliente_id!=null?['cliente_id',t.cliente_id]:t.cont
 function ctrSla(t){const cur=CTRS.find(c=>c.id===t.contrato_id);if(!cur)return'';const h=cur['sla_'+t.prioridad];
  const pas=(Date.now()-new Date(t.created_at).getTime())/36e5,ab=ABIERTOS.includes(t.estado),n=!h||!ab?'v':pas>h?'r':pas>h*.75?'a':'v';
  return`<p class="ctsla"><b>Contrato ${esc(cur.numero)}</b>${h?`<em class="sem sem-${n}"><i></i>respuesta comprometida: ${h} h (prioridad ${esc(lab(PRIOS,t.prioridad).toLowerCase())})</em>`:''}${ab&&h&&pas>h?'<strong style="color:#b91c1c">· tiempo superado</strong>':''}${cur.horario?`<small class="mut">· ${esc(cur.horario)}</small>`:''}</p>`}
-const PEND={com:[],int:[],nuevo:[]},TKADJ=/\.(pdf|xlsx|xls|xlsm|ods|csv|txt|docx?|png|jpe?g|gif|webp|html?|eml|msg|zip)$/i;
+const PEND={com:[],int:[],nuevo:[]},TKADJ=/\.(pdf|xlsx|xls|xlsm|ods|csv|txt|docx?|png|jpe?g|gif|webp|html?|eml|msg|zip|opus|ogg|mp3|m4a|aac|mp4|vcf)$/i;
 const tsz=n=>n<1048576?Math.max(1,Math.round(n/1024))+' KB':(n/1048576).toFixed(1).replace('.',',')+' MB';
 const tico=n=>/\.pdf$/i.test(n)?'📄':/\.(png|jpe?g|gif|webp)$/i.test(n)?'🖼️':/\.(xlsx?|xlsm|ods|csv)$/i.test(n)?'📊':/\.zip$/i.test(n)?'🗜️':/\.(eml|msg)$/i.test(n)?'✉️':/\.html?$/i.test(n)?'🌐':'📝';
 const esImg=x=>/^image\/(png|jpe?g|gif|webp)$/i.test(x.tipo||'')||/\.(png|jpe?g|gif|webp)$/i.test(x.nombre||'');
@@ -1138,8 +1182,35 @@ async function leerEml(f){const{default:PostalMime}=await import('https://cdn.js
  const files=(m.attachments||[]).filter(a=>a.content&&a.disposition!=='inline'||/^image\//.test(a.mimeType||'')).slice(0,9).map((a,i)=>new File([a.content],a.filename||`adjunto-${i+1}${/^image\/png/.test(a.mimeType)?'.png':/^image\//.test(a.mimeType)?'.jpg':''}`,{type:a.mimeType||'application/octet-stream'}));
  return{texto:`✉️ Correo de ${de}${fecha?' · '+fecha:''}\nAsunto: ${m.subject||'(sin asunto)'}\n\n${txt}`.slice(0,20000),files}}
 const TA={com:'#d-com',int:'#d-int',nuevo:'#nt-desc'};
+// chat exportado de WhatsApp (Exportar chat → .txt o .zip con fotos): el texto va a la descripción y las fotos quedan adjuntas
+const WA_LIN=/^\u200e?\[?(\d{1,2}\/\d{1,2}\/\d{2,4}),?\s(\d{1,2}:\d{2}(?::\d{2})?(?:\s?[ap]\.?\s?m\.?)?)\]?\s(?:-\s)?([^:]{1,60}?):\s([\s\S]*)$/i;
+function esChatWa(txt){const L=txt.split(/\r?\n/).slice(0,40);return L.filter(l=>WA_LIN.test(l.replace(/[\u200e\u202f]/g,' ').replace(/\u200e/g,''))).length>=2}
+function leerChatWa(txt,nombreArch){const msgs=[];
+ for(const raw of txt.split(/\r?\n/)){const l=raw.replace(/[\u200e\u200f]/g,'').replace(/\u202f/g,' ');const m=l.match(WA_LIN);
+  if(m)msgs.push({f:m[1],h:(m[2].match(/^\d{1,2}:\d{2}/)||[''])[0],a:m[3].trim(),t:m[4]});else if(msgs.length&&l.trim())msgs[msgs.length-1].t+='\n'+l}
+ const arch=[];for(const m of msgs){const a=m.t.match(/<(?:adjunto|attached|archivo adjunto):\s*([^>]+)>/i)||m.t.match(/^(\S.*?\.\w{2,5})\s\((?:archivo adjunto|file attached)\)/i);if(a){arch.push(a[1].trim());m.t='📎 '+a[1].trim()}
+  if(/omitid[oa]|omitted|<multimedia/i.test(m.t))m.t='📎 (archivo no incluido)'}
+ const util=msgs.filter(m=>!/cifrados de extremo a extremo|end-to-end encrypted|creó el grupo|created group/i.test(m.t));
+ const con=(String(nombreArch||'').match(/(?:con|with)\s+(.+?)\.(?:txt|zip)$/i)||[])[1]||'';
+ const cuenta={};util.forEach(m=>cuenta[m.a]=(cuenta[m.a]||0)+1);
+ const quien=con||Object.keys(cuenta).sort((a,b)=>cuenta[a]-cuenta[b])[0]||'';
+ let texto=`Conversación de WhatsApp${quien?' con '+quien:''} (${util.length} mensajes${util.length?`, del ${util[0].f} al ${util[util.length-1].f}`:''}):\n`+util.map(m=>`[${m.f} ${m.h}] ${m.a}: ${m.t}`).join('\n');
+ if(texto.length>15000)texto=texto.slice(0,15000)+'\n… (conversación recortada: el chat completo va adjunto)';
+ const SAL=/^(?:\s*(?:hola+|buenas|buen[oa]s?\s+(?:d[ií]as?|tardes|noches)|buen\s+d[ií]a|qu[eé]\s+tal|saludos)\b[\s!¡,.:;👋🙂😊]*)+/i,okm=m=>!/^📎/.test(m.t)&&m.t.replace(SAL,'').replace(/[\s!¡?¿,.👋🙂😊]/g,'').length>3;const pr=((util.find(m=>m.a===quien&&okm(m))||util.find(okm)||{}).t||'').replace(SAL,'').replace(/^\p{Ll}/u,x=>x.toUpperCase());return{texto,quien,archivos:arch,n:util.length,primero:pr.split('\n')[0]}}
+async function importarChatWa(k,f){const ta=$(TA[k]);let txt='',media=[];
+ if(/\.zip$/i.test(f.name)){const JSZip=await window.appRes.lib('zip');const z=await JSZip.loadAsync(f);const fs=Object.values(z.files).filter(x=>!x.dir);
+  const chat=fs.find(x=>/(^|\/)(_chat|WhatsApp Chat.*|Chat de WhatsApp.*)\.txt$/i.test(x.name))||fs.find(x=>/\.txt$/i.test(x.name));if(!chat)return false;
+  txt=await chat.async('string');if(!esChatWa(txt))return false;
+  for(const x of fs){if(x===chat||!TKADJ.test(x.name))continue;const b=await x.async('blob');if(b.size>10*1024*1024)continue;const nm=x.name.split('/').pop();media.push(new File([b],nm,{type:/\.jpe?g$/i.test(nm)?'image/jpeg':/\.png$/i.test(nm)?'image/png':/\.webp$/i.test(nm)?'image/webp':/\.pdf$/i.test(nm)?'application/pdf':/\.opus$/i.test(nm)?'audio/ogg':/\.mp4$/i.test(nm)?'video/mp4':''}))}
+  media.unshift(new File([txt],chat.name.split('/').pop().replace(/^_chat/,'chat-whatsapp'),{type:'text/plain'}))}
+ else{txt=await f.text();if(!esChatWa(txt))return false;media=[f]}
+ const c=leerChatWa(txt,f.name);
+ if(ta)ta.value=(ta.value.trim()?ta.value.trim()+'\n\n':'')+c.texto;
+ if(k==='nuevo'){const ti=$('#nt-tit');if(ti&&!ti.value.trim())ti.value=(c.primero||('Conversación de WhatsApp'+(c.quien?' con '+c.quien:''))).slice(0,90)}
+ let n=0;for(const x of media){if(PEND[k].length>=10){toast('Máximo 10 archivos: el resto quedó fuera');break}PEND[k].push(x);n++}
+ toast(`Chat de WhatsApp importado: ${c.n} mensajes${n>1?' y '+(n-1)+' archivos':''}. Revisá el texto antes de guardar.`);return true}
 async function agregarArchivos(k,list){let n=0;
- for(const f of list){if(!TKADJ.test(f.name)){toast(`«${f.name}»: tipo de archivo no permitido`);continue}if(f.size>10*1024*1024){toast(`«${f.name}» supera 10 MB`);continue}if(PEND[k].length>=10){toast('Máximo 10 archivos por mensaje');break}
+ for(const f of list){if(/\.(zip|txt)$/i.test(f.name)&&f.size<60*1024*1024){try{if(await importarChatWa(k,f)){n++;continue}}catch(x){}}if(!TKADJ.test(f.name)){toast(`«${f.name}»: tipo de archivo no permitido`);continue}if(f.size>10*1024*1024){toast(`«${f.name}» supera 10 MB`);continue}if(PEND[k].length>=10){toast('Máximo 10 archivos por mensaje');break}
   PEND[k].push(f);n++;
   if(/\.eml$/i.test(f.name)){try{const e=await leerEml(f),ta=$(TA[k]);if(ta){ta.value=(ta.value.trim()?ta.value.trim()+'\n\n':'')+e.texto}for(const x of e.files){if(PEND[k].length>=10)break;if(x.size<=10*1024*1024&&TKADJ.test(x.name))PEND[k].push(x)}toast('Correo importado: revisa el texto y envía')}catch(x){toast('Se adjunta el correo, pero no se pudo leer su contenido')}}}
  const box=$('#adj-'+k);if(box)box.innerHTML=pendH(k);return n}
@@ -1197,7 +1268,7 @@ function renderDet(){const t=det;if(!t){view='list';return render()}
  const asig=[['','Sin asignar'],...USR.filter(u=>u.rol!=='cliente').map(u=>[u.id,u.nombre||u.email])];
  const pres=!window.puede('presupuestos')?(t.presupuesto?`<span class="mut" style="font-size:14px">Presupuesto Nº ${esc(t.presupuesto)}</span>`:''):t.presupuesto?`<button data-tk="verpres">Ver presupuesto Nº ${esc(t.presupuesto)}</button>`:(t.tipo==='R'?'<button class="pri" data-tk="mkpres">Crear presupuesto</button>':'');
  const coms=notas.filter(n=>n.tipo==='comentario'),ints=notas.filter(n=>n.tipo==='interna'),evs=notas.filter(n=>n.tipo==='evento'&&(staff||!/^Avisar a/.test(n.texto)));
- const avi=n=>staff&&n.aviso?`<div class="avi${/^Error/.test(n.aviso)?' bad':''}">${/^Error|^Sin/.test(n.aviso)?esc(n.aviso):'Enviado por correo a: '+esc(n.aviso)}</div>`:'';
+ const avi=n=>(staff&&n.aviso?`<div class="avi${/^Error/.test(n.aviso)?' bad':''}">${/^Error|^Sin/.test(n.aviso)?esc(n.aviso):'Enviado por correo a: '+esc(n.aviso)}</div>`:'')+(staff&&n.wa_aviso?`<div class="avi wa${/error/.test(n.wa_aviso)?' bad':''}">💬 WhatsApp: ${esc(n.wa_aviso.replace(/\b(598\d{8})\b/g,m=>window.WA?window.WA.fmt(m):m))}</div>`:'');
  const team=n=>staff?((USR.find(u=>u.id===n.autor_id)||{}).rol||'cliente')!=='cliente':n.autor_id!==P.id;
  const dest=CON.filter(c=>(t.destinatarios||[]).includes(c.id)).map(conTxt).join(', ');
  const key=cliKey(t);
@@ -1210,17 +1281,17 @@ function renderDet(){const t=det;if(!t){view='list';return render()}
  ${staff?`<div><span>Cliente</span>${cliSelect('d-cli',key)}</div>${ctrBox(t)}`:''}
  <div><span>Categoría</span>${esc(t.categoria||'—')}</div>
  <div><span>Fecha de atención</span>${staff?`<input type="date" id="d-fsv" value="${esc(t.fecha_servicio||'')}" aria-label="Fecha de atención">`:esc(t.fecha_servicio?fdia(t.fecha_servicio):'—')}</div>
- <div><span>Abierto</span>${esc(fdt(t.created_at))}${t.solicitante_nombre?` · ${esc(t.solicitante_nombre)}`:''}</div>
+ <div><span>Abierto</span>${esc(fdt(t.created_at))}${t.solicitante_nombre?` · ${esc(t.solicitante_nombre)}`:''}${t.origen==='whatsapp'?' · <span class="viawa">💬 WhatsApp</span>':''}</div>
  ${t.resuelto_at?`<div><span>Resuelto</span>${esc(fdt(t.resuelto_at))}</div>`:''}</div>${staff?ctrSla(t):''}${staff&&key?`<p class="ctsla" style="border-left-color:#6366f1"><b>📘 Wiki del cliente</b><button type="button" data-tk="wiki" style="min-height:32px">Ver documentación de ${esc(t.cliente_nombre||'este cliente')}</button></p>`:''}
  ${staff?`<fieldset class="dstf"><legend>Avisar por correo (opcional)</legend><div id="d-dst">${destBox(key,t.destinatarios||[])}</div>${key&&(parseKey(key).cliente_id==null||conDe(parseKey(key).cliente_id).length)?'<div class="bar" style="margin:8px 0 0"><button data-tk="dsave">Guardar avisos</button></div>':''}</fieldset>`:''}
  ${t.descripcion||(t.adjuntos||[]).length?`<div class="desc">${esc(t.descripcion||'')}${adjLista(t.adjuntos,i=>`data-tkda="${i}"`)}</div>`:''}
  <div class="tkcols${staff?'':' one'}">
  <section class="conv" data-tkdrop="com"><h3>${staff?'Conversación con el cliente':'Conversación con Velia'}</h3>
   <p class="mut small">${staff?(dest?`El cliente ve estos mensajes y se envían por correo a: <b>${esc(dest)}</b>.`:'El cliente ve estos mensajes en el portal. Ningún contacto está marcado para recibirlos por correo.'):'Escribe aquí tus consultas; el equipo de Velia te responde en este mismo lugar.'}</p>
-  <div class="msgs">${coms.map(n=>`<div class="msg ${team(n)?'team':'cli'}"><div class="who">${esc(n.autor_nombre||'')} · ${esc(fdt(n.created_at))}</div><div class="txt">${esc(n.texto)}</div>${adjH(n)}${avi(n)}</div>`).join('')||'<p class="mut small">Todavía no hay mensajes.</p>'}</div>
+  <div class="msgs">${coms.map(n=>`<div class="msg ${team(n)?'team':'cli'}"><div class="who">${esc(n.autor_nombre||'')} · ${esc(fdt(n.created_at))}${n.origen==='whatsapp'?' · <span class="viawa">vía WhatsApp</span>':''}</div><div class="txt">${esc(n.texto)}</div>${adjH(n)}${avi(n)}</div>`).join('')||'<p class="mut small">Todavía no hay mensajes.</p>'}</div>
   <label>${staff?'Responder al cliente':'Escribir un mensaje'}<textarea id="d-com" rows="3" placeholder="${staff?'Lo que escribas aquí lo verá el cliente… (puedes pegar imágenes o arrastrar un correo .eml)':'Tu consulta o información adicional… (puedes pegar imágenes)'}"></textarea></label>
   <div class="tkadj" id="adj-com">${pendH('com')}</div>
-  <div class="bar"><label class="btn">📎 Adjuntar archivo<input type="file" multiple hidden data-tkf="com" accept=".pdf,.xlsx,.xls,.xlsm,.ods,.csv,.txt,.doc,.docx,.png,.jpg,.jpeg,.gif,.webp,.html,.htm,.eml,.msg,.zip"></label><button class="pri" data-tk="com">${staff?'Enviar al cliente':'Enviar mensaje'}</button></div>
+  <div class="bar"><label class="btn">📎 Adjuntar archivo<input type="file" multiple hidden data-tkf="com" accept=".pdf,.xlsx,.xls,.xlsm,.ods,.csv,.txt,.doc,.docx,.png,.jpg,.jpeg,.gif,.webp,.html,.htm,.eml,.msg,.zip"></label><button class="pri" data-tk="com">${staff?'Enviar al cliente':'Enviar mensaje'}</button>${staff&&window.WA?window.WA.botonTicket(t,CON,CLI):''}</div>
  </section>
  ${staff?`<section class="int" data-tkdrop="int"><h3>${LOCK} Notas internas</h3>
   <div class="intbanner">${LOCK}<span><b>Solo para el equipo técnico.</b> El cliente no ve estas notas y nunca se envían por correo.</span></div>
@@ -1239,13 +1310,13 @@ function renderCli(){$('#tkbody').innerHTML=`<div class="tkform"><h3 style="marg
  ${CLI.map(c=>`<details class="emp" data-id="${esc(c.id)}"${OPENEMP.has(String(c.id))?' open':''}><summary><b>${esc(c.nombre)}</b><span class="mut">${conDe(c.id).length} contacto${conDe(c.id).length===1?'':'s'} · ${T.filter(t=>t.cliente_id===c.id&&ABIERTOS.includes(t.estado)).length} tickets abiertos</span></summary><div class="row"><label>Empresa<input data-cf="nombre" value="${esc(c.nombre)}" placeholder="Nombre o razón social"></label><label>RUT<input data-cf="rut" inputmode="numeric" value="${esc(c.rut||'')}" placeholder="RUT de la empresa"></label><label>Teléfono<input data-cf="telefono" value="${esc(c.telefono||'')}" placeholder="Teléfono de la empresa"></label><label>Dirección<input data-cf="direccion" value="${esc(c.direccion||'')}" placeholder="Calle, número y localidad"></label></div>
   <div class="bar" style="margin:6px 0 10px"><button data-tk="csave">Guardar empresa</button><span class="mut" style="font-size:13px">${USR.filter(u=>u.cliente_id===c.id).length} con acceso al portal · ${T.filter(t=>t.cliente_id===c.id&&ABIERTOS.includes(t.estado)).length} tickets abiertos</span></div>
   <h4>Contactos</h4><table class="stack ct"><thead><tr><th>Nombre</th><th>Correo</th><th>Teléfono</th><th>Portal</th><th></th></tr></thead><tbody>
-  ${conDe(c.id).map(k=>`<tr data-k="${esc(k.id)}"><td><input data-kf="nombre" value="${esc(k.nombre||'')}" placeholder="Nombre y apellido"></td><td><input data-kf="email" type="email" value="${esc(k.email)}" placeholder="Correo del contacto"></td><td><input data-kf="telefono" value="${esc(k.telefono||'')}" placeholder="Teléfono o celular"></td><td class="mut" style="font-size:13px">${USR.some(u=>u.email===k.email)?'Con cuenta':'Sin cuenta'}</td><td style="white-space:nowrap"><button data-tk="ksave">Guardar</button> <button class="x" data-tk="kdel" aria-label="Borrar contacto">×</button></td></tr>`).join('')}
-  <tr class="knew"><td><input data-kn="nombre" placeholder="Nombre y apellido"></td><td><input data-kn="email" type="email" placeholder="Correo del contacto"></td><td><input data-kn="telefono" placeholder="Teléfono o celular"></td><td></td><td><button class="pri" data-tk="kadd">+ Contacto</button></td></tr>
+  ${conDe(c.id).map(k=>`<tr data-k="${esc(k.id)}"><td><input data-kf="nombre" value="${esc(k.nombre||'')}" placeholder="Nombre y apellido"></td><td><input data-kf="email" type="email" value="${esc(k.email)}" placeholder="Correo del contacto"></td><td><input data-kf="telefono" value="${esc(k.telefono||'')}" placeholder="Teléfono o celular">${window.WA?window.WA.chkContacto(k):''}</td><td class="mut" style="font-size:13px">${USR.some(u=>u.email===k.email)?'Con cuenta':'Sin cuenta'}</td><td style="white-space:nowrap"><button data-tk="ksave">Guardar</button> <button class="x" data-tk="kdel" aria-label="Borrar contacto">×</button></td></tr>`).join('')}
+  <tr class="knew"><td><input data-kn="nombre" placeholder="Nombre y apellido"></td><td><input data-kn="email" type="email" placeholder="Correo del contacto"></td><td><input data-kn="telefono" placeholder="Teléfono o celular">${window.WA?window.WA.chkContacto(null):''}</td><td></td><td><button class="pri" data-tk="kadd">+ Contacto</button></td></tr>
   </tbody></table></details>`).join('')||'<p class="empty2">Todavía no hay empresas.</p>'}
  <details class="emp part"${OPENEMP.has('part')?' open':''} data-id="part"><summary><b>Particulares (sin empresa)</b><span class="mut">${PART().length} cliente${PART().length===1?'':'s'}</span></summary><p class="mut small" style="margin:0 0 8px">Clientes que no pertenecen a una empresa. Ven sus propios tickets en el portal.</p>
   <table class="stack ct"><thead><tr><th>Nombre</th><th>CI</th><th>Correo</th><th>Teléfono</th><th>Portal</th><th></th></tr></thead><tbody>
-  ${PART().map(k=>`<tr data-k="${esc(k.id)}"><td><input data-kf="nombre" value="${esc(k.nombre||'')}" placeholder="Nombre y apellido"></td><td><input data-kf="documento" inputmode="numeric" value="${esc(k.documento||'')}" placeholder="Cédula de identidad"></td><td><input data-kf="email" type="email" value="${esc(k.email)}" placeholder="Correo"></td><td><input data-kf="telefono" value="${esc(k.telefono||'')}" placeholder="Teléfono o celular"></td><td class="mut" style="font-size:13px">${USR.some(u=>u.email===k.email)?'Con cuenta':'Sin cuenta'}</td><td style="white-space:nowrap"><button data-tk="ksave">Guardar</button> <button class="x" data-tk="kdel" aria-label="Borrar contacto">×</button></td></tr>`).join('')}
-  <tr class="knew"><td><input data-kn="nombre" placeholder="Nombre y apellido"></td><td><input data-kn="documento" inputmode="numeric" placeholder="Cédula de identidad"></td><td><input data-kn="email" type="email" placeholder="Correo"></td><td><input data-kn="telefono" placeholder="Teléfono o celular"></td><td></td><td><button class="pri" data-tk="padd">+ Particular</button></td></tr>
+  ${PART().map(k=>`<tr data-k="${esc(k.id)}"><td><input data-kf="nombre" value="${esc(k.nombre||'')}" placeholder="Nombre y apellido"></td><td><input data-kf="documento" inputmode="numeric" value="${esc(k.documento||'')}" placeholder="Cédula de identidad"></td><td><input data-kf="email" type="email" value="${esc(k.email)}" placeholder="Correo"></td><td><input data-kf="telefono" value="${esc(k.telefono||'')}" placeholder="Teléfono o celular">${window.WA?window.WA.chkContacto(k):''}</td><td class="mut" style="font-size:13px">${USR.some(u=>u.email===k.email)?'Con cuenta':'Sin cuenta'}</td><td style="white-space:nowrap"><button data-tk="ksave">Guardar</button> <button class="x" data-tk="kdel" aria-label="Borrar contacto">×</button></td></tr>`).join('')}
+  <tr class="knew"><td><input data-kn="nombre" placeholder="Nombre y apellido"></td><td><input data-kn="documento" inputmode="numeric" placeholder="Cédula de identidad"></td><td><input data-kn="email" type="email" placeholder="Correo"></td><td><input data-kn="telefono" placeholder="Teléfono o celular">${window.WA?window.WA.chkContacto(null):''}</td><td></td><td><button class="pri" data-tk="padd">+ Particular</button></td></tr>
   </tbody></table></details>
  <p class="mut" style="font-size:14px">Cuando un contacto crea su cuenta en el portal con su mismo correo, queda vinculado a su empresa automáticamente y ve sus tickets.</p>`}
 const partDe=u=>PART().find(c=>c.email===String(u.email||'').toLowerCase());
@@ -1283,7 +1354,7 @@ document.addEventListener('change',e=>{if(e.target.id==='tktipo'){filt.tipo=e.ta
  if(e.target.id==='nt-cli'){$('#nt-dst').innerHTML=destBox(e.target.value,[])}});
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-tk]');if(!b||!b.closest('#v-tk'))return;const a=b.dataset.tk;
  try{
- if(a==='sub'){view=b.dataset.v;render();try{await loadAll();render()}catch(x){}}
+ if(a==='sub'){view=b.dataset.v;if(view==='wa'&&window.WA)window.WA.reset();render();try{await loadAll();render()}catch(x){}}
  if(a==='k'){filt.k=filt.k===b.dataset.v&&b.dataset.v!=='abiertos'?'abiertos':b.dataset.v;renderList()}
  if(a==='new'){view='new';PEND.nuevo=[];render()}
  if(a==='wiki'&&det&&window.WIKI){const k=det.cliente_id!=null?'c:'+det.cliente_id:det.contacto_id!=null?'k:'+det.contacto_id:'';window.WIKI.cliente(k);return}
@@ -1319,11 +1390,11 @@ if(a==='dsave'){const d=[...document.querySelectorAll('#d-dst .dst:checked')].ma
   CLI.push(r[0]);CLI.sort((x,y)=>x.nombre.localeCompare(y.nombre));OPENEMP.add(String(r[0].id));renderCli();document.querySelector(`details.emp[data-id="${r[0].id}"]`)?.scrollIntoView({block:'center'});toast('Empresa agregada: agrégale los contactos')}
  if(a==='csave'){const tr=b.closest('.emp'),p={};tr.querySelectorAll('[data-cf]').forEach(i=>p[i.dataset.cf]=i.value.trim()||null);if(!p.nombre)return toast('El nombre no puede quedar vacío');
   const r=await q(sb.from('clientes').update(p).eq('id',Number(tr.dataset.id)).select());const i=CLI.findIndex(x=>x.id===r[0].id);CLI[i]=r[0];toast('Cliente guardado')}
- if(a==='padd'){const tr=b.closest('tr'),p={cliente_id:null};tr.querySelectorAll('[data-kn]').forEach(i=>p[i.dataset.kn]=i.value.trim()||null);
+ if(a==='padd'){const tr=b.closest('tr'),p={cliente_id:null};tr.querySelectorAll('[data-kn]').forEach(i=>p[i.dataset.kn]=i.type==='checkbox'?i.checked:(i.value.trim()||null));
   if(!p.email||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(p.email))return toast('Escribe un correo válido');const r=await q(sb.from('contactos').insert(p).select());CON.push(r[0]);renderCli();toast('Particular agregado')}
- if(a==='kadd'){const tr=b.closest('tr'),cid=Number(b.closest('.emp').dataset.id),p={cliente_id:cid};tr.querySelectorAll('[data-kn]').forEach(i=>p[i.dataset.kn]=i.value.trim()||null);
+ if(a==='kadd'){const tr=b.closest('tr'),cid=Number(b.closest('.emp').dataset.id),p={cliente_id:cid};tr.querySelectorAll('[data-kn]').forEach(i=>p[i.dataset.kn]=i.type==='checkbox'?i.checked:(i.value.trim()||null));
   if(!p.email||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(p.email))return toast('Escribe un correo válido');const r=await q(sb.from('contactos').insert(p).select());CON.push(r[0]);USR=await q(sb.from('profiles').select('*').order('email'));renderCli();toast('Contacto agregado')}
- if(a==='ksave'){const tr=b.closest('tr'),p={};tr.querySelectorAll('[data-kf]').forEach(i=>p[i.dataset.kf]=i.value.trim()||null);if(!p.email)return toast('El correo no puede quedar vacío');
+ if(a==='ksave'){const tr=b.closest('tr'),p={};tr.querySelectorAll('[data-kf]').forEach(i=>p[i.dataset.kf]=i.type==='checkbox'?i.checked:(i.value.trim()||null));if(!p.email)return toast('El correo no puede quedar vacío');if(p.wa_avisos&&!(window.WA&&window.WA.norm(p.telefono)))return toast('Para avisos por WhatsApp escribe un celular');
   const r=await q(sb.from('contactos').update(p).eq('id',Number(tr.dataset.k)).select());const i=CON.findIndex(x=>x.id===r[0].id);CON[i]=r[0];toast('Contacto guardado')}
  if(a==='kdel'){if(!b.dataset.arm){b.dataset.arm=1;b.textContent='¿Borrar?';setTimeout(()=>{if(b.isConnected){delete b.dataset.arm;b.textContent='×'}},3000);return}
   const id=Number(b.closest('tr').dataset.k);await q(sb.from('contactos').delete().eq('id',id));CON=CON.filter(x=>x.id!==id);renderCli();toast('Contacto borrado')}
@@ -1354,11 +1425,14 @@ if(a==='dsave'){const d=[...document.querySelectorAll('#d-dst .dst:checked')].ma
 window.TK={async init(profile){sb=window.sbClient;P=profile;staff=!!P&&['admin','tecnico'].includes(P.rol);admin=!!P&&P.rol==='admin';
   if(!P){setupErr='Falta instalar la base de datos: ejecuta supabase-instalar.sql en Supabase → SQL Editor.';ready=true;return}
   try{await loadAll()}catch(e){setupErr=err(e)}ready=true;
-  if(staff){try{const{data,error}=await sb.rpc('contratos_equipo');if(!error)CTRS=data||[]}catch(e){}}
+  if(staff){try{const{data,error}=await sb.rpc('contratos_equipo');if(!error)CTRS=data||[]}catch(e){}try{window.WA&&window.WA.init()}catch(e){}}
   let num=null;try{num=sessionStorage.getItem('vigia_open');sessionStorage.removeItem('vigia_open')}catch(e){}
   if(num){const t=T.find(x=>x.numero===num);if(t){view='det';det=t;window.appShow&&window.appShow('tk');openDet(t.id)}else toast(`No tienes acceso al ticket ${num} con esta cuenta`)}},
  open(mode){if(staff&&ready)try{Promise.resolve(sb.rpc('contratos_equipo')).then(r=>{if(r&&!r.error)CTRS=r.data||[]}).catch(()=>{})}catch(e){}if(mode==='cli')view='cli';else if(mode==='tickets'&&view==='cli')view='list';if(!ready)return;render();if(mode==='cli')loadAll().then(()=>{if(view==='cli')render()}).catch(()=>{});clearInterval(poll);poll=setInterval(async()=>{if($('#v-tk').hidden){clearInterval(poll);return}if(view!=='list')return;try{await loadAll();renderList()}catch(e){}},60000)},
  counts(){return T.filter(t=>ABIERTOS.includes(t.estado)).length},
+ async abrir(id){try{await loadAll()}catch(e){}const t=T.find(x=>x.id===id);if(!t)return;view='det';det=t;window.appShow&&window.appShow('tk');render();openDet(id)},
+ refrescar(){if(view==='wa'||view==='list'||view==='det')subnav()},
+ vista(v){view=v;render()},
  async desdePresupuesto(o){if(!staff)throw new Error('Solo el equipo técnico puede crear tickets de trabajo');
   const txt=(o.obra||'')+' '+(o.titulo||''),cat=/c[aá]mara|cctv|dvr|nvr|video/i.test(txt)?'Cámaras / CCTV':/alarma|sensor|sirena|panel/i.test(txt)?'Alarma':/red\b|wi-?fi|router|switch|cableado/i.test(txt)?'Red / Wi-Fi':/acceso|cerradura|lector|biom/i.test(txt)?'Control de acceso':'Soporte IT';
   const row={tipo:'R',titulo:o.titulo,descripcion:o.descripcion||null,categoria:cat,prioridad:'media',presupuesto:o.num,cliente_id:o.cliente_id||null,contacto_id:o.contacto_id||null,cliente_nombre:o.cliente_nombre||null,destinatarios:o.contacto_id?[Number(o.contacto_id)]:[]};
@@ -1367,6 +1441,115 @@ window.TK={async init(profile){sb=window.sbClient;P=profile;staff=!!P&&['admin',
  async ver(numero){if(!ready)await new Promise(ok=>{const i=setInterval(()=>{if(ready){clearInterval(i);ok()}},100)});let t=T.find(x=>x.numero===numero);if(!t){try{await loadAll()}catch(e){}t=T.find(x=>x.numero===numero)}if(!t){toast(`No tienes acceso al ticket ${numero}`);return}window.appShow&&window.appShow('tk');view='det';openDet(t.id)}};
 }
 
+</script>
+<script>
+// WhatsApp: botones (sin configurar), configuración de la API de Meta, avisos por contacto y bandeja de conversaciones
+window.WA=(()=>{const $=s=>document.querySelector(s),sb=()=>window.sbClient,esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let EST=null,PEND=0,saved=null,BAND={filtro:'sin',abierto:'',datos:null};
+const toast=m=>(window.appRes&&window.appRes.toast?window.appRes.toast(m):alert(m));
+// 099 123 456 → 59899123456 (Uruguay por defecto; con 00 o + se respeta el país)
+const norm=t=>{let d=String(t??'').replace(/\D/g,'');if(!d)return'';if(d.startsWith('00'))d=d.slice(2);else if(d.length===9&&d.startsWith('09'))d='598'+d.slice(1);else if(d.length===8&&/^[924]/.test(d))d='598'+d;return d.length>=8?d:''};
+const fmt=n=>{n=String(n||'');return n.startsWith('598')&&n.length===11?`+598 ${n.slice(3,5)} ${n.slice(5,8)} ${n.slice(8)}`:n?'+'+n:''};
+const link=(n,txt)=>`https://wa.me/${norm(n)}${txt?'?text='+encodeURIComponent(txt):''}`;
+const ICO='<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" style="vertical-align:-3px"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2c-1.5 0-3-.4-4.3-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.8-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2c0 1.3.9 2.5 1 2.7.1.2 1.8 2.8 4.4 3.9 1.6.7 2.3.8 3.1.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.1-1.2l-.4-.2Z"/></svg>';
+async function estado(force){if(EST&&!force)return EST;try{const{data,error}=await sb().rpc('wa_estado');EST=error?{db:false}:{db:true,...(data||{})}}catch(e){EST={db:false}}return EST}
+async function contar(){try{const{count}=await sb().from('wa_mensajes').select('id',{count:'exact',head:true}).eq('direccion','in').is('ticket_id',null).eq('archivado',false);PEND=count||0}catch(e){PEND=0}}
+async function init(){const P=window.PROFILE;if(!P||!['admin','tecnico'].includes(P.rol)||!sb())return;await estado(true);if(EST.db)await contar();window.TK&&window.TK.refrescar&&window.TK.refrescar()}
+async function fn(body){const{data,error}=await sb().functions.invoke('whatsapp',{body});let r=data;if(error){try{r=await error.context.json()}catch(e){r={ok:false,error:/Failed to send|not found|404/i.test(error.message)?'No se encontró la función «whatsapp». Créala en Supabase → Edge Functions (ver README).':error.message}}}return r||{ok:false,error:'Sin respuesta'}}
+
+// ----- botón en el ticket: abre WhatsApp con el mensaje escrito (sirve sin configurar nada) -----
+function botonTicket(t,CON,CLI){const ks=(CON||[]).filter(k=>(t.destinatarios||[]).includes(k.id)&&norm(k.telefono));
+ const n=t.wa_numero||(ks[0]&&norm(ks[0].telefono))||norm(((CLI||[]).find(c=>c.id===t.cliente_id)||{}).telefono);if(!n)return'';
+ const nombre=t.wa_numero?(t.wa_nombre||''):(ks[0]&&ks[0].nombre)||'';
+ const txt=`Hola${nombre?' '+nombre.split(' ')[0]:''}, te escribimos de ${(window.appRes&&window.appRes.S().empresa)||'Velia'} por el ticket ${t.numero} «${t.titulo}».`;
+ return ` <a class="btn wabtn" href="${esc(link(n,txt))}" target="_blank" rel="noopener" title="Abre WhatsApp con ${esc(fmt(n))} y el mensaje escrito" data-wame="${esc(n)}">${ICO} WhatsApp</a>`}
+document.addEventListener('click',e=>{const a=e.target.closest('a[data-wame]');if(!a)return;const ta=document.querySelector('#d-com');if(ta&&ta.value.trim()){const u=new URL(a.href);u.searchParams.set('text',u.searchParams.get('text')+'\n\n'+ta.value.trim());a.href=u.toString()}});
+// casilla «avisar por WhatsApp» del contacto
+function chkContacto(k){if(!EST||!EST.db)return'';const ok=k&&k.wa_avisos;return`<label class="wachk" title="Recibe por WhatsApp los avisos de sus tickets y los presupuestos"><input type="checkbox" ${k?'data-kf':'data-kn'}="wa_avisos"${ok?' checked':''}> Avisos por WhatsApp</label>${k&&norm(k.telefono)?` <a class="wame" href="${esc(link(k.telefono))}" target="_blank" rel="noopener" title="Abrir chat">${ICO}</a>`:''}`}
+
+// ----- Mi cuenta: avisos por WhatsApp para el equipo -----
+function miBox(){const box=$('#mi-wa'),P=window.PROFILE;if(!box)return;if(!P||!['admin','tecnico'].includes(P.rol)||!EST||!EST.db){box.innerHTML='';return}
+ box.innerHTML=`<div class="miwa"><h3 style="margin:18px 0 6px">${ICO} Avisos por WhatsApp</h3><p class="mut" style="font-size:14px;margin:0 0 6px">Te avisamos al celular cuando un cliente abre un ticket, escribe en uno tuyo o te asignan uno${EST.activo?'':' (cuando el administrador active WhatsApp)'}.</p>
+ <div class="row"><label>Tu celular<input id="mw-num" type="tel" value="${esc(P.whatsapp||'')}" placeholder="Ej.: 099 123 456"></label><label class="wachk" style="align-self:end"><input type="checkbox" id="mw-on"${P.wa_avisos?' checked':''}> Avisarme por WhatsApp</label></div>
+ <div class="bar"><button type="button" data-wa="mi">Guardar</button></div></div>`}
+async function guardarMi(){const P=window.PROFILE,num=$('#mw-num').value.trim(),on=$('#mw-on').checked;if(on&&!norm(num))return toast('Escribe tu celular');
+ const{error}=await sb().from('profiles').update({whatsapp:num||null,wa_avisos:on}).eq('id',P.id);if(error)return toast('No se pudo guardar: '+error.message);P.whatsapp=num||null;P.wa_avisos=on;toast(on?'Listo: te avisamos por WhatsApp al '+fmt(norm(num)):'Avisos por WhatsApp desactivados')}
+
+// ----- Mi empresa → WhatsApp (administrador) -----
+const PL={cli:['velia_ticket_cliente','Hola {{1}}, hay novedades en tu ticket {{2}}: {{3}}. Podés verlo en {{4}} o responder este mensaje.'],
+ eq:['velia_aviso_equipo','📌 Aviso de Velia: {{1}}\nDetalle: {{2}}\nPodés abrirlo en la app: {{3}}\nEste es un aviso automático para el equipo.'],
+ pre:['velia_presupuesto','Hola {{1}}, te enviamos el presupuesto Nº {{2}} por {{3}}. Podés verlo y aprobarlo acá: {{4}}\nCualquier consulta, respondé este mensaje.']};
+const BIEN='Hola {nombre} 👋 Somos {empresa}. ¿En qué te podemos ayudar?\n\nElegí una opción (o respondé 1, 2 o 3):\n1️⃣ *Soporte*: algo no funciona\n2️⃣ *Requerimiento*: un pedido o cambio\n3️⃣ *Presupuesto*: cotizar un trabajo';
+const msg=(t,ok)=>{const m=$('#wa-msg');if(!m)return;m.textContent=t||'';m.style.color=ok===false?'#c0392b':ok?'#0f7a5c':''};
+const fdt=d=>{try{return new Date(d).toLocaleString('es-UY',{dateStyle:'short',timeStyle:'short'})}catch(e){return d}};
+async function cargarCfg(){const box=$('#waBox'),P=window.PROFILE;if(!box)return;box.hidden=!(P&&P.rol==='admin');miBox();if(box.hidden||!sb())return;
+ $('#wa-url').textContent=((window.SB_CFG&&window.SB_CFG.url)||'')+'/functions/v1/whatsapp';
+ $('#wa-pls').innerHTML=Object.entries(PL).map(([k,[n,t]])=>`<div class="wapl"><b>${n}</b> <button type="button" data-wa="cp" data-t="${esc(t)}" style="min-height:30px">Copiar texto</button><pre>${esc(t)}</pre></div>`).join('');
+ if(!$('#wa-to').value)$('#wa-to').value=P.whatsapp||'';
+ const{data,error}=await sb().rpc('wa_config');if(error){msg(/wa_config|schema cache|does not exist/i.test(error.message)?'Falta actualizar la base de datos: ejecuta el supabase-instalar.sql nuevo.':'No se pudo leer la configuración: '+error.message,false);return}
+ saved=data||{};const c=saved;$('#wa-act').value=c.wa_activo==='si'?'si':'no';$('#wa-modo').value=c.wa_modo==='bandeja'?'bandeja':'asistente';$('#wa-num').value=c.wa_numero||'';$('#wa-pid').value=c.wa_phone_id||'';
+ $('#wa-ver').value=c.wa_verify||('velia-'+crypto.getRandomValues(new Uint32Array(2)).join('').slice(0,14));$('#wa-idi').value=c.wa_idioma||'es';$('#wa-est').value=c.wa_avisar_estados==='no'?'no':'si';
+ $('#wa-pl-cli').value=c.wa_pl_cliente||'';$('#wa-pl-eq').value=c.wa_pl_equipo||'';$('#wa-pl-pre').value=c.wa_pl_presupuesto||'';$('#wa-bien').value=c.wa_bienvenida||BIEN;
+ $('#wa-tok').value='';$('#wa-tok').placeholder=c.tiene_token?'•••••••• guardado (vacío = mantener)':'Token del usuario del sistema';
+ $('#wa-sec').value='';$('#wa-sec').placeholder=c.tiene_secret?'•••••••• guardada (vacío = mantener)':'Para verificar que los mensajes vienen de Meta';
+ const st=$('#wa-state');st.innerHTML=c.wa_activo==='si'&&c.tiene_token&&c.wa_phone_id?`<b style="color:#0f7a5c">● Activo</b> · ${c.wa_modo==='bandeja'?'los mensajes quedan en la bandeja':'el asistente crea los tickets'}${c.wa_actualizado?' · actualizado '+fdt(c.wa_actualizado):''}`:c.tiene_token?'<b>Configurado pero desactivado.</b> Solo funcionan los botones de WhatsApp.':'<b>Sin configurar.</b> Funcionan los botones que abren WhatsApp con el mensaje escrito.';msg('')}
+async function guardarCfg(){const act=$('#wa-act').value,pid=$('#wa-pid').value.trim().replace(/\s/g,''),tok=$('#wa-tok').value.trim();
+ if(act==='si'&&(!pid||!(tok||saved&&saved.tiene_token)))return msg('Para activar, completa el identificador del número y el token.',false);
+ if(pid&&!/^\d{6,}$/.test(pid))return msg('El identificador del número son solo dígitos (Phone number ID, no el número de teléfono).',false);
+ const empresa=(window.appRes&&window.appRes.S().empresa)||'Velia';
+ const cfg={wa_activo:act,wa_modo:$('#wa-modo').value,wa_numero:$('#wa-num').value.trim(),wa_phone_id:pid,wa_verify:$('#wa-ver').value.trim(),wa_idioma:$('#wa-idi').value,wa_avisar_estados:$('#wa-est').value,
+  wa_pl_cliente:$('#wa-pl-cli').value.trim(),wa_pl_equipo:$('#wa-pl-eq').value.trim(),wa_pl_presupuesto:$('#wa-pl-pre').value.trim(),wa_bienvenida:$('#wa-bien').value.trim()===BIEN?'':$('#wa-bien').value.trim(),wa_empresa:empresa,wa_token:tok,wa_app_secret:$('#wa-sec').value.trim()};
+ msg('Guardando…');const{error}=await sb().rpc('wa_guardar',{cfg});if(error)return msg('No se pudo guardar: '+error.message,false);await cargarCfg();await estado(true);msg('Configuración de WhatsApp guardada.',true)}
+async function probar(){const to=norm($('#wa-to').value);if(!to)return msg('Escribe tu celular para la prueba.',false);msg('Enviando la plantilla de aviso al equipo a '+fmt(to)+'…');
+ const r=await fn({accion:'wa_probar',numero:to});r.ok?msg('Prueba enviada: revisá WhatsApp en '+fmt(to)+'. Si no llega, revisá que la plantilla «'+($('#wa-pl-eq').value.trim()||PL.eq[0])+'» esté aprobada.',true):msg('La prueba falló: '+r.error,false)}
+
+// ----- Bandeja de WhatsApp (pestaña dentro de Tickets) -----
+async function cargarBandeja(){const[m,c,t]=await Promise.all([sb().from('wa_mensajes').select('*').order('created_at',{ascending:false}).limit(600),sb().from('contactos').select('id,nombre,telefono,cliente_id,email'),sb().from('tickets').select('id,numero,titulo,estado,cliente_id,contacto_id,destinatarios,wa_numero').in('estado',['nuevo','en_curso','en_espera']).order('updated_at',{ascending:false}).limit(500)]);
+ if(m.error)throw m.error;const cl=(await sb().from('clientes').select('id,nombre')).data||[];
+ const con=(c.data||[]).map(k=>({...k,n:norm(k.telefono),emp:(cl.find(x=>x.id===k.cliente_id)||{}).nombre||''}));
+ const G={};for(const x of (m.data||[]).slice().reverse()){(G[x.numero]=G[x.numero]||{numero:x.numero,nombre:'',msgs:[]}).msgs.push(x);if(x.nombre)G[x.numero].nombre=x.nombre}
+ const L=Object.values(G).map(g=>{const k=con.find(z=>z.n===g.numero);const pend=g.msgs.filter(x=>x.direccion==='in'&&!x.ticket_id&&!x.archivado).length;const ult=g.msgs[g.msgs.length-1];
+  const ultIn=[...g.msgs].reverse().find(x=>x.direccion==='in');
+  const tks=(t.data||[]).filter(z=>z.wa_numero===g.numero||(k&&((k.cliente_id&&z.cliente_id===k.cliente_id)||z.contacto_id===k.id||(z.destinatarios||[]).includes(k.id))));
+  return{...g,k,pend,ult,ventana:ultIn&&Date.now()-new Date(ultIn.created_at)<23.5*3600e3,tks}}).sort((a,b)=>new Date(b.ult.created_at)-new Date(a.ult.created_at));
+ BAND.datos=L;PEND=L.reduce((s,g)=>s+g.pend,0)}
+function hora(d){const x=new Date(d),h=new Date();return x.toDateString()===h.toDateString()?x.toLocaleTimeString('es-UY',{hour:'2-digit',minute:'2-digit'}):x.toLocaleDateString('es-UY',{day:'2-digit',month:'2-digit'})+' '+x.toLocaleTimeString('es-UY',{hour:'2-digit',minute:'2-digit'})}
+async function bandeja(B){if(!EST)await estado();
+ if(!EST.db){B.innerHTML='<p class="note">Falta actualizar la base de datos: ejecuta el supabase-instalar.sql nuevo.</p>';return}
+ if(!BAND.datos){B.innerHTML='<p class="mut">Cargando conversaciones…</p>';try{await cargarBandeja()}catch(e){B.innerHTML=`<p class="note">No se pudo cargar la bandeja: ${esc(e.message||e)}</p>`;return}}
+ const L=BAND.datos.filter(g=>BAND.filtro==='todas'||g.pend);
+ B.innerHTML=`<div class="wahead">${EST.activo?`<span class="wast on">● WhatsApp activo</span> <span class="mut small">${EST.modo==='bandeja'?'Modo bandeja: los mensajes esperan acá a que el equipo cree el ticket.':'El asistente crea los tickets solo. Acá quedan los mensajes que no llegaron a un ticket.'}</span>`:`<span class="wast">○ WhatsApp sin activar</span> <span class="mut small">Cuando el administrador lo active en Mi empresa → WhatsApp, acá vas a ver los mensajes de los clientes. Mientras tanto podés importar un chat exportado al crear un ticket.</span>`}</div>
+ <div class="bar"><select id="wa-fil" style="width:auto;margin:0" aria-label="Mostrar">${[['sin','Sin ticket'],['todas','Todas las conversaciones']].map(([v,t])=>`<option value="${v}"${BAND.filtro===v?' selected':''}>${t}</option>`).join('')}</select><button data-wa="recargar">Actualizar</button></div>
+ ${L.length?L.map(g=>convH(g)).join(''):`<p class="empty2">${BAND.filtro==='sin'?'No hay mensajes esperando: todo está en tickets.':'Todavía no llegaron mensajes de WhatsApp.'}</p>`}`;
+ window.TK&&window.TK.refrescar&&window.TK.refrescar()}
+function convH(g){const open=BAND.abierto===g.numero,nom=g.k?`${g.k.nombre||g.nombre}${g.k.emp?' · '+g.k.emp:''}`:(g.nombre||'Sin nombre');
+ const ultT=g.ult.texto||(g.ult.adjuntos&&g.ult.adjuntos.length?'📎 archivo':'');
+ return`<details class="wac"${open?' open':''} data-num="${esc(g.numero)}"><summary><span class="waav">${esc((nom||'?').slice(0,1).toUpperCase())}</span><span class="wan"><b>${esc(nom)}</b><span class="mut small">${esc(fmt(g.numero))}${g.k?'':' · contacto desconocido'}</span><span class="wal">${g.ult.direccion==='out'?'↪ ':''}${esc(ultT.slice(0,90))}</span></span><span class="wat"><span class="mut small">${esc(hora(g.ult.created_at))}</span>${g.pend?`<span class="wab">${g.pend}</span>`:''}</span></summary>
+ ${open?convBody(g):''}</details>`}
+function convBody(g){const libres=g.msgs.filter(x=>x.direccion==='in'&&!x.ticket_id&&!x.archivado);
+ return`<div class="wamsgs">${g.msgs.slice(-80).map(x=>`<div class="wam ${x.direccion}">${x.direccion==='in'&&!x.ticket_id&&!x.archivado?`<input type="checkbox" class="wasel" value="${x.id}" checked aria-label="Elegir mensaje">`:''}<div class="wab2"><div class="wtx">${esc(x.texto||'')}${(x.adjuntos||[]).map(a=>`<button type="button" class="waadj" data-wa="adj" data-p="${esc(a.path)}">📎 ${esc(a.nombre||'archivo')}</button>`).join('')}</div><div class="wmeta">${esc(hora(x.created_at))}${x.direccion==='out'&&x.estado?' · '+esc({enviado:'enviado',sent:'enviado',delivered:'entregado',read:'leído',failed:'falló',error:'error'}[x.estado]||x.estado):''}${x.error?' · '+esc(x.error):''}${x.ticket_id?` · <a href="#" data-wa="vertk" data-id="${x.ticket_id}">ticket</a>`:''}</div></div></div>`).join('')}</div>
+ ${libres.length?`<div class="waact"><b>${libres.length} mensaje${libres.length>1?'s':''} sin ticket</b> (marcados arriba)
+  <div class="row"><label>Tipo<select class="wa-tipo"><option value="I">Incidente (soporte)</option><option value="R">Requerimiento</option><option value="P">Presupuesto</option></select></label><label>Título (opcional)<input class="wa-tit" placeholder="Se usa el primer mensaje si lo dejás vacío"></label></div>
+  ${EST.activo?'<label class="wachk"><input type="checkbox" class="wa-avi" checked> Avisarle al cliente el número de ticket por WhatsApp</label>':''}
+  <div class="bar"><button class="pri" data-wa="crear">Crear ticket</button>${g.tks.length?`<select class="wa-tk" style="width:auto;margin:0" aria-label="Ticket">${g.tks.map(t=>`<option value="${t.id}">${esc(t.numero)} · ${esc(t.titulo.slice(0,40))}</option>`).join('')}</select><button data-wa="sumar">Sumar al ticket</button>`:''}<button data-wa="archivar">Archivar</button></div></div>`:''}
+ <div class="waresp">${EST.activo&&g.ventana?`<label>Responder por WhatsApp<textarea class="wa-txt" rows="2" placeholder="Se envía desde el número de la empresa"></textarea></label><div class="bar"><button data-wa="resp">Enviar</button><a class="btn" href="${esc(link(g.numero))}" target="_blank" rel="noopener">${ICO} Abrir en WhatsApp</a></div>`:`<div class="bar"><a class="btn wabtn" href="${esc(link(g.numero))}" target="_blank" rel="noopener">${ICO} Abrir chat en WhatsApp</a>${EST.activo?'<span class="mut small">Pasaron más de 24 h desde su último mensaje: WhatsApp solo deja escribirle con una plantilla. Creá o abrí un ticket y respondé desde ahí.</span>':''}</div>`}</div>`}
+async function accion(b){const k=b.dataset.wa;
+ if(k==='mi')return guardarMi();if(k==='guardar')return guardarCfg();if(k==='probar')return probar();
+ if(k==='copiar'){navigator.clipboard&&navigator.clipboard.writeText($('#wa-url').textContent);return toast('Dirección copiada')}
+ if(k==='cp'){navigator.clipboard&&navigator.clipboard.writeText(b.dataset.t);return toast('Texto de la plantilla copiado')}
+ if(k==='recargar'){BAND.datos=null;return bandeja($('#tkbody'))}
+ if(k==='adj'){const{data,error}=await sb().storage.from('tickets').createSignedUrl(b.dataset.p,300);if(error)return toast('No se pudo abrir el archivo');return window.open(data.signedUrl,'_blank','noopener')}
+ if(k==='vertk'){return window.TK&&window.TK.abrir(Number(b.dataset.id))}
+ const box=b.closest('.wac');if(!box)return;const num=box.dataset.num,g=BAND.datos.find(x=>x.numero===num);const ids=[...box.querySelectorAll('.wasel:checked')].map(i=>Number(i.value));
+ if(k==='crear'||k==='sumar'){if(!ids.length)return toast('Marcá al menos un mensaje');
+  const r=await fn(k==='crear'?{accion:'wa_ticket',ids,tipo:box.querySelector('.wa-tipo').value,titulo:box.querySelector('.wa-tit').value.trim(),avisar:!!box.querySelector('.wa-avi:checked')}:{accion:'wa_ticket',ids,ticket_id:Number(box.querySelector('.wa-tk').value)});
+  if(!r.ok)return toast('No se pudo: '+r.error);toast(k==='crear'?'Ticket '+r.numero+' creado':'Mensajes sumados al '+r.numero);BAND.datos=null;await cargarBandeja();return window.TK&&window.TK.abrir(r.id)}
+ if(k==='archivar'){if(!ids.length)return toast('Marcá al menos un mensaje');const{error}=await sb().from('wa_mensajes').update({archivado:true}).in('id',ids);if(error)return toast('No se pudo archivar: '+error.message);BAND.datos=null;return bandeja($('#tkbody'))}
+ if(k==='resp'){const t=box.querySelector('.wa-txt').value.trim();if(!t)return toast('Escribí la respuesta');const r=await fn({accion:'wa_responder',numero:num,texto:t});if(!r.ok)return toast(r.error);toast('Respuesta enviada por WhatsApp');BAND.datos=null;return bandeja($('#tkbody'))}}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-wa]');if(!b)return;e.preventDefault();if(b.disabled)return;b.disabled=true;Promise.resolve(accion(b)).catch(x=>toast(String(x.message||x))).finally(()=>b.disabled=false)});
+document.addEventListener('toggle',e=>{const d=e.target;if(!(d.matches&&d.matches('details.wac')))return;if(d.open){BAND.abierto=d.dataset.num;const g=(BAND.datos||[]).find(x=>x.numero===d.dataset.num);if(g&&!d.querySelector('.wamsgs')){d.insertAdjacentHTML('beforeend',convBody(g));const m=d.querySelector('.wamsgs');if(m)m.scrollTop=m.scrollHeight}}else if(BAND.abierto===d.dataset.num)BAND.abierto=''},true);
+document.addEventListener('change',e=>{if(e.target.id==='wa-fil'){BAND.filtro=e.target.value;bandeja($('#tkbody'))}});
+return{norm,fmt,link,estado,fn,init,cargarCfg,miBox,bandeja,botonTicket,chkContacto,hay:()=>!!(EST&&EST.db),activo:()=>!!(EST&&EST.activo),pend:()=>PEND,reset(){BAND.datos=null}}})();
 </script>
 <script>
 window.SMTPUI=(()=>{const q=s=>document.querySelector(s),sb=()=>window.sbClient;let saved=null,lastOk='';
@@ -1588,7 +1771,7 @@ window.RES={open,recargar(){cargado=false}};
 
 // ===== Logs (solo administradores) =====
 (()=>{const $=s=>document.querySelector(s);const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const CAT={wiki:'Wiki',contratos:'Contratos',cobros:'Cobros',sesion:'Sesión',ticket:'Ticket',presupuesto:'Presupuesto',resumen:'Resumen',clientes:'Clientes',usuarios:'Usuarios',correo:'Correo',catalogo:'Catálogo',datos:'Datos',app:'Otros'};
+const CAT={whatsapp:'WhatsApp',wiki:'Wiki',contratos:'Contratos',cobros:'Cobros',sesion:'Sesión',ticket:'Ticket',presupuesto:'Presupuesto',resumen:'Resumen',clientes:'Clientes',usuarios:'Usuarios',correo:'Correo',catalogo:'Catálogo',datos:'Datos',app:'Otros'};
 const PAG=200;let FILAS=[],desde=0,usrOk=false;
 const sb=()=>window.sbClient;
 const fh=s=>{const d=new Date(s);return d.toLocaleDateString('es-UY',{day:'2-digit',month:'2-digit',year:'numeric'})+' '+d.toLocaleTimeString('es-UY',{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false})};
@@ -1898,6 +2081,17 @@ window.COB={open(){if(!window.PROFILE||window.PROFILE.rol!=='admin'){$('#cb-st')
 #ct-t{width:100%;border-collapse:collapse}#ct-t th{text-align:left;font-size:13px;color:var(--mut);font-weight:600;border-bottom:1px solid var(--line);padding:8px 6px}#ct-t td{border-bottom:1px solid var(--line);padding:8px 6px;vertical-align:top}#ct-t tr[data-id]{cursor:pointer}#ct-t tr[data-id]:hover{background:var(--mist)}
 .ctvars{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0}.ctvars button{min-height:28px;font:12px ui-monospace,monospace;padding:0 8px;border-radius:6px}
 #ct-txt{font:13px/1.5 ui-monospace,Menlo,monospace;min-height:420px}
+.wac a.btn,.conv a.btn{text-decoration:none;display:inline-flex;align-items:center;gap:6px}.wabtn{background:#25d366!important;border-color:#1ebe5a!important;color:#fff!important;text-decoration:none}.wabtn:hover{background:#1ebe5a!important}
+.wachk{display:flex;align-items:center;gap:6px;font-size:13px;margin-top:4px;color:var(--mut);font-weight:500}.wachk input{width:18px;min-height:18px;margin:0}.wame{color:#1ebe5a;margin-left:4px}
+.viawa{color:#128c4a;font-weight:600}.avi.wa{background:rgba(37,211,102,.1);color:#0b6b3a}.wab{display:inline-block;min-width:20px;padding:0 6px;border-radius:10px;background:#25d366;color:#fff;font-size:12px;font-weight:700;text-align:center;line-height:20px}
+.mdwa{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap;margin:6px 0}.mdwa label{flex:1;min-width:220px;margin:0}
+.wadet{margin:8px 0}.wadet summary{cursor:pointer;font-weight:600}.wapl{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:6px 0}.wapl pre{white-space:pre-wrap;font-size:13px;margin:6px 0 0;font-family:inherit;color:var(--mut)}
+.wahead{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:baseline;margin:10px 0}.wast{font-weight:700;color:var(--mut)}.wast.on{color:#0f9d58}
+.wac{border:1px solid var(--line);border-radius:12px;margin:8px 0;background:var(--card,#fff)}.wac>summary{display:flex;gap:10px;align-items:center;padding:10px 12px;cursor:pointer;list-style:none}.wac>summary::-webkit-details-marker{display:none}
+.waav{flex:none;width:38px;height:38px;border-radius:50%;background:#25d366;color:#fff;display:grid;place-items:center;font-weight:700}.wan{flex:1;min-width:0;display:flex;flex-direction:column}.wal{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px;color:var(--mut)}.wat{display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.wamsgs{max-height:420px;overflow:auto;padding:10px;background:#efeae2;display:flex;flex-direction:column;gap:6px}.wam{display:flex;gap:6px;align-items:flex-start}.wam.out{justify-content:flex-end}.wab2{max-width:78%;background:#fff;border-radius:10px;padding:6px 10px;box-shadow:0 1px 1px rgba(0,0,0,.08)}.wam.out .wab2{background:#d9fdd3}
+.wtx{white-space:pre-wrap;font-size:15px;color:#111}.wmeta{font-size:11px;color:#667;text-align:right;margin-top:2px}.wasel{width:18px;min-height:18px;margin:8px 0 0}.waadj{display:block;margin-top:4px;min-height:30px;font-size:13px}
+.waact,.waresp{padding:10px 12px;border-top:1px solid var(--line)}
 .ctsla{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;font-size:14px;border:1px solid var(--line);border-left:4px solid var(--ac);border-radius:10px;padding:8px 12px;margin:10px 0 0}.ctsla em{font-style:normal}
 </style>
 <script>

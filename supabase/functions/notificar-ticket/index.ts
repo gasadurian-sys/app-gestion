@@ -117,10 +117,10 @@ async function enviar(req: Request, body: Record<string, any>) {
   try {
     await transporte(smtp).sendMail({
       from: smtp.from, replyTo: responderA(smtp), to: para.join(", "), cc: cc.length ? cc.join(", ") : undefined, bcc: cco.length ? cco.join(", ") : undefined, subject: asunto, text: texto,
-      html: `<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.5;color:#111214">${esc(texto).replace(/https:\/\/[^\s<]+/g, (u) => `<a href="${u}" style="color:#0f9d75">${u}</a>`).replace(/\n/g, "<br>")}${boton ? `<p style="margin:22px 0"><a href="${esc(boton.url)}" style="background:#0f9d75;color:#ffffff;text-decoration:none;padding:12px 22px;border-radius:10px;font-weight:bold;display:inline-block">${esc(boton.texto)}</a></p>` : ""}</div>`,
+      html: `<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.5;color:#111214">${esc(texto).replace(/https:\/\/[^\s<]+/g, (u) => `<a href="${u}" style="color:#0f9d75">${u}</a>`).replace(/\n/g, "<br>")}${extra.map((a: any, i: number) => a.inline && /^image\/(png|jpe?g|gif|webp)$/.test(String(a.tipo)) ? `<p style="margin:12px 0 0"><img src="cid:pegada${i}@velia" alt="" style="max-width:100%;height:auto;border-radius:8px"></p>` : "").join("")}${boton ? `<p style="margin:22px 0"><a href="${esc(boton.url)}" style="background:#0f9d75;color:#ffffff;text-decoration:none;padding:12px 22px;border-radius:10px;font-weight:bold;display:inline-block">${esc(boton.texto)}</a></p>` : ""}</div>`,
       attachments: [
         ...(adj ? [{ filename: String(adj.nombre || "Presupuesto.pdf").replace(/[^\w.\- ]+/g, "-").slice(0, 100), content: adj.base64, encoding: "base64", contentType: "application/pdf" }] : []),
-        ...extra.map((a: any, i: number) => ({ filename: nombreArchivo(a.nombre, `adjunto-${i + 1}`), content: a.base64, encoding: "base64", contentType: /^[\w.+-]+\/[\w.+-]+$/.test(String(a.tipo)) ? String(a.tipo) : "application/octet-stream" })),
+        ...extra.map((a: any, i: number) => ({ filename: nombreArchivo(a.nombre, `adjunto-${i + 1}`), content: a.base64, encoding: "base64", contentType: /^[\w.+-]+\/[\w.+-]+$/.test(String(a.tipo)) ? String(a.tipo) : "application/octet-stream", ...(a.inline && /^image\/(png|jpe?g|gif|webp)$/.test(String(a.tipo)) ? { cid: `pegada${i}@velia` } : {}) })),
       ],
     });
     const nArch = (adj ? 1 : 0) + extra.length;
@@ -163,9 +163,124 @@ async function avisoAprobacion(id: number) {
   } catch (e) { return json({ ok: false, error: errorSmtp(e) }); }
 }
 
-type Nota = { id: number; ticket_id: number; autor_id: string | null; autor_nombre: string | null; tipo: string; texto: string; avisado: boolean };
+type Nota = { id: number; ticket_id: number; autor_id: string | null; autor_nombre: string | null; tipo: string; texto: string; avisado: boolean; adjuntos?: any[]; origen?: string | null };
 
-function correo(t: Record<string, any>, n: Nota, paraCliente: boolean, link: string) {
+// ===== WhatsApp (API oficial de Meta; se configura en la app: Mi empresa → WhatsApp) =====
+const waNorm = (t: unknown) => {
+  let d = String(t ?? "").replace(/\D/g, "");
+  if (!d) return "";
+  if (d.startsWith("00")) d = d.slice(2);
+  else if (d.length === 9 && d.startsWith("09")) d = "598" + d.slice(1);
+  else if (d.length === 8 && /^[924]/.test(d)) d = "598" + d;
+  return d;
+};
+const waParam = (t: unknown, max = 300) => String(t ?? "").replace(/\s+/g, " ").trim().slice(0, max) || "-";
+async function waCfg(): Promise<Record<string, string>> { const { data } = await sb.rpc("wa_servicio"); return (data ?? {}) as Record<string, string>; }
+async function waApi(c: Record<string, string>, path: string, body: unknown) {
+  const r = await fetch(`${env("WA_GRAPH_URL", "https://graph.facebook.com")}/${c.wa_version || "v23.0"}/${path}`, { method: "POST", headers: { Authorization: `Bearer ${c.wa_token}`, "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j?.error?.error_data?.details || j?.error?.message || `WhatsApp respondió ${r.status}`);
+  return j;
+}
+async function waSubir(c: Record<string, string>, buf: Uint8Array, tipo: string, nombre: string) {
+  const fd = new FormData();
+  fd.append("messaging_product", "whatsapp"); fd.append("type", tipo);
+  fd.append("file", new Blob([buf], { type: tipo }), nombre);
+  const r = await fetch(`${env("WA_GRAPH_URL", "https://graph.facebook.com")}/${c.wa_version || "v23.0"}/${c.wa_phone_id}/media`, { method: "POST", headers: { Authorization: `Bearer ${c.wa_token}` }, body: fd });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || !j.id) throw new Error(j?.error?.message || "No se pudo subir el archivo a WhatsApp");
+  return String(j.id);
+}
+async function waEnviar(c: Record<string, string>, to: string, msg: Record<string, unknown>, texto: string, ticket: number | null) {
+  try {
+    const j = await waApi(c, `${c.wa_phone_id}/messages`, { messaging_product: "whatsapp", recipient_type: "individual", to, ...msg });
+    await sb.from("wa_mensajes").insert({ wa_id: j?.messages?.[0]?.id ?? null, numero: to, direccion: "out", tipo: String(msg.type), texto, ticket_id: ticket, estado: "enviado" });
+    return "";
+  } catch (e) {
+    const err = String((e as Error).message).slice(0, 200);
+    await sb.from("wa_mensajes").insert({ numero: to, direccion: "out", tipo: String(msg.type), texto, ticket_id: ticket, estado: "error", error: err });
+    return err;
+  }
+}
+// dentro de las 24 h desde el último mensaje del cliente se puede escribir libremente; si no, hace falta una plantilla
+async function waVentana(to: string) {
+  const { data } = await sb.from("wa_mensajes").select("created_at").eq("numero", to).eq("direccion", "in").order("created_at", { ascending: false }).limit(1).maybeSingle();
+  return !!data && Date.now() - new Date(data.created_at).getTime() < 23.5 * 3600_000;
+}
+function waResumen(t: Record<string, any>, n: Nota) {
+  if (n.tipo === "comentario") return `${n.autor_nombre ?? "Velia"} escribió: ${n.texto}`;
+  if (/creado$/.test(n.texto)) return `recibimos tu pedido «${t.titulo}»`;
+  if (/^Estado:/.test(n.texto)) return `el estado ahora es ${ESTADOS[t.estado] ?? t.estado}`;
+  if (/^Asignado a/.test(n.texto)) return `lo atiende ${t.asignado_nombre ?? "nuestro equipo"}`;
+  return n.texto;
+}
+async function avisarWhatsApp(t: Record<string, any>, n: Nota, avisarCliente: boolean, alEquipo: boolean, autorId: string | null, link: string) {
+  const c = await waCfg();
+  if (c.wa_activo !== "si" || !c.wa_token || !c.wa_phone_id) return "";
+  const idioma = c.wa_idioma || "es";
+  const hechos: string[] = [];
+  // al cliente: los contactos del ticket que aceptaron avisos por WhatsApp y quien lo abrió por WhatsApp
+  const desdeWa = n.origen === "whatsapp" || (n.tipo === "evento" && /creado$/.test(n.texto) && t.origen === "whatsapp");
+  const estadoOk = c.wa_avisar_estados !== "no" || n.tipo === "comentario";
+  if (avisarCliente && !desdeWa && estadoOk && !/^Asignado a/.test(n.texto)) {
+    const nums = new Map<string, string>();
+    if (t.destinatarios?.length) {
+      const { data } = await sb.from("contactos").select("nombre,telefono,wa_avisos").in("id", t.destinatarios);
+      for (const k of data ?? []) if (k.wa_avisos && waNorm(k.telefono)) nums.set(waNorm(k.telefono), k.nombre ?? "");
+    }
+    if (t.origen === "whatsapp" && t.wa_numero && !nums.has(t.wa_numero)) nums.set(t.wa_numero, t.wa_nombre ?? "");
+    for (const [to, nombre] of nums) {
+      let err = "";
+      if (await waVentana(to)) {
+        const cuerpo = `*${t.numero}* · ${t.titulo}\n${waResumen(t, n)}\n\nPodés responder por acá o verlo en ${link}`;
+        err = await waEnviar(c, to, { type: "text", text: { body: cuerpo.slice(0, 4000), preview_url: false } }, cuerpo, t.id);
+        // archivos de la conversación (hasta 3)
+        if (!err && n.tipo === "comentario" && Array.isArray(n.adjuntos)) {
+          for (const a of n.adjuntos.slice(0, 3)) {
+            if (!String(a?.path ?? "").startsWith(`${t.id}/pub/`)) continue;
+            try {
+              const { data } = await sb.storage.from("tickets").download(a.path);
+              if (!data) continue;
+              const buf = new Uint8Array(await data.arrayBuffer());
+              if (buf.length > 15_000_000) continue;
+              const tipo = String(a.tipo || "application/octet-stream");
+              const id = await waSubir(c, buf, tipo, String(a.nombre || "archivo"));
+              const img = /^image\/(png|jpe?g)$/.test(tipo);
+              await waEnviar(c, to, img ? { type: "image", image: { id } } : { type: "document", document: { id, filename: String(a.nombre || "archivo") } }, "📎 " + (a.nombre || "archivo"), t.id);
+            } catch (_) { /* el aviso de texto ya salió */ }
+          }
+        }
+      } else {
+        const pl = c.wa_pl_cliente || "velia_ticket_cliente";
+        const params = [waParam((nombre || "").split(" ")[0] || "cliente", 60), waParam(t.numero, 40), waParam(waResumen(t, n)), waParam(link, 500)];
+        err = await waEnviar(c, to, { type: "template", template: { name: pl, language: { code: idioma }, components: [{ type: "body", parameters: params.map((x) => ({ type: "text", text: x })) }] } }, `Plantilla ${pl}: ${params.slice(1, 3).join(" · ")}`, t.id);
+      }
+      hechos.push(`${to}${err ? " (error: " + err + ")" : ""}`);
+      // si el cliente contesta por WhatsApp, su respuesta se suma a este ticket
+      if (!err && ["nuevo", "en_curso", "en_espera"].includes(t.estado)) {
+        try { await sb.from("wa_sesiones").upsert({ numero: to, paso: "ticket", ticket_id: t.id, datos: {}, updated_at: new Date().toISOString() }); } catch (_) { /* */ }
+      }
+    }
+  }
+  // al equipo: el técnico asignado (o los administradores) que pidieron avisos por WhatsApp
+  if (alEquipo) {
+    const q = t.asignado_id ? sb.from("profiles").select("id,whatsapp,wa_avisos").eq("id", t.asignado_id) : sb.from("profiles").select("id,whatsapp,wa_avisos").eq("rol", "admin");
+    const tipo = t.tipo === "I" ? "Incidente" : "Requerimiento";
+    const titulo = n.tipo === "comentario" ? `Mensaje del cliente en ${t.numero}` : /creado$/.test(n.texto) ? `Nuevo ${tipo.toLowerCase()} ${t.numero}` : `Te asignaron el ${t.numero}`;
+    const detalle = `${t.cliente_nombre ?? "Sin cliente"} · ${t.titulo}${n.tipo === "comentario" ? " · " + n.texto : ""}${desdeWa ? " (por WhatsApp)" : ""}`;
+    for (const p of (await q).data ?? []) {
+      const to = waNorm(p.whatsapp);
+      if (!p.wa_avisos || !to || p.id === autorId) continue;
+      const pl = c.wa_pl_equipo || "velia_aviso_equipo";
+      const params = [waParam(titulo, 120), waParam(detalle), waParam(link, 500)];
+      const err = await waEnviar(c, to, { type: "template", template: { name: pl, language: { code: idioma }, components: [{ type: "body", parameters: params.map((x) => ({ type: "text", text: x })) }] } }, `Plantilla ${pl}: ${params[0]}`, t.id);
+      hechos.push(`equipo ${to}${err ? " (error: " + err + ")" : ""}`);
+    }
+  }
+  return hechos.join(", ");
+}
+
+function correo(t: Record<string, any>, n: Nota, paraCliente: boolean, link: string, imgs: { cid: string; nombre: string }[] = []) {
   const tipo = t.tipo === "I" ? "Incidente" : "Requerimiento";
   let titular = "Hay novedades en tu ticket";
   if (n.tipo === "comentario") titular = paraCliente ? `${n.autor_nombre ?? "Velia"} escribió en tu ticket` : `${n.autor_nombre ?? "El cliente"} escribió en el ticket`;
@@ -176,7 +291,8 @@ function correo(t: Record<string, any>, n: Nota, paraCliente: boolean, link: str
   const fila = (k: string, v: string) => `<tr><td style="padding:4px 12px 4px 0;color:#6b7078;font-size:13px">${k}</td><td style="padding:4px 0;font-size:14px;color:#111214"><b>${esc(v)}</b></td></tr>`;
   const cuerpo = n.tipo === "comentario"
     ? `<div style="background:#f3f6f5;border-left:4px solid #0f9d75;padding:12px 14px;border-radius:6px;white-space:pre-wrap;font-size:15px;color:#111214">${esc(n.texto)}</div>`
-    : `<p style="font-size:15px;color:#111214;margin:0">${esc(n.texto)}</p>`;
+    : `<p style="font-size:15px;color:#111214;margin:0">${esc(n.texto)}</p>${/creado$/.test(n.texto) && t.descripcion ? `<div style="background:#f3f6f5;border-left:4px solid #0f9d75;padding:12px 14px;border-radius:6px;white-space:pre-wrap;font-size:15px;color:#111214;margin-top:12px">${esc(t.descripcion)}</div>` : ""}`;
+  const fotos = imgs.map((i) => `<p style="margin:12px 0 0"><img src="cid:${i.cid}" alt="${esc(i.nombre)}" style="max-width:100%;height:auto;border-radius:8px;border:1px solid #dfe5e3"></p>`).join("");
   const html = `<!doctype html><html><body style="margin:0;background:#eef1f2;font-family:Arial,Helvetica,sans-serif">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#eef1f2;padding:24px 12px"><tr><td align="center">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:12px;overflow:hidden">
@@ -185,7 +301,7 @@ function correo(t: Record<string, any>, n: Nota, paraCliente: boolean, link: str
 <p style="margin:0 0 6px"><span style="background:${t.tipo === "I" ? "#d4380d" : "#1d6fd8"};color:#fff;font:bold 13px monospace;padding:3px 8px;border-radius:5px">${esc(t.numero)}</span> <span style="color:#6b7078;font-size:13px">${tipo}</span></p>
 <h1 style="font-size:20px;line-height:1.3;color:#111214;margin:8px 0 4px">${esc(titular)}</h1>
 <p style="font-size:15px;color:#4a5058;margin:0 0 16px">${esc(t.titulo)}</p>
-${cuerpo}
+${cuerpo}${fotos}
 <table role="presentation" cellpadding="0" cellspacing="0" style="margin:18px 0">${fila("Estado", ESTADOS[t.estado] ?? t.estado)}${fila("Prioridad", PRIOS[t.prioridad] ?? t.prioridad)}${fila("Responsable", t.asignado_nombre ?? "Sin asignar")}${t.cliente_nombre ? fila("Empresa", t.cliente_nombre) : ""}</table>
 <p style="margin:22px 0"><a href="${esc(link)}" style="background:#0f9d75;color:#ffffff;text-decoration:none;font-weight:bold;padding:12px 20px;border-radius:8px;display:inline-block">Ver el ticket en el portal</a></p>
 ${paraCliente ? `<p style="font-size:13px;color:#6b7078;margin:0">Si es tu primera vez en el portal, elige «Crear cuenta» con <b>este mismo correo</b>: tu cuenta quedará vinculada a tu empresa automáticamente.</p>` : ""}
@@ -349,7 +465,7 @@ Deno.serve(async (req) => {
 
   // destinatarios del cliente (contactos elegidos en el ticket)
   let clientes: string[] = [];
-  const avisarCliente = (n.tipo === "comentario" && !autorEsCliente) || (n.tipo === "evento" && AL_CLIENTE.test(n.texto));
+  const avisarCliente = (n.tipo === "comentario" && !autorEsCliente && n.origen !== "whatsapp") || (n.tipo === "evento" && AL_CLIENTE.test(n.texto));
   if (avisarCliente && t.destinatarios?.length) {
     const { data } = await sb.from("contactos").select("email").in("id", t.destinatarios);
     clientes = (data ?? []).map((c: { email: string }) => c.email.toLowerCase());
@@ -357,11 +473,18 @@ Deno.serve(async (req) => {
   // equipo: el técnico asignado (o los administradores si no hay) cuando escribe el cliente o se asigna el ticket
   let equipo: string[] = [];
   const asignacion = n.tipo === "evento" && /^Asignado a/.test(n.texto) && t.asignado_id;
-  const delCliente = autorEsCliente && (n.tipo === "comentario" || /creado$/.test(n.texto));
+  const porWa = n.origen === "whatsapp" || (n.tipo === "evento" && /creado$/.test(n.texto) && t.origen === "whatsapp");
+  const delCliente = (autorEsCliente || porWa) && (n.tipo === "comentario" || /creado$/.test(n.texto));
   if (asignacion || delCliente) {
     const q = t.asignado_id ? sb.from("profiles").select("email").eq("id", t.asignado_id) : sb.from("profiles").select("email").eq("rol", "admin");
     equipo = ((await q).data ?? []).map((p: { email: string }) => String(p.email).toLowerCase());
   }
+  // WhatsApp (si está activo): no frena los correos si falla
+  const linkWa = `${env("APP_URL").replace(/\/?$/, "/")}?ticket=${encodeURIComponent(t.numero)}`;
+  try {
+    const wa = await avisarWhatsApp(t, n, avisarCliente, !!(asignacion || delCliente), n.autor_id, linkWa);
+    if (wa) await sb.from("ticket_notas").update({ wa_aviso: wa.slice(0, 500) }).eq("id", n.id);
+  } catch (e) { await anotar(null, "whatsapp", "Error al avisar por WhatsApp en " + t.numero, String((e as Error).message)); }
   // copia de todos los avisos (creación, comentarios, cambios de estado y asignación) a quienes la pidieron
   equipo.push(...await copias());
   clientes = [...new Set(clientes)].filter((e) => e && e !== autorMail);
@@ -376,9 +499,37 @@ Deno.serve(async (req) => {
   const from = smtp.from;
   const link = `${env("APP_URL").replace(/\/?$/, "/")}?ticket=${encodeURIComponent(t.numero)}`;
   const enviados: string[] = [];
+  // archivos adjuntos del mensaje (solo los de la conversación de este ticket, nunca los internos)
+  const attachments: { filename: string; content: Uint8Array; contentType: string; cid?: string }[] = [];
+  let lista: any[] = n.tipo === "comentario" && Array.isArray(n.adjuntos) ? n.adjuntos : [];
+  if (n.tipo === "evento" && /creado$/.test(n.texto)) {
+    // al crear un ticket con archivos, la app los sube justo después: se espera hasta 30 s
+    let tk: any = t;
+    for (let i = 0; i < 15 && tk?.adjuntos_pend; i++) {
+      await new Promise((ok) => setTimeout(ok, 2000));
+      tk = (await sb.from("tickets").select("adjuntos,adjuntos_pend").eq("id", t.id).maybeSingle()).data ?? tk;
+    }
+    lista = Array.isArray(tk?.adjuntos) ? tk.adjuntos : [];
+  }
+  if (lista.length) {
+    let total = 0;
+    for (const a of lista.slice(0, 10)) {
+      const path = String(a?.path ?? "");
+      if (!path.startsWith(`${t.id}/pub/`)) continue;
+      try {
+        const { data } = await sb.storage.from("tickets").download(path);
+        if (!data) continue;
+        const buf = new Uint8Array(await data.arrayBuffer());
+        total += buf.length; if (total > 20_000_000) break;
+        const ct = /^[\w.+-]+\/[\w.+-]+$/.test(String(a.tipo)) ? String(a.tipo) : "application/octet-stream";
+        attachments.push({ filename: String(a.nombre || "adjunto").replace(/[\\/:*?"<>|\r\n]+/g, "-").slice(0, 120), content: buf, contentType: ct, ...(/^image\/(png|jpe?g|gif|webp)$/.test(ct) ? { cid: `img${attachments.length}@velia` } : {}) });
+      } catch (_) { /* si un archivo falla, el aviso sale igual */ }
+    }
+  }
   try {
-    if (clientes.length) { const m = correo(t, n, true, link); await mailer.sendMail({ from, replyTo: responderA(smtp), to: clientes.join(", "), subject: m.asunto, html: m.html, text: m.texto }); enviados.push(...clientes); }
-    if (equipo.length) { const m = correo(t, n, false, link); await mailer.sendMail({ from, replyTo: responderA(smtp), to: equipo.join(", "), subject: m.asunto, html: m.html, text: m.texto }); enviados.push(...equipo); }
+    const imgs = attachments.filter((a) => a.cid).map((a) => ({ cid: a.cid!, nombre: a.filename }));
+    if (clientes.length) { const m = correo(t, n, true, link, imgs); await mailer.sendMail({ from, replyTo: responderA(smtp), to: clientes.join(", "), subject: m.asunto, html: m.html, text: m.texto, attachments }); enviados.push(...clientes); }
+    if (equipo.length) { const m = correo(t, n, false, link, imgs); await mailer.sendMail({ from, replyTo: responderA(smtp), to: equipo.join(", "), subject: m.asunto, html: m.html, text: m.texto, attachments }); enviados.push(...equipo); }
     await sb.from("ticket_notas").update({ avisado: true, aviso: enviados.join(", ") }).eq("id", n.id);
     return new Response("ok");
   } catch (e) {
