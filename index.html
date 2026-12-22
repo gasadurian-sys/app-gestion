@@ -470,14 +470,14 @@ details.emp{padding:0 16px}details.emp>summary{list-style:none;cursor:pointer;di
 <div id="cb-sum" class="cbsum"></div>
 <div class="bar cbf">
 <input type="search" id="cb-q" placeholder="Buscar cliente, concepto, ticket o factura…" aria-label="Buscar cobros">
-<select id="cb-est" aria-label="Estado"><option value="">Todos</option><option value="pend" selected>Pendientes de cobro</option><option value="parc">Cobrados en parte</option><option value="cob">Cobrados</option></select>
+<select id="cb-est" aria-label="Estado"><option value="">Todos</option><option value="deuda" selected>Por cobrar (pendientes y en parte)</option><option value="rojo">Demorados (más de 30 días)</option><option value="pend">Pendientes</option><option value="parc">Cobrados en parte</option><option value="cob">Cobrados</option></select>
 <select id="cb-cli" aria-label="Cliente"><option value="">Todos los clientes</option></select>
 <select id="cb-por" aria-label="Fechas por"><option value="fecha">Fecha del trabajo</option><option value="fecha_cobro">Fecha de cobro</option></select>
 <label class="lgd">Desde<input type="date" id="cb-d"></label><label class="lgd">Hasta<input type="date" id="cb-h"></label>
 </div>
 <div class="bar"><button class="pri" data-cb="nuevo">+ Registrar trabajo</button><button data-cb="xhtml">Exportar HTML</button><button data-cb="xpdf">Exportar PDF</button><button data-cb="xxls">Exportar Excel</button><span id="cb-st" class="mut" style="font-size:14px"></span></div>
 <details id="cb-sug" class="emp"><summary><b>Trabajos sin registrar</b><span class="mut" id="cb-sugn"></span></summary><div class="empb" id="cb-sugl"></div></details>
-<div id="cb-ley" class="semleyw"></div><div class="scroll"><table class="stack" id="cb-t"><thead><tr><th>Fecha</th><th>Cliente</th><th>Concepto</th><th class="n">Importe</th><th class="n">Cobrado</th><th>Estado</th><th>Cobro</th><th></th></tr></thead><tbody></tbody></table></div>
+<div id="cb-ley" class="semleyw"></div><p id="cb-tot" class="mut" style="font-size:14px;margin:4px 0 8px"></p><div class="scroll"><table class="stack" id="cb-t"><thead><tr><th>Fecha</th><th>Cliente</th><th>Concepto</th><th class="n">Importe</th><th class="n">Cobrado</th><th>Estado</th><th>Cobro</th><th></th></tr></thead><tbody></tbody></table></div>
 </section>
 <section id="v-tk" class="view" hidden>
 <div class="sub" id="tksub"></div>
@@ -1651,7 +1651,8 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')abrir(false);if(e.ke
 </form></dialog>
 <style>
 #v-cob,#v-res,#v-log{padding-top:16px}
-.cbsum{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:10px 0}.cbsum div{border:1px solid var(--line);border-radius:12px;padding:10px 14px;background:var(--card)}.cbsum b{display:block;font-size:20px}.cbsum span{font-size:13px;color:var(--mut)}.cbsum .p{border-left:5px solid #d99a00}.cbsum .c{border-left:5px solid #0f9d75}
+.cbsum{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:10px 0}.cbsum button{display:block;text-align:left;height:auto;min-height:0;border:2px solid var(--line);border-radius:12px;padding:10px 14px;background:var(--card);cursor:pointer}.cbsum button:hover{border-color:var(--acd)}.cbsum button.on{border-color:var(--ac);background:var(--mist)}.cbsum b{display:block;font-size:19px;color:var(--ink)}.cbsum span{font-size:13px;color:var(--mut)}.cbsum .p{border-left:6px solid #eab308}.cbsum .r{border-left:6px solid #dc2626}.cbsum .c{border-left:6px solid #16a34a}
+@media(max-width:700px){.cbsum{display:flex;overflow-x:auto;gap:8px;margin:10px -14px;padding:2px 14px 6px;scrollbar-width:none}.cbsum::-webkit-scrollbar{display:none}.cbsum button{flex:0 0 auto;min-width:150px}}
 #cb-t{width:100%;border-collapse:collapse}#cb-t th{text-align:left;font-size:13px;color:var(--mut);font-weight:600;border-bottom:1px solid var(--line);padding:8px 6px}#cb-t td{border-bottom:1px solid var(--line);padding:8px 6px}#cb-t th.n{text-align:right}
 .cbf input[type=search]{flex:1 1 220px}.cbf select{width:auto;flex:0 1 auto}
 #cb-t .n{text-align:right;white-space:nowrap}#cb-t td{vertical-align:top}#cb-t small{display:block;color:var(--mut);font-size:12px}
@@ -1687,14 +1688,17 @@ async function cargar(){const st=$('#cb-st');st.textContent='Cargando…';
  if(r.error){st.textContent='No se pudieron leer los cobros: '+(/cobros|relation|schema cache/i.test(r.error.message)?'falta ejecutar el supabase-instalar.sql nuevo.':r.error.message);return}
  ROWS=r.data||[];CLI=c.data||[];CON=k.data||[];TKS=t.data||[];const s=$('#cb-cli'),v=s.value;s.innerHTML=cliOpts(v,true);s.value=v;st.textContent='';pintar()}
 function filtrados(){const q=$('#cb-q').value.trim().toLowerCase(),e=$('#cb-est').value,cl=$('#cb-cli').value,por=$('#cb-por').value,d=$('#cb-d').value,h=$('#cb-h').value;
- return ROWS.filter(c=>{if(e&&est(c)!==e)return false;if(cl&&cliKey(c)!==cl)return false;const f=c[por];if((d||h)&&!f)return false;if(d&&f<d)return false;if(h&&f>h)return false;
+ return ROWS.filter(c=>{const ec=est(c);if(e==='deuda'){if(ec==='cob')return false}else if(e==='rojo'){if(ec==='cob'||window.SEM.nivel('C',c.fecha)!=='r')return false}else if(e&&ec!==e)return false;if(cl&&cliKey(c)!==cl)return false;const f=c[por];if((d||h)&&!f)return false;if(d&&f<d)return false;if(h&&f>h)return false;
   if(q&&![c.cliente_nombre,c.concepto,c.ticket_numero,c.presupuesto_num,c.factura,c.medio,c.nota].join(' ').toLowerCase().includes(q))return false;return true})}
 const suma=(L,f)=>{const o={};for(const c of L){const v=f(c);if(v)o[c.moneda]=(o[c.moneda]||0)+v}return Object.entries(o).map(([m,v])=>money(m,v)).join(' + ')||'—'};
 function pintar(){const L=filtrados(),pend=ROWS.filter(c=>est(c)!=='cob');
  const ini=new Date();ini.setDate(1);const mes=hoy().slice(0,8)+'01';
- $('#cb-sum').innerHTML=`<div class="p"><b>${esc(suma(pend,c=>N(c.importe)-N(c.cobrado)))}</b><span>Pendiente de cobro (${pend.length} trabajo${pend.length!==1?'s':''})</span></div>
- <div class="c"><b>${esc(suma(ROWS.filter(c=>c.fecha_cobro&&c.fecha_cobro>=mes),c=>N(c.cobrado)))}</b><span>Cobrado este mes</span></div>
- <div><b>${esc(suma(L,c=>N(c.importe)))}</b><span>Importe de la lista (${L.length})</span></div><div><b>${esc(suma(L,c=>N(c.cobrado)))}</b><span>Cobrado de la lista</span></div>`;
+ const deuda=ROWS.filter(c=>est(c)!=='cob'),rojo=deuda.filter(c=>window.SEM.nivel('C',c.fecha)==='r'),cobM=ROWS.filter(c=>c.fecha_cobro&&c.fecha_cobro>=mes),cobT=ROWS.filter(c=>est(c)==='cob');
+ const sel={e:$('#cb-est').value,por:$('#cb-por').value,d:$('#cb-d').value,h:$('#cb-h').value},sinF=!sel.d&&!sel.h;
+ const act={deuda:sel.e==='deuda'&&sinF,rojo:sel.e==='rojo'&&sinF,mes:sel.e===''&&sel.por==='fecha_cobro'&&sel.d===mes&&!sel.h,cob:sel.e==='cob'&&sinF,todo:sel.e===''&&sinF};
+ const saldo=c=>Math.max(0,N(c.importe)-N(c.cobrado)),t=(k,cl,v,n,lb)=>`<button type="button" data-cbf="${k}" class="${cl}${act[k]?' on':''}" aria-pressed="${act[k]?'true':'false'}"><b>${esc(v)}</b><span>${lb} · ${n}</span></button>`;
+ $('#cb-sum').innerHTML=t('deuda','p',suma(deuda,saldo),deuda.length,'Por cobrar')+t('rojo','r',suma(rojo,saldo),rojo.length,'Demorados +30 días')+t('mes','c',suma(cobM,c=>N(c.cobrado)),cobM.length,'Cobrado este mes')+t('cob','c',suma(cobT,c=>N(c.cobrado)),cobT.length,'Cobrados')+t('todo','',suma(ROWS,c=>N(c.importe)),ROWS.length,'Todos');
+ $('#cb-tot').innerHTML=L.length?`Lista: ${L.length} trabajo${L.length!==1?'s':''} · importe <b>${esc(suma(L,c=>N(c.importe)))}</b> · cobrado <b>${esc(suma(L,c=>N(c.cobrado)))}</b> · saldo <b>${esc(suma(L,saldo))}</b>`:'';
  const viejo=new Date();viejo.setDate(viejo.getDate()-30);const vj=viejo.toISOString().slice(0,10);
  $('#cb-t tbody').innerHTML=L.map(c=>{const e=est(c),k=cliKey(c);const sn=e!=='cob'?window.SEM.nivel('C',c.fecha):'';return`<tr data-id="${c.id}" class="e-${e}${sn?' s'+sn:''}"><td class="c1">${fd(c.fecha)}${sn?`<div>${window.SEM.dot('C',c.fecha)}</div>`:''}</td><td class="c2">${esc(c.cliente_nombre||'—')}</td>
  <td class="c3">${esc(c.concepto)}<small>${[c.ticket_numero&&'Ticket '+esc(c.ticket_numero),c.presupuesto_num&&'Presupuesto Nº '+esc(c.presupuesto_num),c.factura&&'Factura '+esc(c.factura)].filter(Boolean).join(' · ')}</small></td>
@@ -1760,6 +1764,10 @@ async function enviarAviso(b){const para=[...$$('[data-avp]:checked').map(x=>x.d
   if(!r||!r.ok)throw new Error((r&&r.error)||'sin respuesta de la función');$('#cb-av').close();toast('Aviso enviado a '+para.join(', '))}
  catch(x){$('#cb-avm').textContent='';toast('No se pudo enviar: '+(x.message||x))}finally{b.disabled=false}}
 document.addEventListener('input',e=>{if(e.target.id==='cb-q')pintar()});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-cbf]');if(!b)return;const k=b.dataset.cbf,mes=hoy().slice(0,8)+'01';
+ $('#cb-d').value='';$('#cb-h').value='';$('#cb-por').value='fecha';
+ if(k==='mes'){$('#cb-est').value='';$('#cb-por').value='fecha_cobro';$('#cb-d').value=mes}else $('#cb-est').value={deuda:'deuda',rojo:'rojo',cob:'cob',todo:''}[k];
+ pintar();try{navigator.vibrate&&navigator.vibrate(8)}catch(x){}document.getElementById('cb-t').scrollIntoView({behavior:'smooth',block:'start'})});
 document.addEventListener('change',e=>{const t=e.target;if(['cb-est','cb-cli','cb-por','cb-d','cb-h'].includes(t.id))pintar();
  if(t.id==='cf-cli')$('#cf-tk').innerHTML=tkOpts(t.value,'');
  if(t.id==='cf-tk'&&t.value){const tk=TKS.find(x=>String(x.id)===t.value);if(tk){if(!$('#cf-con').value)$('#cf-con').value=tk.titulo;const k=cliKey(tk);if(k&&!$('#cf-cli').value)$('#cf-cli').value=k}}
