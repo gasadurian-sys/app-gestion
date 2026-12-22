@@ -1655,6 +1655,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')abrir(false);if(e.ke
 #cb-t{width:100%;border-collapse:collapse}#cb-t th{text-align:left;font-size:13px;color:var(--mut);font-weight:600;border-bottom:1px solid var(--line);padding:8px 6px}#cb-t td{border-bottom:1px solid var(--line);padding:8px 6px}#cb-t th.n{text-align:right}
 .cbf input[type=search]{flex:1 1 220px}.cbf select{width:auto;flex:0 1 auto}
 #cb-t .n{text-align:right;white-space:nowrap}#cb-t td{vertical-align:top}#cb-t small{display:block;color:var(--mut);font-size:12px}
+.cbdel{font-size:14px}
 .cbe{font-size:12px;font-weight:700;border-radius:6px;padding:2px 8px;white-space:nowrap}.cbe.pend{background:light-dark(#fff3d6,#3a2c05);color:light-dark(#8a5d00,#ffd27a)}.cbe.parc{background:light-dark(#e6efff,#13254a);color:light-dark(#1d4ed8,#9ec0ff)}.cbe.cob{background:light-dark(#e3f6ee,#123a2c);color:light-dark(#0b7a5c,#7fe0bd)}
 
 .cbdlg{width:min(640px,96vw);border:1px solid var(--line);border-radius:16px;padding:18px}.cbcob{border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin:8px 0}.cbcob legend{font-weight:600;padding:0 6px}
@@ -1699,7 +1700,7 @@ function pintar(){const L=filtrados(),pend=ROWS.filter(c=>est(c)!=='cob');
  <td class="c3">${esc(c.concepto)}<small>${[c.ticket_numero&&'Ticket '+esc(c.ticket_numero),c.presupuesto_num&&'Presupuesto Nº '+esc(c.presupuesto_num),c.factura&&'Factura '+esc(c.factura)].filter(Boolean).join(' · ')}</small></td>
  <td class="n c4">${esc(money(c.moneda,c.importe))}</td><td class="n c5">${N(c.cobrado)?esc(money(c.moneda,c.cobrado)):'—'}</td><td class="c6"><span class="cbe ${e}">${ESTT[e]}</span></td>
  <td class="c7">${c.fecha_cobro?fd(c.fecha_cobro):''}${c.medio?`<small>${esc(c.medio)}</small>`:''}</td>
- <td class="c8" style="white-space:nowrap">${e!=='cob'?'<button class="pri" data-cb="cobrar">Cobrar</button> ':''}<button data-cb="editar">Editar</button>${e!=='cob'&&k?' <button data-cb="avisar" title="Enviar al cliente lo que tiene pendiente de pago">Avisar</button>':''}</td></tr>`}).join('')
+ <td class="c8" style="white-space:nowrap">${e!=='cob'?'<button class="pri" data-cb="cobrar">Cobrar</button> ':''}<button data-cb="editar">Editar</button>${e!=='cob'&&k?' <button data-cb="avisar" title="Enviar al cliente lo que tiene pendiente de pago">Avisar</button>':''} <button class="danger cbdel" data-cb="eliminar" title="Eliminar este cobro" aria-label="Eliminar este cobro">Eliminar</button></td></tr>`}).join('')
   ||`<tr><td colspan="8" class="empty2">${ROWS.length?'No hay trabajos con estos filtros.':'Todavía no registraste trabajos. Usa «+ Registrar trabajo» o la lista de trabajos sin registrar.'}</td></tr>`;
  $('#cb-ley').innerHTML=ROWS.some(c=>est(c)!=='cob')?`<b>Pendiente de cobro</b> ${window.SEM.ley('C')}`:'';
  sugerencias()}
@@ -1769,7 +1770,9 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-cb]'
  if(a==='todo'){$('#cf-cob').value=N($('#cf-imp').value);if(!$('#cf-fc').value)$('#cf-fc').value=hoy();return}
  if(a==='nada'){$('#cf-cob').value='';$('#cf-fc').value='';return}
  if(a==='cerrar')return $('#cb-dlg').close();if(a==='guardar')return guardar(b);
- if(a==='borrar'&&edit){if(!confirm('¿Eliminar este registro de cobro? Queda anotado en los Logs.'))return;const{error}=await sb().from('cobros').delete().eq('id',edit.id);if(error)return toast('No se pudo eliminar: '+error.message);$('#cb-dlg').close();toast('Eliminado');return cargar()}
+ if((a==='borrar'&&edit)||(a==='eliminar'&&c)){const x=a==='borrar'?edit:c;
+  if(!confirm(`¿Eliminar este cobro?\n\n${x.cliente_nombre||''} · ${x.concepto}\n${money(x.moneda,x.importe)}${N(x.cobrado)?' (cobrado '+money(x.moneda,x.cobrado)+')':''}\n\nNo se puede deshacer. Queda anotado en los Logs.`))return;
+  b.disabled=true;const{error}=await sb().from('cobros').delete().eq('id',x.id);b.disabled=false;if(error)return toast('No se pudo eliminar: '+error.message);if(a==='borrar')$('#cb-dlg').close();toast('Cobro eliminado');return cargar()}
  if(a==='dtk'){const t=TKS.find(x=>String(x.id)===b.dataset.t);if(t)abrir({fecha:String(t.resuelto_at||t.updated_at||'').slice(0,10)||hoy(),cliente_id:t.cliente_id,contacto_id:t.contacto_id,concepto:t.titulo,ticket_id:t.id});return}
  if(a==='dpre'){const q=A().Q().find(x=>x.id===b.dataset.q);if(!q)return;const k=q.cliente||{},tk=q.ticket?TKS.find(t=>t.numero===q.ticket):null;
   abrir({fecha:q.fecha||hoy(),cliente_id:k.cliente_id||null,contacto_id:k.cliente_id?null:(k.contacto_id||null),concepto:String(q.obra||'Presupuesto Nº '+q.num).split('\n')[0].slice(0,200),presupuesto_num:String(q.num),ticket_id:tk?tk.id:null,moneda:A().MONQ(q)==='UYU'?'UYU':'USD',importe:Math.round(A().tot(q).total*100)/100});return}
