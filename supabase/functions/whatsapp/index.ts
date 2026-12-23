@@ -249,8 +249,10 @@ async function equipo(req: Request) {
   if (!token) return null;
   const { data } = await sb.auth.getUser(token);
   if (!data?.user) return null;
-  const { data: p } = await sb.from("profiles").select("id,rol,nombre,email,permisos").eq("id", data.user.id).maybeSingle();
-  return p && ["admin", "tecnico"].includes(p.rol) ? p : null;
+  const { data: p } = await sb.from("profiles").select("id,rol,nombre,email,permisos,org_id").eq("id", data.user.id).maybeSingle();
+  // WhatsApp es solo de la empresa principal (Velia): un único número para la plataforma
+  const { data: o } = await sb.from("organizaciones").select("id").order("id").limit(1).maybeSingle();
+  return p && ["admin", "tecnico"].includes(p.rol) && Number(p.org_id) === Number(o?.id ?? 1) ? p : null;
 }
 async function anotar(usuario: string | null, accion: string, detalle = "", id: string | null = null) {
   try { await sb.from("registro").insert({ usuario_id: id, usuario: usuario ?? "sistema", categoria: "whatsapp", accion, detalle }); } catch (_) { /* */ }

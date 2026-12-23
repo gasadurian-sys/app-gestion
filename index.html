@@ -94,6 +94,7 @@ h2{font-size:20px;margin:28px 0 10px}
 <button data-a="nav" data-v="wiki">Wiki</button>
 <button data-a="nav" data-v="cat">Catálogo</button>
 <button data-a="nav" data-v="set">Mi empresa</button>
+<button data-a="nav" data-v="org" hidden>Empresas</button>
 <button data-a="nav" data-v="log">Logs</button>
 <button data-a="lock">Salir</button>
 </nav></div></header>
@@ -472,6 +473,12 @@ details.emp{padding:0 16px}details.emp>summary{list-style:none;cursor:pointer;di
 </section>
 <dialog id="rs-pv"><div class="bar" style="justify-content:space-between;margin:0 0 8px"><b id="rs-pvt">Vista previa del resumen</b><button data-rs="pvx">Cerrar</button></div><iframe id="rs-if" title="Vista previa del resumen"></iframe></dialog>
 
+<section id="v-org" class="view" hidden>
+<h2 style="margin-top:0">Empresas · Velia Admin</h2>
+<p class="mut" style="font-size:15px;margin-top:-4px">Empresas que usan el sistema, su plan y sus usuarios. Cada empresa ve solo sus propios datos. Solo lo ve el superadministrador.</p>
+<div id="org-body"><p class="mut">Cargando…</p></div>
+</section>
+
 <section id="v-log" class="view" hidden>
 <h2 style="margin-top:0">Logs: actividad de la herramienta</h2>
 <p class="mut" style="font-size:15px;margin-top:-4px">Ingresos, tickets, presupuestos, correos enviados, cambios de clientes y usuarios. Solo lo ven los administradores. Se guarda poco más de un año.</p>
@@ -650,6 +657,9 @@ async function afterAuth(){
  try{const{data:al}=await sb.auth.mfa.getAuthenticatorAssuranceLevel();if(al&&al.currentLevel==='aal2')await mfaMark(true)}catch(e){}
  const{data:u,error:ue}=await sb.auth.getUser();if(ue)throw ue;UID=u.user.id;EMAIL=u.user.email;
  let pf=null;try{const r=await sb.from('profiles').select('*').eq('id',UID).maybeSingle();if(!r.error)pf=r.data}catch(e){}
+ // multiempresa: una cuenta que fue invitada toma su empresa al entrar; luego se leen el plan y los datos de la empresa
+ if(pf&&!pf.org_id){try{const r=await sb.rpc('invitacion_aceptar');if(r.data&&r.data.ok){const r2=await sb.from('profiles').select('*').eq('id',UID).maybeSingle();if(!r2.error)pf=r2.data}}catch(e){}}
+ try{const r=await sb.rpc('mi_org_info');window.ORG=r.error?null:r.data}catch(e){window.ORG=null}
  window.PROFILE=pf;if(pf&&pf.rol==='cliente'){window.VD={};PENDPW='';return unlock()}
  const{data:row,error}=await sb.from('vaults').select('box').eq('user_id',UID).maybeSingle();if(error){error.message='Al leer tus datos guardados: '+(error.message||'');throw error}
  if(!row){RC=newRC();return view('newvault')}
@@ -895,8 +905,10 @@ function renderSet(){renderMfa();window.SMTPUI&&window.SMTPUI.load();window.WA&&
  $('#logoPv').innerHTML=(S.logo?`<img src="${esc(S.logo)}" alt="Logo">`:'')+`<label class="btn">${S.logo?'Cambiar':'Subir'} logo<input type="file" id="lf" accept="image/*" hidden></label>`+(S.logo?'<button data-a="nologo">Quitar</button>':'')+(S.logo!==LOGO?'<button data-a="deflogo">Usar logo Velia</button>':'')}
 
 function brand(){const h=$('h1.brand');try{localStorage.setItem('vigia_cobrand',S.cobrand?'1':'0')}catch(e){}
- if(S.logo===LOGO){h.classList.add('svgb');h.innerHTML=S.cobrand?BR.co:BR.v;return}
- h.classList.remove('svgb');h.innerHTML=`${S.logo?`<img src="${esc(S.logo)}" alt="">`:''}<span><span>${esc((S.empresa||'Presupuestos').split(/\s[·|-]\s/)[0])}</span><small>Presupuestos</small></span>`}
+ const O=window.ORG,otra=!!(O&&O.org&&O.org!==1);
+ if(S.logo===LOGO&&!otra){h.classList.add('svgb');h.innerHTML=S.cobrand?BR.co:BR.v;return}
+ const lg=S.logo&&!(otra&&S.logo===LOGO)?S.logo:'';
+ h.classList.remove('svgb');h.innerHTML=`${lg?`<img src="${esc(lg)}" alt="">`:''}<span><span>${esc((S.empresa||(otra?O.nombre:'')||'Presupuestos').split(/\s[·|-]\s/)[0])}</span><small>Presupuestos</small></span>`}
 let aprBusy=0;
 async function syncAprob(){const sb=window.sbClient,P=window.PROFILE;if(aprBusy||!sb||!P||!['admin','tecnico'].includes(P.rol))return;aprBusy=1;
  try{const{data,error}=await sb.from('aprobaciones').select('id,numero,estado,respuesta_nombre,respuesta_comentario,respondido_at').in('estado',['aprobado','rechazado']).eq('sincronizado',false).eq('creado_por',P.id);
@@ -1022,7 +1034,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-md]');if(!
  if(k==='send')enviarMail();else if(k==='open'){const go=t=>{$('#mdlg').close();abrirCorreo($('#md-to').value,$('#md-sub').value,t)};
   if($('#md-apr').checked){b.disabled=true;mdMsg('Creando el enlace de aprobación…');crearEnlace().then(l=>go($('#md-body').value+textoEnlace(l))).catch(e=>mdMsg('No se pudo crear el enlace: '+(e.message||e),false)).finally(()=>b.disabled=false)}else go($('#md-body').value)}else $('#mdlg').close()});
 function pcount(){const n=Q.filter(q=>q.estado==='Enviado').length;$$('.pcount').forEach(e=>e.textContent=n?`· ${n} esperando respuesta`:'')}
-function show(v){{const nb=document.querySelector(`#nav [data-v=${v==='list'?'pres':v}]`);if(nb&&nb.hidden&&v!=='tk')v='tk'}brand();const sec=v==='emp'?'tk':v;if(sec==='tk')setTimeout(()=>window.TK&&window.TK.open(v==='emp'?'cli':'tickets'),0);$$('.view').forEach(s=>s.hidden=s.id!=='v-'+sec);$$('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===(v==='list'?'pres':v)));$$('.psub button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));pcount();if(v==='list')renderList();if(v==='cat')renderCat();if(v==='set')renderSet();if(v==='pres'){renderEd();loadDir()}if(v==='pres'||v==='list')syncAprob();if(v==='res'&&window.RES)window.RES.open();if(v==='log'&&window.LOGS)window.LOGS.open();if(v==='cob'&&window.COB)window.COB.open();if(v==='ctr'&&window.CTR)window.CTR.open();if(v==='wiki'&&window.WIKI)window.WIKI.open();window.scrollTo(0,0)}
+function show(v){{const nb=document.querySelector(`#nav [data-v=${v==='list'?'pres':v}]`);if(nb&&nb.hidden&&v!=='tk')v='tk'}brand();const sec=v==='emp'?'tk':v;if(sec==='tk')setTimeout(()=>window.TK&&window.TK.open(v==='emp'?'cli':'tickets'),0);$$('.view').forEach(s=>s.hidden=s.id!=='v-'+sec);$$('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===(v==='list'?'pres':v)));$$('.psub button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));pcount();if(v==='list')renderList();if(v==='cat')renderCat();if(v==='set')renderSet();if(v==='pres'){renderEd();loadDir()}if(v==='pres'||v==='list')syncAprob();if(v==='res'&&window.RES)window.RES.open();if(v==='org'&&window.ORGS)window.ORGS.open();if(v==='log'&&window.LOGS)window.LOGS.open();if(v==='cob'&&window.COB)window.COB.open();if(v==='ctr'&&window.CTR)window.CTR.open();if(v==='wiki'&&window.WIKI)window.WIKI.open();window.scrollTo(0,0)}
 function dupQ(q){const c=JSON.parse(JSON.stringify(q));Object.assign(c,{id:uid(),num:nextNum(),fecha:today(),estado:'Borrador',creado:Date.now()});c.mat.forEach(m=>m.id=uid());c.mo.forEach(m=>m.id=uid());cur=c;persist();show('pres');toast('Copia creada: Nº '+c.num)}
 
 document.addEventListener('input',e=>{const t=e.target,d=t.dataset;
@@ -1108,6 +1120,10 @@ brand();renderEd();
   if(box&&P){const ROL={admin:'Administrador',tecnico:'Técnico',cliente:'Cliente'}[P.rol]||P.rol;
    const acc=P.rol==='admin'?'Todo (incluye usuarios y logs)':P.rol==='cliente'?'Portal de tickets de tu empresa':['Tickets y bitácora',...(P.permisos||[]).map(k=>PERM_TXT[k]).filter(Boolean)].join(' · ');
    box.innerHTML=`<div class="miacc"><div><span>Nombre</span><b>${esc(P.nombre||'—')}</b></div><div><span>Rol</span><b>${esc(ROL)}</b></div><div><span>Acceso</span><b>${esc(acc)}</b></div>${P.rol!=='cliente'?`<div><span>Copia de correos</span><b>${P.copia_correos?'Sí':'No'}</b></div>`:''}</div>${P.rol==='tecnico'?'<p class="mut" style="font-size:14px;margin:4px 0 0">Los permisos los asigna el administrador en Tickets → Usuarios.</p>':''}`}}
+ {const O=window.ORG;
+  if(O&&O.org&&O.plan==='esencial')['ctr','cob','wiki','res'].forEach(v=>{const b=$(`#nav [data-v=${v}]`);if(b)b.hidden=true});
+  const ob=$('#nav [data-v=org]');if(ob)ob.hidden=!(O&&O.superadmin);
+  if(O&&O.org&&O.activa===false){const d=document.createElement('div');d.className='orgaviso';d.textContent='Tu empresa está suspendida. Escríbenos a contacto.datanetuy@gmail.com para reactivarla.';document.querySelector('main').prepend(d)}}
  if(role==='cliente'){['pres','cat','list','emp','res','wiki'].forEach(v=>{const b=$(`#nav [data-v=${v}]`);if(b)b.hidden=true});$$('.staffonly').forEach(e=>e.hidden=true);$('#nav [data-v=set]').textContent='Mi cuenta';show('tk')}}
 };
 </script>
@@ -1321,7 +1337,9 @@ function renderCli(){$('#tkbody').innerHTML=`<div class="tkform"><h3 style="marg
  <p class="mut" style="font-size:14px">Cuando un contacto crea su cuenta en el portal con su mismo correo, queda vinculado a su empresa automáticamente y ve sus tickets.</p>`}
 const partDe=u=>PART().find(c=>c.email===String(u.email||'').toLowerCase());
 function renderUsr(){const cli=[['','— Pendiente (sin autorizar)'],['__part','Particular (sin empresa)'],...CLI.map(c=>[String(c.id),c.nombre]),['__new','+ Crear empresa nueva…']];
- $('#tkbody').innerHTML=`<details class="emp nusr"${USRNEW?' open':''}><summary><b>+ Agregar usuario</b><span class="mut">Invitación por correo o contraseña definida por ti</span></summary><div class="empb">
+ const O=window.ORG,eqN=USR.filter(u=>u.rol==='admin'||u.rol==='tecnico').length;
+ const plan=O&&O.org?`<p class="orgplan">Plan <b>${O.plan==='esencial'?'Esencial':'Completo'}</b> · Usuarios del equipo: <b>${eqN} de ${O.usuarios_max}</b> · Portal de clientes: <b>${O.portal?'incluido':'no incluido'}</b>${eqN>=O.usuarios_max?' · <span style="color:#a15c00">Llegaste al límite: pide ampliar el plan para sumar otro técnico.</span>':''}</p>`:'';
+ $('#tkbody').innerHTML=plan+`<details class="emp nusr"${USRNEW?' open':''}><summary><b>+ Agregar usuario</b><span class="mut">Invitación por correo o contraseña definida por ti</span></summary><div class="empb">
  <div class="row"><label>Correo<input id="nu-mail" type="email" autocomplete="off" placeholder="Correo de la persona"></label><label>Nombre<input id="nu-nom" autocomplete="off" placeholder="Nombre y apellido"></label></div>
  <div class="row"><label>Rol<select id="nu-rol">${opts([['cliente','Cliente'],['tecnico','Técnico'],['admin','Administrador']],'cliente')}</select></label><label id="nu-empL">Empresa<select id="nu-emp">${opts([['__part','Particular (sin empresa)'],...CLI.map(c=>[String(c.id),c.nombre])],'__part')}</select></label></div>
  <div id="nu-permL" hidden><p class="mut" style="font-size:14px;margin:4px 0">El técnico siempre ve <b>Tickets</b> y <b>Mi cuenta</b>. Además puede ver:</p><div class="uperm">${PERMS.map(([k,l])=>`<label><input type="checkbox" data-nperm="${k}"> ${l}</label>`).join('')}</div></div>
@@ -2347,5 +2365,72 @@ window.WIKI={async open(){const P=window.PROFILE;if(!P||!['admin','tecnico'].inc
 })();
 </script>
 <script>if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script>
+<style>
+.orgaviso{background:#fff1ec;color:#8a2a0b;border:1px solid #f6c9b8;border-radius:10px;padding:10px 14px;margin:0 0 14px;font-size:15px}
+.orgplan{background:#e7f6f1;border:1px solid rgba(15,157,117,.3);border-radius:10px;padding:10px 14px;margin:0 0 12px;font-size:15px}
+#org-body .orgs{display:grid;gap:12px}
+#org-body .orgc{border:1px solid #dfe5e3;border-radius:12px;padding:14px;background:#fff}
+#org-body .orgc h3{margin:0 0 4px;font-size:18px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#org-body .chip{font-size:12px;font-weight:600;padding:2px 9px;border-radius:999px;background:#eef1f2;color:#4a5058}
+#org-body .chip.ok{background:#e7f6f1;color:#0b7f5f}#org-body .chip.no{background:#fff1ec;color:#a8330e}
+#org-body .orgk{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:#4a5058;margin:6px 0 10px}
+#org-body .orgf{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;align-items:end}
+#org-body .orgf label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:#4a5058}
+#org-body .orgf .chk{flex-direction:row;align-items:center;gap:8px}
+#org-body .orgacc{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+#org-body .orgnew{border:2px dashed #b9d9cf;border-radius:12px;padding:14px;margin-bottom:16px;background:#f7fbfa}
+#org-body .orgmsg{font-size:14px;margin-top:8px;word-break:break-all}
+</style>
+<script>
+{
+// Velia Admin: alta y planes de las empresas (solo superadministrador; la base valida cada acción)
+const $=s=>document.querySelector(s),esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const PRECIO={esencial:865,completo:1240};
+const cuota=(plan,n)=>'$ '+((PRECIO[plan]||0)*Math.max(2,n)).toLocaleString('es-UY')+' + IVA / mes';
+let L=[];
+async function invoke(body){const sb=window.sbClient;const{data,error}=await sb.functions.invoke('notificar-ticket',{body});let r=data;if(error){try{r=await error.context.json()}catch(e){r={ok:false,error:error.message}}}if(!r||r.ok===false)throw new Error((r&&r.error)||'No se pudo completar');return r}
+async function cargar(){const{data,error}=await window.sbClient.rpc('org_listar');if(error)throw error;L=data||[]}
+function tarjeta(o){return `<div class="orgc" data-org="${o.id}">
+ <h3>${esc(o.nombre)} <span class="chip">${o.plan==='esencial'?'Esencial':'Completo'}</span> <span class="chip ${o.activa?'ok':'no'}">${o.activa?'Activa':'Suspendida'}</span>${o.id===1?' <span class="chip">Principal</span>':''}</h3>
+ <div class="orgk"><span>👥 Equipo: <b>${o.usuarios} de ${o.usuarios_max}</b></span><span>🧑‍💼 Usuarios cliente: <b>${o.clientes}</b></span><span>🎫 Tickets: <b>${o.tickets}</b></span><span>Portal: <b>${o.portal?'sí':'no'}</b></span>${o.invitaciones?`<span>✉️ Invitaciones pendientes: <b>${o.invitaciones}</b></span>`:''}<span>Cuota: <b>${cuota(o.plan,o.usuarios_max)}</b></span></div>
+ ${o.contacto_email?`<div class="mut" style="font-size:13px">Administrador: ${esc(o.contacto_email)}</div>`:''}
+ <details><summary>Editar plan</summary><div class="orgf" style="margin-top:10px">
+  <label>Plan<select data-f="plan"><option value="esencial"${o.plan==='esencial'?' selected':''}>Esencial</option><option value="completo"${o.plan==='completo'?' selected':''}>Completo</option></select></label>
+  <label>Usuarios del equipo<input type="number" min="1" data-f="usuarios_max" value="${o.usuarios_max}"></label>
+  <label class="chk"><input type="checkbox" data-f="portal"${o.portal?' checked':''}> Portal de clientes</label>
+  <label class="chk"><input type="checkbox" data-f="activa"${o.activa?' checked':''}${o.id===1?' disabled':''}> Activa</label>
+  <label style="grid-column:1/-1">Notas<input data-f="notas" value="${esc(o.notas||'')}" placeholder="Forma de pago, contacto, etc."></label>
+ </div><div class="orgacc"><button data-o="guardar">Guardar cambios</button>${o.invitaciones?'<button data-o="reenviar">Reenviar acceso al administrador</button>':''}</div></details>
+ <div class="orgmsg"></div></div>`}
+function pintar(){const B=$('#org-body');
+ B.innerHTML=`<details class="orgnew"><summary><b>+ Dar de alta una empresa</b></summary><div class="orgf" style="margin-top:10px">
+  <label>Nombre de la empresa<input id="on-nom" placeholder="Ej.: Soporte Norte"></label>
+  <label>Correo del administrador<input id="on-mail" type="email" placeholder="admin@empresa.com"></label>
+  <label>Plan<select id="on-plan"><option value="esencial">Esencial · $ 865</option><option value="completo" selected>Completo · $ 1.240</option></select></label>
+  <label>Usuarios del equipo<input id="on-n" type="number" min="2" value="2"></label>
+  <label class="chk"><input id="on-portal" type="checkbox"> Portal de clientes</label>
+ </div><p class="mut" style="font-size:13px;margin:8px 0">Le enviamos al administrador un correo para crear su contraseña. Al entrar queda como administrador de su empresa y puede invitar a su equipo.</p>
+ <div class="orgacc"><button id="on-ok">Crear empresa y enviar acceso</button></div><div class="orgmsg" id="on-msg"></div></details>
+ <div class="orgs">${L.map(tarjeta).join('')||'<p class="mut">Todavía no hay empresas.</p>'}</div>`}
+async function open(){const B=$('#org-body');try{await cargar();pintar()}catch(e){B.innerHTML=`<p class="mut">No se pudo cargar: ${esc(e.message||e)}</p>`}}
+const fin=(m,r)=>{m.innerHTML=r.enviado?'✓ Le enviamos el acceso por correo.':`No se pudo enviar el correo${r.error?' ('+esc(r.error)+')':''}. Pásale este enlace personalmente: <a href="${esc(r.link||'')}">${esc(r.link||'')}</a>`};
+document.addEventListener('click',async e=>{
+ if(e.target.id==='on-ok'){const b=e.target,m=$('#on-msg');const p={nombre:$('#on-nom').value.trim(),admin_email:$('#on-mail').value.trim(),plan:$('#on-plan').value,usuarios_max:Number($('#on-n').value)||2,portal:$('#on-portal').checked};
+  if(!p.nombre)return m.textContent='Escribe el nombre de la empresa.';if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(p.admin_email))return m.textContent='Escribe un correo válido para el administrador.';
+  b.disabled=true;m.textContent='Creando…';
+  try{const{data,error}=await window.sbClient.rpc('org_crear',{p});if(error)throw error;m.textContent='Empresa creada. Enviando el acceso…';
+   let r;try{r=await invoke({accion:'org_invitar',org_id:data.id})}catch(x){r={enviado:false,error:x.message}}
+   await cargar();pintar();const mm=$(`[data-org="${data.id}"] .orgmsg`);if(mm)fin(mm,r)}
+  catch(x){m.textContent=x.message||String(x);b.disabled=false}return}
+ const ob=e.target.closest('[data-o]');if(!ob||!ob.closest('#org-body'))return;
+ const c=ob.closest('[data-org]'),id=Number(c.dataset.org),m=c.querySelector('.orgmsg');
+ if(ob.dataset.o==='guardar'){const p={};c.querySelectorAll('[data-f]').forEach(i=>p[i.dataset.f]=i.type==='checkbox'?i.checked:i.type==='number'?Number(i.value):i.value);if(id===1)delete p.activa;
+  ob.disabled=true;try{const{error}=await window.sbClient.rpc('org_actualizar',{p_id:id,p});if(error)throw error;await cargar();pintar();const mm=$(`[data-org="${id}"] .orgmsg`);if(mm)mm.textContent='✓ Cambios guardados.'}catch(x){m.textContent=x.message||String(x);ob.disabled=false}}
+ if(ob.dataset.o==='reenviar'){ob.disabled=true;m.textContent='Enviando…';try{fin(m,await invoke({accion:'org_invitar',org_id:id}))}catch(x){m.textContent=x.message||String(x)}finally{ob.disabled=false}}
+});
+window.ORGS={open};
+}
+</script>
+
 </body>
 </html>
