@@ -566,7 +566,7 @@ details.prx{border-top:1px solid var(--line);padding:14px 0}.prx summary{cursor:
 <div id="pr-lista"><p class="empty2">Cargando…</p></div>
 <div id="pr-bar" hidden><b id="pr-seln"></b><button type="button" class="pri" data-pr="contactarsel">Contactar marcadas</button><button type="button" data-pr="limpiar">Quitar marcas</button></div>
 <dialog id="pr-dlg" class="mdlg"></dialog>
-<details class="prx"><summary>Textos de presentación</summary><p class="mut">El borrador que se carga al contactar. <code>{empresa}</code> es el nombre, <code>{servicios}</code> la lista de lo que ofrece Velia (primero lo que más le sirve a esa empresa) y <code>{ofrecer}</code> esos servicios en una frase.</p>
+<details class="prx"><summary>Textos de presentación</summary><p class="mut">El borrador que se carga al contactar. <code>{empresa}</code> es el nombre, <code>{servicios}</code> la lista principal (redes, consultoría IT y seguridad informática), <code>{otros}</code> la lista de los demás servicios y <code>{ofrecer}</code> algunos de esos otros en una frase.</p>
 <label>Asunto del correo<input id="pt-a" maxlength="200"></label><label style="margin-top:10px">Correo<textarea id="pt-c" rows="16" maxlength="5000"></textarea></label><label style="margin-top:10px">WhatsApp<textarea id="pt-w" rows="8" maxlength="3000"></textarea></label>
 <div class="bar"><button type="button" class="pri" data-pr="plguardar">Guardar textos</button><button type="button" data-pr="plbase">Volver a los originales</button></div></details>
 <details class="prx"><summary>Cómo se calcula el puntaje</summary><p class="mut">Lo suma el programa con esta tabla fija, no Claude. Cada señal cuenta solo si tiene un hecho con enlace. Sirve para ordenar a quién llamar primero; no predice si va a comprar.</p><ul id="pr-tabla"></ul></details>
@@ -2635,7 +2635,7 @@ const R = (() => {
     pantallas: ['Comunica menús, precios o promociones', 10],
     sinit: ['Señal pública de problema o necesidad de IT', 15],
   };
-  const SERVICIOS = ['Cámaras', 'Alarmas', 'Control de acceso', 'Redes y Wi-Fi', 'Soporte IT', 'Pantallas de publicidad', 'Velia Gestión'];
+  const SERVICIOS = ['Redes y Wi-Fi', 'Consultoría IT', 'Seguridad informática', 'Soporte IT', 'Cámaras', 'Alarmas', 'Control de acceso', 'Pantallas de publicidad', 'Velia Gestión'];
   const ETAPAS = ['Nueva', 'Por contactar', 'Contactada', 'Reunión', 'Presupuestada', 'Ganada', 'Descartada', 'No contactar'];
   const AJUSTES = { contacto: 10, zona: 5, proveedor: -25 };
 
@@ -2756,16 +2756,19 @@ const historial=l=>{const h=cont(l);return h.length?`<h4>Contactos enviados</h4>
 function barra(){for(const id of marcadas)if(!L.some(l=>l.id===id&&l.etapa!=='No contactar'))marcadas.delete(id);const n=marcadas.size;$('#pr-bar').hidden=!n;$('#pr-seln').textContent=`${n} ${n===1?'empresa marcada':'empresas marcadas'}`}
 
 // --- Contactar: borrador con lo que ofrece Velia, revisado y enviado de a una empresa ---
-const OFRECE={'Cámaras':'Cámaras de seguridad Hikvision, para ver en vivo desde el celular','Alarmas':'Alarmas autogestionadas, que manejan ustedes desde una app','Control de acceso':'Control de acceso con tarjeta, código o huella, y videoporteros','Redes y Wi-Fi':'Redes y Wi-Fi: cableado, routers, switches y firewall','Soporte IT':'Soporte informático presencial y remoto, respaldos y mantenimiento mensual','Pantallas de publicidad':'Pantallas de publicidad para mostrar menús, precios y promociones','Velia Gestión':'Velia Gestión: programa de presupuestos, contratos y tickets para empresas de soporte'};
-const FRASE={'Cámaras':'cámaras de seguridad','Alarmas':'alarmas','Control de acceso':'control de acceso','Redes y Wi-Fi':'redes Wi-Fi','Soporte IT':'soporte informático','Pantallas de publicidad':'pantallas de publicidad','Velia Gestión':'un programa de gestión para empresas de soporte'};
-const BASE={correo:{asunto:'Velia: seguridad e informática para {empresa}',texto:`Hola, equipo de {empresa}:
+const OFRECE={'Consultoría IT':'Consultoría IT: relevamiento, diagnóstico y plan de mejoras','Seguridad informática':'Seguridad informática: firewall, antivirus y respaldos para proteger equipos e información','Cámaras':'Cámaras de seguridad Hikvision, para ver en vivo desde el celular','Alarmas':'Alarmas autogestionadas, que manejan ustedes desde una app','Control de acceso':'Control de acceso con tarjeta, código o huella, y videoporteros','Redes y Wi-Fi':'Redes y Wi-Fi: cableado estructurado, routers, switches y cobertura inalámbrica','Soporte IT':'Soporte informático presencial y remoto, con mantenimiento mensual','Pantallas de publicidad':'Pantallas de publicidad para mostrar menús, precios y promociones','Velia Gestión':'Velia Gestión: programa de presupuestos, contratos y tickets para empresas de soporte'};
+const FRASE={'Consultoría IT':'consultoría IT','Seguridad informática':'seguridad informática','Cámaras':'cámaras de seguridad','Alarmas':'alarmas','Control de acceso':'control de acceso','Redes y Wi-Fi':'redes Wi-Fi','Soporte IT':'soporte informático','Pantallas de publicidad':'pantallas de publicidad','Velia Gestión':'un programa de gestión para empresas de soporte'};
+const BASE={correo:{asunto:'Redes, consultoría IT y seguridad informática para {empresa}',texto:`Hola, equipo de {empresa}:
 
-Somos Velia, una empresa uruguaya de seguridad electrónica e informática. Les escribimos porque creemos que podemos ayudarlos con {ofrecer}.
+Somos Velia, una empresa uruguaya de informática y seguridad. Les escribimos para presentarnos y contarles cómo podemos ayudarlos a que la red funcione bien, los sistemas estén ordenados y la información esté protegida.
 
-Esto es lo que hacemos:
+En qué nos especializamos:
 {servicios}
 
-Un mismo equipo se ocupa de todo: primero vemos el lugar, después les pasamos un presupuesto detallado por escrito y, una vez instalado, seguimos dando soporte. Cada pedido se puede seguir en línea.
+También nos encargamos de:
+{otros}
+
+Primero relevamos cómo trabajan hoy y qué necesitan, y después les pasamos una propuesta detallada por escrito. Un mismo equipo se ocupa de todo y cada pedido se puede seguir en línea.
 
 Si les interesa, respondan este correo y coordinamos una visita o una llamada.
 
@@ -2774,17 +2777,19 @@ Velia · Seguridad e IT
 velia.uy · WhatsApp 091 252 737
 
 Si prefieren no recibir más mensajes, respondan este correo y no volvemos a escribirles.`},
-whatsapp:{asunto:'',texto:`Hola, equipo de {empresa}. Somos Velia, una empresa uruguaya de seguridad electrónica e informática. Les escribimos porque creemos que podemos ayudarlos con {ofrecer}.
+whatsapp:{asunto:'',texto:`Hola, equipo de {empresa}. Somos Velia, una empresa uruguaya de informática y seguridad.
 
-Nos encargamos de cámaras, alarmas, control de acceso, redes, soporte informático y pantallas de publicidad, con un solo equipo.
+Trabajamos en redes y Wi-Fi, consultoría IT y seguridad informática (firewall, antivirus y respaldos). También nos encargamos de {ofrecer}.
 
-¿Les sirve que coordinemos una visita o una llamada? Pueden ver más en velia.uy.
+¿Les sirve que coordinemos una visita o una llamada para ver qué necesitan? Pueden conocer más en velia.uy.
 
 Si no les interesa, avísennos y no volvemos a escribirles.`}};
 const plant=c=>PL[c]||BASE[c];
 function verPlantillas(){$('#pt-a').value=plant('correo').asunto;$('#pt-c').value=plant('correo').texto;$('#pt-w').value=plant('whatsapp').texto}
-function rellenar(t,l){const s=(l.servicios||[]).filter(x=>OFRECE[x]),f=(s.length?s:['Cámaras','Alarmas','Soporte IT']).slice(0,3).map(x=>FRASE[x]),orden=[...s,...R.SERVICIOS.filter(x=>!s.includes(x)&&x!=='Velia Gestión')];
- const v={empresa:l.nombre,ofrecer:f.length>1?f.slice(0,-1).join(', ')+' y '+f.at(-1):f[0],servicios:orden.map(x=>'• '+OFRECE[x]).join('\n')};return t.replace(/\{(empresa|ofrecer|servicios)\}/g,(_,k)=>v[k])}
+// Redes, consultoría IT y seguridad informática van siempre primero; en el resto, soporte y lo que más le sirve a esa empresa
+const FOCO=['Redes y Wi-Fi','Consultoría IT','Seguridad informática'];
+function rellenar(t,l){const s=(l.servicios||[]).filter(x=>OFRECE[x]&&!FOCO.includes(x)),otros=[...new Set(['Soporte IT',...s,...R.SERVICIOS.filter(x=>x!=='Velia Gestión')])].filter(x=>!FOCO.includes(x)),f=otros.slice(0,4).map(x=>FRASE[x]),vi=L=>L.map(x=>'• '+OFRECE[x]).join('\n');
+ const v={empresa:l.nombre,servicios:vi(FOCO),otros:vi(otros),ofrecer:f.slice(0,-1).join(', ')+' y '+f.at(-1)};return t.replace(/\{(empresa|ofrecer|servicios|otros)\}/g,(_,k)=>v[k])}
 const borr=(l,c)=>l.borradores?.[c]||{asunto:rellenar(plant(c).asunto||'',l),texto:rellenar(plant(c).texto,l)};
 const actual=()=>L.find(x=>x.id===cola[pos]);
 const pav=(k,t,ok)=>{const e=$(k==='c'?'#pc-c-m':'#pc-w-m');if(e){e.textContent=t;e.className='prav '+(ok===true?'ok':ok===false?'no':'mut')}};

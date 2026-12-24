@@ -189,11 +189,11 @@ Menú **CRM** (administradores, y técnicos con el permiso «CRM (ventas)» en T
 ## Clientes potenciales (solo administradores)
 Menú **Clientes potenciales**: busca empresas que podrían necesitar tus servicios, por rubro, zona y nicho, o investiga una empresa puntual. Claude hace dos búsquedas web independientes y la app compara los datos; lo que no tiene fuente comprobable se descarta. El puntaje de 0 a 100 sale de una tabla fija que se ve en la misma pantalla. Tus clientes y la lista de excluidos se omiten solos. Desde cada ficha: etapa, próximo contacto, notas, **Pasar al CRM** (la crea en CRM → Prospectos, para seguirla en el embudo), **Crear cliente** y **Crear presupuesto**. También se omiten los prospectos que ya están en el CRM. Técnicos y clientes no lo ven (lo controla la base de datos). En el código, la tabla y la función se llaman `prospectos`.
 
-**Contactar:** en una ficha, o marcando varias y pulsando «Contactar marcadas», se abre un panel que las recorre de a una con el borrador ya armado (servicios de Velia, con los que más le sirven a esa empresa primero).
+**Contactar:** en una ficha, o marcando varias y pulsando «Contactar marcadas», se abre un panel que las recorre de a una con el borrador ya armado (primero redes, consultoría IT y seguridad informática; después los demás servicios).
 - **Correo:** sale desde la cuenta de *Mi empresa → Correo*. Un correo por empresa cada 7 días y hasta 20 por día; siempre lleva la opción de no recibir más mensajes. No envía a empresas en «No contactar».
 - **WhatsApp:** abre el chat con el texto escrito y tú lo envías. No usa la API de Meta, que exige consentimiento previo. Después pulsa «Ya lo envié» para que quede en el historial.
 - Al contactar, la empresa pasa a «Contactada» y queda agendado un próximo contacto a los 7 días.
-- **Textos de presentación** permite cambiar los borradores. Variables: `{empresa}`, `{servicios}` y `{ofrecer}`.
+- **Textos de presentación** permite cambiar los borradores. Variables: `{empresa}`, `{servicios}`, `{otros}` y `{ofrecer}`.
 
 ### Configuración (una sola vez)
 1. **Base:** en *SQL Editor* ejecuta todo `supabase/prospectos.sql` (se puede repetir sin perder datos).
