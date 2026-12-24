@@ -1,7 +1,7 @@
 // Velia · service worker: permite instalar la app y abrirla aunque falle la conexión.
 // Siempre intenta primero la versión nueva de la red (así cada actualización en GitHub se ve al instante);
 // la copia guardada solo se usa sin conexión. No toca Supabase ni otros sitios.
-const CACHE = 'velia-v18';
+const CACHE = 'velia-v19';
 const BASE = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-180.png'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(BASE)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => {

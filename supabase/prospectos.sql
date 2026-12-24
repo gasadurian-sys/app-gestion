@@ -26,6 +26,7 @@ create table if not exists public.prospectos (
   updated_at timestamptz not null default now()
 );
 alter table public.prospectos add column if not exists borradores jsonb not null default '{}';
+alter table public.prospectos add column if not exists crm_id text; -- prospecto del CRM al que se pasó
 create table if not exists public.prospectos_excluidos (nombre text primary key check (char_length(nombre) between 1 and 160));
 
 -- Historial de contactos: los correos los anota la función al enviarlos; los de WhatsApp, la app cuando confirmas que lo enviaste.

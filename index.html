@@ -91,6 +91,7 @@ h2{font-size:20px;margin:28px 0 10px}
 <button data-a="nav" data-v="pro">Clientes potenciales</button>
 <button data-a="nav" data-v="res">Resumen mensual</button>
 <button data-a="nav" data-v="cob">Cobros</button>
+<button data-a="nav" data-v="crm">CRM</button>
 <button data-a="nav" data-v="ctr">Contratos</button>
 <button data-a="nav" data-v="wiki">Wiki</button>
 <button data-a="nav" data-v="cat">Catálogo</button>
@@ -478,7 +479,7 @@ details.emp{padding:0 16px}details.emp>summary{list-style:none;cursor:pointer;di
 <p class="mut" style="font-size:15px;margin-top:-4px">Ingresos, tickets, presupuestos, correos enviados, cambios de clientes y usuarios. Solo lo ven los administradores. Se guarda poco más de un año.</p>
 <div class="bar lgf">
 <input type="search" id="lg-q" placeholder="Buscar en acción, detalle o usuario…" aria-label="Buscar en los logs">
-<select id="lg-cat" aria-label="Tipo"><option value="">Todos los tipos</option><option value="sesion">Ingresos y salidas</option><option value="ticket">Tickets</option><option value="presupuesto">Presupuestos</option><option value="resumen">Resúmenes mensuales</option><option value="clientes">Clientes y contactos</option><option value="usuarios">Usuarios</option><option value="correo">Correo</option><option value="catalogo">Catálogo</option><option value="cobros">Cobros</option><option value="contratos">Contratos</option><option value="wiki">Wiki</option><option value="whatsapp">WhatsApp</option><option value="datos">Copias de datos</option><option value="app">Otros</option></select>
+<select id="lg-cat" aria-label="Tipo"><option value="">Todos los tipos</option><option value="sesion">Ingresos y salidas</option><option value="ticket">Tickets</option><option value="presupuesto">Presupuestos</option><option value="resumen">Resúmenes mensuales</option><option value="clientes">Clientes y contactos</option><option value="usuarios">Usuarios</option><option value="correo">Correo</option><option value="catalogo">Catálogo</option><option value="cobros">Cobros</option><option value="contratos">Contratos</option><option value="wiki">Wiki</option><option value="whatsapp">WhatsApp</option><option value="crm">CRM</option><option value="datos">Copias de datos</option><option value="app">Otros</option></select>
 <select id="lg-usr" aria-label="Usuario"><option value="">Todos los usuarios</option></select>
 <label class="lgd">Desde<input type="date" id="lg-d"></label><label class="lgd">Hasta<input type="date" id="lg-h"></label>
 <button data-lg="go">Actualizar</button><button data-lg="csv">Exportar CSV</button>
@@ -573,6 +574,7 @@ details.prx{border-top:1px solid var(--line);padding:14px 0}.prx summary{cursor:
 <details class="prx"><summary>Empresas que no se deben mapear</summary><p class="mut">Tus clientes ya se omiten solos. Agrega competidores o quienes pidieron no ser contactados, uno por línea.</p><textarea id="pr-excl" rows="5" aria-label="Empresas excluidas"></textarea><div class="bar"><button type="button" data-pr="excl">Guardar lista</button></div></details>
 </section>
 <section id="v-wiki" class="view" hidden><div id="wk-body"></div></section>
+<section id="v-crm" class="view" hidden><div id="crm-body"></div></section>
 <section id="v-tk" class="view" hidden>
 <div class="sub" id="tksub"></div>
 <div id="tkbody"><p class="empty2">Cargando…</p></div>
@@ -601,7 +603,7 @@ window.BR={"v": "<svg class=\"lk\" aria-hidden=\"true\" viewBox=\"0 0 289 140\">
 const SB_URL='https://mkxtfkklgqonndczyfgv.supabase.co',SB_KEY='sb_publishable_-vFe_Iq7AnceroKIBbLSKQ_1L0eR5e0';window.SB_CFG={url:SB_URL,key:SB_KEY};
 const APPURL=location.origin+location.pathname;
 const H=new URLSearchParams(location.hash.slice(1));
-{const tq=new URLSearchParams(location.search).get('ticket');try{if(tq)sessionStorage.setItem('vigia_open',tq)}catch(e){}}
+{const sp=new URLSearchParams(location.search),tq=sp.get('ticket');try{if(tq)sessionStorage.setItem('vigia_open',tq);if(sp.get('crm'))sessionStorage.setItem('vigia_crm','1')}catch(e){}}
 let sb=null;try{sb=(window.SB_MOCK||supabase).createClient(SB_URL,SB_KEY,{auth:{flowType:'implicit',persistSession:false,autoRefreshToken:true,detectSessionInUrl:true}})}catch(e){}
 window.sbClient=sb;
 const g=s=>document.querySelector(s);
@@ -1074,7 +1076,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-md]');if(!
  if(k==='send')enviarMail();else if(k==='open'){const go=t=>{$('#mdlg').close();abrirCorreo($('#md-to').value,$('#md-sub').value,t)};
   if($('#md-apr').checked){b.disabled=true;mdMsg('Creando el enlace de aprobación…');crearEnlace().then(l=>go($('#md-body').value+textoEnlace(l))).catch(e=>mdMsg('No se pudo crear el enlace: '+(e.message||e),false)).finally(()=>b.disabled=false)}else go($('#md-body').value)}else $('#mdlg').close()});
 function pcount(){const n=Q.filter(q=>q.estado==='Enviado').length;$$('.pcount').forEach(e=>e.textContent=n?`· ${n} esperando respuesta`:'')}
-function show(v){{const nb=document.querySelector(`#nav [data-v=${v==='list'?'pres':v}]`);if(nb&&nb.hidden&&v!=='tk')v='tk'}brand();const sec=v==='emp'?'tk':v;if(sec==='tk')setTimeout(()=>window.TK&&window.TK.open(v==='emp'?'cli':'tickets'),0);$$('.view').forEach(s=>s.hidden=s.id!=='v-'+sec);$$('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===(v==='list'?'pres':v)));$$('.psub button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));pcount();if(v==='list')renderList();if(v==='cat')renderCat();if(v==='set')renderSet();if(v==='pres'){renderEd();loadDir()}if(v==='pres'||v==='list')syncAprob();if(v==='res'&&window.RES)window.RES.open();if(v==='log'&&window.LOGS)window.LOGS.open();if(v==='cob'&&window.COB)window.COB.open();if(v==='ctr'&&window.CTR)window.CTR.open();if(v==='wiki'&&window.WIKI)window.WIKI.open();if(v==='pro'&&window.PROS)window.PROS.open();window.scrollTo(0,0)}
+function show(v){{const nb=document.querySelector(`#nav [data-v=${v==='list'?'pres':v}]`);if(nb&&nb.hidden&&v!=='tk')v='tk'}brand();const sec=v==='emp'?'tk':v;if(sec==='tk')setTimeout(()=>window.TK&&window.TK.open(v==='emp'?'cli':'tickets'),0);$$('.view').forEach(s=>s.hidden=s.id!=='v-'+sec);$$('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===(v==='list'?'pres':v)));$$('.psub button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));pcount();if(v==='list')renderList();if(v==='cat')renderCat();if(v==='set')renderSet();if(v==='pres'){renderEd();loadDir()}if(v==='pres'||v==='list')syncAprob();if(v==='res'&&window.RES)window.RES.open();if(v==='log'&&window.LOGS)window.LOGS.open();if(v==='cob'&&window.COB)window.COB.open();if(v==='ctr'&&window.CTR)window.CTR.open();if(v==='wiki'&&window.WIKI)window.WIKI.open();if(v==='crm'&&window.CRM)window.CRM.open();if(v==='pro'&&window.PROS)window.PROS.open();window.scrollTo(0,0)}
 function dupQ(q){const c=JSON.parse(JSON.stringify(q));Object.assign(c,{id:uid(),num:nextNum(),fecha:today(),estado:'Borrador',creado:Date.now()});c.mat.forEach(m=>m.id=uid());c.mo.forEach(m=>m.id=uid());cur=c;persist();show('pres');toast('Copia creada: Nº '+c.num)}
 
 document.addEventListener('input',e=>{const t=e.target,d=t.dataset;
@@ -1150,17 +1152,18 @@ window.appRes={Q:()=>Q,S:()=>S,BR,LOGO,tot,pu,Fq,fq,fd,fmtN,MONQ,lib,toast,today
 window.appBridge={nuevoPresupuesto(o){newQ();Object.assign(cur.cliente,o.cliente);cur.obra=o.obra;cur.ticket=o.ticket;persist();show('pres');return cur.num},
  abrir(num){const q=Q.find(x=>x.num===num);if(!q)return false;cur=q;W('pres_cur',cur.id);show('pres');return true}};
 brand();renderEd();
+setTimeout(()=>{try{window.CRM&&window.CRM.badge();if(sessionStorage.getItem('vigia_crm')){sessionStorage.removeItem('vigia_crm');const b=document.querySelector('#nav [data-v=crm]');if(b&&!b.hidden)show('crm')}}catch(e){}},400);
 {const P=window.PROFILE,role=P?P.rol:'admin';
  if(window.TK)window.TK.init(P).then(()=>{if(!$('#v-tk').hidden)window.TK.open()});
  if(role!=='admin'){['log','cob','ctr','pro'].forEach(v=>{const b=$(`#nav [data-v=${v}]`);if(b)b.hidden=true})}
- if(role==='tecnico'){const pv={pres:'presupuestos',cat:'catalogo',emp:'clientes',res:'resumen'};Object.entries(pv).forEach(([v,k])=>{const b=$(`#nav [data-v=${v}]`);if(b)b.hidden=!window.puede(k)});
+ if(role==='tecnico'){const pv={pres:'presupuestos',cat:'catalogo',emp:'clientes',res:'resumen',crm:'crm'};Object.entries(pv).forEach(([v,k])=>{const b=$(`#nav [data-v=${v}]`);if(b)b.hidden=!window.puede(k)});
   if(!window.puede('presupuestos')){$('#set-emp').hidden=true;$('#nav [data-v=set]').textContent='Mi cuenta'}
   if(!window.puede('presupuestos'))show('tk')}
- {const PERM_TXT={presupuestos:'Presupuestos',catalogo:'Catálogo',clientes:'Clientes',resumen:'Resumen mensual'},box=$('#miacc');
+ {const PERM_TXT={presupuestos:'Presupuestos',catalogo:'Catálogo',clientes:'Clientes',resumen:'Resumen mensual',crm:'CRM'},box=$('#miacc');
   if(box&&P){const ROL={admin:'Administrador',tecnico:'Técnico',cliente:'Cliente'}[P.rol]||P.rol;
    const acc=P.rol==='admin'?'Todo (incluye usuarios y logs)':P.rol==='cliente'?'Portal de tickets de tu empresa':['Tickets y bitácora',...(P.permisos||[]).map(k=>PERM_TXT[k]).filter(Boolean)].join(' · ');
    box.innerHTML=`<div class="miacc"><div><span>Nombre</span><b>${esc(P.nombre||'—')}</b></div><div><span>Rol</span><b>${esc(ROL)}</b></div><div><span>Acceso</span><b>${esc(acc)}</b></div>${P.rol!=='cliente'?`<div><span>Copia de correos</span><b>${P.copia_correos?'Sí':'No'}</b></div>`:''}</div>${P.rol==='tecnico'?'<p class="mut" style="font-size:14px;margin:4px 0 0">Los permisos los asigna el administrador en Tickets → Usuarios.</p>':''}`}}
- if(role==='cliente'){['pres','cat','list','emp','res','wiki'].forEach(v=>{const b=$(`#nav [data-v=${v}]`);if(b)b.hidden=true});$$('.staffonly').forEach(e=>e.hidden=true);$('#nav [data-v=set]').textContent='Mi cuenta';show('tk')}}
+ if(role==='cliente'){['pres','cat','list','emp','res','wiki','crm'].forEach(v=>{const b=$(`#nav [data-v=${v}]`);if(b)b.hidden=true});$$('.staffonly').forEach(e=>e.hidden=true);$('#nav [data-v=set]').textContent='Mi cuenta';show('tk')}}
 };
 </script>
 <script>
@@ -1386,7 +1389,7 @@ function renderUsr(){const cli=[['','— Pendiente (sin autorizar)'],['__part','
  <div class="scroll"><table class="stack"><thead><tr><th>Correo</th><th>Nombre</th><th>Rol</th><th>Empresa (si es cliente)</th><th></th></tr></thead><tbody>
  ${USR.map(u=>`<tr data-id="${esc(u.id)}"><td>${esc(u.email)}${u.rol==='cliente'&&!u.cliente_id&&!partDe(u)?' <span class="tag">PENDIENTE</span>':''}</td><td><input data-uf="nombre" value="${esc(u.nombre||'')}"></td><td><select data-uf="rol"${u.id===P.id?' disabled':''}>${opts([['admin','Administrador'],['tecnico','Técnico'],['cliente','Cliente']],u.rol)}</select></td><td><select data-uf="cliente_id">${opts(cli,u.cliente_id!=null?String(u.cliente_id):(partDe(u)?'__part':''))}</select></td><td style="white-space:nowrap"><button data-tk="usave">Guardar</button>${u.id===P.id?'':` <button data-tk="ureenv" title="Le enviamos un correo para crear o cambiar su contraseña">Reenviar acceso</button> <button class="danger" data-tk="udel">Eliminar</button>`}</td></tr><tr class="usub" data-id="${esc(u.id)}"><td colspan="5"><div class="usubi"><span class="ucc"><label title="${u.rol==='cliente'?'Solo para administradores y técnicos':'Recibe copia de los presupuestos enviados y de todos los avisos de tickets'}"><input type="checkbox" data-uf="copia_correos"${u.copia_correos?' checked':''}${u.rol==='cliente'?' disabled':''}> <span>Recibir copia</span></label></span><span class="usl">Acceso además de Tickets:</span><div class="uperm">${PERMS.map(([k,l])=>`<label title="${u.rol==='tecnico'?'':u.rol==='admin'?'El administrador tiene todo':'El cliente solo ve el portal de sus tickets'}"><input type="checkbox" data-perm="${k}"${u.rol==='admin'||(u.rol==='tecnico'&&(u.permisos||[]).includes(k))?' checked':''}${u.rol!=='tecnico'?' disabled':''}> ${l}</label>`).join('')}</div></div></td></tr>`).join('')}
  </tbody></table></div>`}
-let USRNEW=false;const PERMS=[['presupuestos','Presupuestos'],['catalogo','Catálogo'],['clientes','Clientes'],['resumen','Resumen mensual']];
+let USRNEW=false;const PERMS=[['presupuestos','Presupuestos'],['catalogo','Catálogo'],['clientes','Clientes'],['resumen','Resumen mensual'],['crm','CRM (ventas)']];
 async function usrFn(body){const{data,error}=await sb.functions.invoke('notificar-ticket',{body});let r=data;if(error){try{r=await error.context.json()}catch(e){r={ok:false,error:error.message}}}
  if(!r||!r.ok)throw new Error((r&&r.error)||'Sin respuesta de la función «notificar-ticket». ¿Está desplegada la versión nueva?');return r}
 function linkManual(r,quien){if(r.link)prompt(`No se pudo enviar el correo (${r.error}).\nCopia este enlace y envíaselo a ${quien} por otro medio (sirve una sola vez):`,r.link)}
@@ -1494,6 +1497,208 @@ window.TK={async init(profile){sb=window.sbClient;P=profile;staff=!!P&&['admin',
 }
 
 </script>
+<script>
+// CRM: embudo de oportunidades, seguimientos, prospectos e indicadores
+window.CRM=(()=>{const $=s=>document.querySelector(s),sb=()=>window.sbClient,A=()=>window.appRes,esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const toast=m=>A()&&A().toast?A().toast(m):alert(m),log=(a,d)=>{try{A().appLog('crm',a,d)}catch(e){}};
+const ET=[['contacto','Contacto'],['visita','Visita / relevamiento'],['presupuesto','Presupuesto enviado'],['negociacion','Negociación'],['ganada','Ganada'],['perdida','Perdida']],ETN=Object.fromEntries(ET),ABIERTAS=['contacto','visita','presupuesto','negociacion'];
+const ORI=[['whatsapp','WhatsApp'],['web','Web'],['recomendacion','Recomendación'],['llamada','Llamada'],['redes','Redes sociales'],['presupuesto','Presupuesto enviado'],['ticket','Pedido en ticket'],['renovacion','Renovación de contrato'],['candidato','Cliente sin contrato'],['otro','Otro']],ORN=Object.fromEntries(ORI);
+const TIPOS=[['tarea','📌 Tarea / seguimiento'],['llamada','📞 Llamada'],['visita','🚗 Visita'],['whatsapp','💬 WhatsApp'],['correo','✉️ Correo'],['reunion','👥 Reunión'],['nota','📝 Nota']],TIPN=Object.fromEntries(TIPOS);
+const MOT=['Precio','Eligió a otro proveedor','No respondió','Lo postergó','Sin presupuesto','Rechazado por el cliente','Otro'];
+let tab='embudo',OP=[],ACT=[],PRO=[],CLI=[],KON=[],USR=[],CTRS=[],APR=[],edit=null,editP=null,F={q:'',resp:'',ori:''},TF='mias',PF='activo',IP='3',ready=false,autoHecho='';
+const hoy=()=>new Date().toLocaleDateString('sv-SE'),fd=d=>d?String(d).slice(0,10).split('-').reverse().join('/'):'',
+ fdt=d=>{try{return new Date(d).toLocaleString('es-UY',{dateStyle:'short',timeStyle:'short'})}catch(e){return d}},
+ dias=d=>Math.floor((Date.now()-new Date(d))/864e5),
+ money=(m,mon)=>(mon==='UYU'?'$ ':'U$S ')+Number(m||0).toLocaleString('es-UY',{minimumFractionDigits:0,maximumFractionDigits:2}),
+ sumar=(L,f)=>{const t={USD:0,UYU:0};L.forEach(o=>t[o.moneda==='UYU'?'UYU':'USD']+=f(o));return[t.USD?money(t.USD,'USD'):'',t.UYU?money(t.UYU,'UYU'):''].filter(Boolean).join(' + ')||'U$S 0'};
+const P=()=>window.PROFILE||{},admin=()=>P().rol==='admin',puede=()=>admin()||(P().rol==='tecnico'&&(P().permisos||[]).includes('crm'));
+async function cargar(){const r=await Promise.all([sb().from('crm_oportunidades').select('*').order('updated_at',{ascending:false}).limit(2000),sb().from('crm_actividades').select('*').order('created_at',{ascending:false}).limit(4000),sb().from('crm_prospectos').select('*').order('updated_at',{ascending:false}).limit(2000),
+  sb().from('clientes').select('id,nombre,telefono,email').order('nombre'),sb().from('contactos').select('id,cliente_id,nombre,email,telefono'),sb().from('profiles').select('id,nombre,email,rol,permisos'),sb().from('aprobaciones').select('id,numero,estado,created_at,respondido_at').limit(3000)]);
+ const err=r.find(x=>x.error);if(err){const m=err.error.message||'';$('#crm-body').innerHTML=`<p class="note">${/crm_|schema cache|does not exist/i.test(m)?'Falta actualizar la base de datos: ejecuta el supabase-instalar.sql nuevo en Supabase.':'No se pudo cargar el CRM: '+esc(m)}</p>`;return false}
+ [OP,ACT,PRO,CLI,KON,USR,APR]=r.map(x=>x.data||[]);USR=USR.filter(u=>u.rol==='admin'||(u.rol==='tecnico'&&(u.permisos||[]).includes('crm')));
+ if(admin()){try{const{data}=await sb().from('contratos').select('id,numero,titulo,cliente_id,estado').order('numero',{ascending:false});CTRS=data||[]}catch(e){}}
+ ready=true;contar();return true}
+function contar(){const n=ACT.filter(a=>a.tipo==='tarea'&&!a.hecha&&a.vence&&a.vence<=hoy()&&(admin()?true:a.responsable_id===P().id)).length;const b=$('#nav [data-v=crm]');if(b)b.innerHTML='CRM'+(n?` <span class="crmb">${n}</span>`:'');return n}
+async function automatico(){if(autoHecho===hoy())return;autoHecho=hoy();try{const{data,error}=await sb().rpc('crm_automatico');if(!error&&data&&(data.renovaciones||data.candidatos)){toast(`CRM: ${[data.renovaciones?data.renovaciones+' renovación'+(data.renovaciones>1?'es':'')+' por vencer':'',data.candidatos?data.candidatos+' cliente'+(data.candidatos>1?'s':'')+' para ofrecer contrato':''].filter(Boolean).join(' y ')}`);return true}}catch(e){}return false}
+const prox=o=>ACT.filter(a=>a.oportunidad_id===o.id&&a.tipo==='tarea'&&!a.hecha).sort((a,b)=>(a.vence||'9').localeCompare(b.vence||'9'))[0];
+const ultAct=o=>{const a=ACT.find(x=>x.oportunidad_id===o.id);return a?a.created_at:o.updated_at};
+function sem(o){if(!ABIERTAS.includes(o.etapa))return'';const t=prox(o);if(t&&t.vence&&t.vence<hoy())return'r';const d=dias(ultAct(o));return d>=14?'r':d>=7?'a':'v'}
+const SEMT={v:'Con movimiento reciente',a:'Sin novedades hace más de 7 días',r:'Atrasada: tarea vencida o 14 días sin novedades'};
+function nombreCli(o){return o.cliente_nombre||'Sin cliente'}
+function filtrar(L){const q=F.q.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');return L.filter(o=>(!F.resp||o.responsable_id===F.resp)&&(!F.ori||o.origen===F.ori)&&(!q||[o.numero,o.titulo,o.cliente_nombre,o.presupuesto_num,o.notas].join(' ').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').includes(q)))}
+function tiles(){const ab=OP.filter(o=>ABIERTAS.includes(o.etapa)),m=hoy().slice(0,7),gan=OP.filter(o=>o.etapa==='ganada'&&String(o.cerrada_at||'').slice(0,7)===m);
+ const ven=ACT.filter(a=>a.tipo==='tarea'&&!a.hecha&&a.vence&&a.vence<=hoy()).length;const c90=OP.filter(o=>['ganada','perdida'].includes(o.etapa)&&dias(o.cerrada_at)<=90),tasa=c90.length?Math.round(100*c90.filter(o=>o.etapa==='ganada').length/c90.length):null;
+ return`<div class="cbsum crmsum"><button data-crm="tab" data-t="embudo"><span>Oportunidades abiertas</span><b>${ab.length}</b><small>${esc(sumar(ab,o=>Number(o.monto)))} · ponderado ${esc(sumar(ab,o=>Number(o.monto)*(o.probabilidad||0)/100))}</small></button>
+ <button data-crm="tab" data-t="seg" class="${ven?'bad':''}"><span>Seguimientos para hoy o vencidos</span><b>${ven}</b><small>${ven?'Tocá para verlos':'Al día'}</small></button>
+ <button data-crm="tab" data-t="ind"><span>Ganado este mes</span><b>${gan.length}</b><small>${esc(sumar(gan,o=>Number(o.monto)))}</small></button>
+ <button data-crm="tab" data-t="ind"><span>Tasa de cierre (90 días)</span><b>${tasa==null?'—':tasa+'%'}</b><small>${c90.length} cerrada${c90.length!==1?'s':''}</small></button></div>`}
+function subtabs(){return`<div class="crmtabs" role="tablist">${[['embudo','Embudo'],['seg','Seguimientos'],['pro','Prospectos'],['ind','Indicadores']].map(([k,t])=>`<button data-crm="tab" data-t="${k}" class="${tab===k?'on':''}">${t}</button>`).join('')}</div>`}
+function render(){const B=$('#crm-body');if(!B)return;if(edit)return editorOp();if(editP)return editorPro();
+ B.innerHTML=`<div class="crmhead"><h2 style="margin:0">CRM</h2><div class="crmnew"><button class="pri" data-crm="nueva">+ Oportunidad</button><button data-crm="nuevop">+ Prospecto</button><button data-crm="nuevat">+ Tarea</button></div></div>${tiles()}${subtabs()}<div id="crm-tab"></div>`;
+ ({embudo,seg,pro,ind}[tab]||embudo)()}
+function filtrosH(){return`<div class="wkbar"><input type="search" id="crm-q" placeholder="Buscar por cliente, título, Nº…" value="${esc(F.q)}"><select id="crm-resp" aria-label="Responsable"><option value="">Todos los responsables</option>${USR.map(u=>`<option value="${esc(u.id)}"${F.resp===u.id?' selected':''}>${esc(u.nombre||u.email)}</option>`).join('')}</select><select id="crm-ori" aria-label="Origen"><option value="">Todos los orígenes</option>${ORI.map(([k,t])=>`<option value="${k}"${F.ori===k?' selected':''}>${t}</option>`).join('')}</select></div>`}
+function card(o){const t=prox(o),s=sem(o);return`<div class="crmc" draggable="true" data-op="${o.id}" tabindex="0"><div class="crmc1">${s?`<span class="sem sem-${s}" title="${SEMT[s]}"><i></i></span>`:''}<b>${esc(o.titulo)}</b></div><div class="crmc2">${esc(nombreCli(o))}</div><div class="crmc3"><b>${Number(o.monto)?esc(money(o.monto,o.moneda)):''}</b><span>${esc(o.numero||'')}${o.origen?' · '+esc(ORN[o.origen]||o.origen):''}</span></div>${t?`<div class="crmc4${t.vence&&t.vence<hoy()?' bad':''}">📌 ${esc(fd(t.vence))} · ${esc(t.texto.slice(0,60))}</div>`:''}${o.etapa==='perdida'&&o.motivo_perdida?`<div class="crmc4">✕ ${esc(o.motivo_perdida)}</div>`:''}${o.responsable_nombre?`<div class="crmc5">${esc(o.responsable_nombre)}</div>`:''}</div>`}
+function embudo(){const L=filtrar(OP);const T=$('#crm-tab');
+ T.innerHTML=filtrosH()+`<div class="crmk">${ET.map(([k,t])=>{let C=L.filter(o=>o.etapa===k);if(['ganada','perdida'].includes(k))C=C.filter(o=>dias(o.cerrada_at||o.updated_at)<=60);
+  return`<section class="crmcol" data-et="${k}"><div class="crmch"><b>${t}</b><span>${C.length}${C.length&&ABIERTAS.includes(k)?' · '+esc(sumar(C,o=>Number(o.monto))):''}</span></div><div class="crmcards">${C.map(card).join('')||'<p class="mut small" style="margin:6px">—</p>'}</div></section>`}).join('')}</div>
+ <p class="mut small">Arrastrá una tarjeta para cambiarla de etapa (en el celular, abrila y elegí la etapa). Ganadas y perdidas: últimos 60 días. El punto de color indica si tiene seguimiento al día.</p>`}
+function tareaH(a){const o=OP.find(x=>x.id===a.oportunidad_id),p=PRO.find(x=>x.id===a.prospecto_id),venc=a.vence&&a.vence<hoy();
+ return`<div class="crmt${venc?' bad':''}"><input type="checkbox" data-crm="hecha" data-id="${a.id}" aria-label="Marcar como hecha"${a.hecha?' checked':''}><div><div>${esc(a.texto)}</div><div class="mut small">${a.vence?(venc?'⚠ Venció el ':'Para el ')+esc(fd(a.vence)):'Sin fecha'}${a.responsable_nombre?' · '+esc(a.responsable_nombre):''}${o?` · <a href="#" data-crm="abrir" data-id="${o.id}">${esc(o.numero)} ${esc(nombreCli(o))}</a>`:p?` · <a href="#" data-crm="abrirp" data-id="${p.id}">${esc(p.nombre)}</a>`:''}</div></div></div>`}
+function seg(){const T=$('#crm-tab');let L=ACT.filter(a=>a.tipo==='tarea'&&!a.hecha);if(TF==='mias')L=L.filter(a=>a.responsable_id===P().id||(!a.responsable_id&&admin()));
+ L.sort((a,b)=>(a.vence||'9').localeCompare(b.vence||'9'));const h=hoy(),en7=new Date(Date.now()+7*864e5).toLocaleDateString('sv-SE');
+ const G=[['Vencidas',L.filter(a=>a.vence&&a.vence<h)],['Hoy',L.filter(a=>a.vence===h)],['Próximos 7 días',L.filter(a=>a.vence>h&&a.vence<=en7)],['Más adelante o sin fecha',L.filter(a=>!a.vence||a.vence>en7)]];
+ const hechas=ACT.filter(a=>a.tipo==='tarea'&&a.hecha&&a.hecha_at&&dias(a.hecha_at)<=7&&(TF!=='mias'||a.responsable_id===P().id));
+ T.innerHTML=`<div class="wkbar"><select id="crm-tf" aria-label="Mostrar"><option value="mias"${TF==='mias'?' selected':''}>Mis seguimientos</option><option value="todas"${TF==='todas'?' selected':''}>Todos</option></select></div>
+ ${L.length?G.filter(g=>g[1].length).map(([t,l])=>`<h3 class="crmh">${t} <span class="mut">(${l.length})</span></h3>${l.map(tareaH).join('')}`).join(''):'<p class="empty2">No hay seguimientos pendientes. 🎉</p>'}
+ ${hechas.length?`<details class="crmdone"><summary>Hechas en los últimos 7 días (${hechas.length})</summary>${hechas.map(tareaH).join('')}</details>`:''}`}
+function pro(){const T=$('#crm-tab');const q=F.q.trim().toLowerCase();const L=PRO.filter(p=>(PF==='todos'||p.estado===PF)&&(!q||[p.nombre,p.empresa,p.email,p.telefono].join(' ').toLowerCase().includes(q)));
+ T.innerHTML=`<div class="wkbar"><input type="search" id="crm-q" placeholder="Buscar prospecto" value="${esc(F.q)}"><select id="crm-pf" aria-label="Estado">${[['activo','Activos'],['convertido','Convertidos en cliente'],['descartado','Descartados'],['todos','Todos']].map(([k,t])=>`<option value="${k}"${PF===k?' selected':''}>${t}</option>`).join('')}</select></div>
+ ${L.length?`<div class="tw"><table class="crmtab"><thead><tr><th>Nombre</th><th>Empresa</th><th>Contacto</th><th>Origen</th><th>Oportunidades</th><th>Alta</th></tr></thead><tbody>${L.map(p=>{const os=OP.filter(o=>o.prospecto_id===p.id);return`<tr data-crm="abrirp" data-id="${p.id}" tabindex="0"><td><b>${esc(p.nombre)}</b>${p.estado!=='activo'?` <span class="tag">${p.estado==='convertido'?'CLIENTE':'DESCARTADO'}</span>`:''}</td><td>${esc(p.empresa||'')}</td><td>${esc([p.telefono&&window.WA?window.WA.fmt(window.WA.norm(p.telefono)):p.telefono,p.email].filter(Boolean).join(' · '))}</td><td>${esc(ORN[p.origen]||p.origen||'')}</td><td>${os.filter(o=>ABIERTAS.includes(o.etapa)).length} abiertas${os.some(o=>o.etapa==='ganada')?' · ganó':''}</td><td>${esc(fd(p.created_at))}</td></tr>`}).join('')}</tbody></table></div>`:'<p class="empty2">No hay prospectos con ese filtro. Los pedidos de presupuesto de números desconocidos por WhatsApp aparecen acá solos.</p>'}`}
+function barras(rows,fmtV){const mx=Math.max(1,...rows.map(r=>r[1]));return`<div class="crmbars">${rows.map(([l,v,s])=>`<div class="crmbar"><span>${esc(l)}</span><div><i style="width:${Math.max(2,Math.round(100*v/mx))}%"></i></div><b>${esc(fmtV?fmtV(v):v)}${s?` <small>${esc(s)}</small>`:''}</b></div>`).join('')}</div>`}
+function ind(){const T=$('#crm-tab');const desde=new Date(Date.now()-Number(IP)*30.4*864e5);const enP=d=>d&&new Date(d)>=desde;
+ const env=APR.filter(a=>enP(a.created_at)&&a.estado!=='anulado'),apro=env.filter(a=>a.estado==='aprobado'),rech=env.filter(a=>a.estado==='rechazado');
+ const cer=OP.filter(o=>['ganada','perdida'].includes(o.etapa)&&enP(o.cerrada_at)),gan=cer.filter(o=>o.etapa==='ganada'),per=cer.filter(o=>o.etapa==='perdida');
+ const tiempo=gan.length?Math.round(gan.reduce((s,o)=>s+(new Date(o.cerrada_at)-new Date(o.created_at))/864e5,0)/gan.length):null;
+ const nuevas=OP.filter(o=>enP(o.created_at));const porOri={};nuevas.forEach(o=>{const k=o.origen||'otro';porOri[k]=porOri[k]||{n:0,g:0,USD:0,UYU:0};porOri[k].n++});gan.forEach(o=>{const k=o.origen||'otro';porOri[k]=porOri[k]||{n:0,g:0,USD:0,UYU:0};porOri[k].g++;porOri[k][o.moneda==='UYU'?'UYU':'USD']+=Number(o.monto)});
+ const mot={};per.forEach(o=>{const k=(o.motivo_perdida||'Sin motivo').replace(/:.*/,'');mot[k]=(mot[k]||0)+1});
+ const ab=OP.filter(o=>ABIERTAS.includes(o.etapa));const pres=env.filter(a=>a.estado==='pendiente');
+ T.innerHTML=`<div class="wkbar"><select id="crm-ip" aria-label="Período">${[['1','Último mes'],['3','Últimos 3 meses'],['6','Últimos 6 meses'],['12','Último año']].map(([k,t])=>`<option value="${k}"${IP===k?' selected':''}>${t}</option>`).join('')}</select></div>
+ <div class="crmind"><div class="crmk2"><span>Presupuestos enviados</span><b>${env.length}</b><small>${apro.length} aprobados · ${rech.length} rechazados · ${pres.length} sin respuesta</small></div>
+ <div class="crmk2"><span>Aprobación de presupuestos</span><b>${env.length?Math.round(100*apro.length/env.length)+'%':'—'}</b><small>sobre los enviados con enlace</small></div>
+ <div class="crmk2"><span>Tasa de cierre</span><b>${cer.length?Math.round(100*gan.length/cer.length)+'%':'—'}</b><small>${gan.length} ganadas · ${per.length} perdidas</small></div>
+ <div class="crmk2"><span>Ganado en el período</span><b style="font-size:20px">${esc(sumar(gan,o=>Number(o.monto)))}</b><small>${tiempo==null?'':'cierre promedio en '+tiempo+' día'+(tiempo!==1?'s':'')}</small></div></div>
+ <h3 class="crmh">Embudo actual</h3>${barras(ET.slice(0,4).map(([k,t])=>{const C=ab.filter(o=>o.etapa===k);return[t,C.length,C.length?sumar(C,o=>Number(o.monto)):'']}))}
+ <h3 class="crmh">¿De dónde vienen? <span class="mut small">(oportunidades nuevas y ganadas en el período)</span></h3>${Object.keys(porOri).length?barras(Object.entries(porOri).sort((a,b)=>b[1].n-a[1].n).map(([k,v])=>[ORN[k]||k,v.n,`${v.g} ganada${v.g!==1?'s':''}${v.USD||v.UYU?' · '+[v.USD?money(v.USD,'USD'):'',v.UYU?money(v.UYU,'UYU'):''].filter(Boolean).join(' + '):''}`])):'<p class="mut">Sin datos en el período.</p>'}
+ <h3 class="crmh">Motivos de pérdida</h3>${Object.keys(mot).length?barras(Object.entries(mot).sort((a,b)=>b[1]-a[1])):'<p class="mut">Ninguna perdida en el período.</p>'}
+ <h3 class="crmh">Por responsable <span class="mut small">(abiertas · ganadas en el período)</span></h3>${barras(USR.map(u=>[u.nombre||u.email,ab.filter(o=>o.responsable_id===u.id).length,gan.filter(o=>o.responsable_id===u.id).length+' ganada'+(gan.filter(o=>o.responsable_id===u.id).length!==1?'s':'')]))}`}
+
+// ----- editor de oportunidad -----
+function opcionesCli(sel){return`<option value="">— Sin cliente —</option><optgroup label="Clientes">${CLI.map(c=>`<option value="c:${c.id}"${sel==='c:'+c.id?' selected':''}>${esc(c.nombre)}</option>`).join('')}</optgroup><optgroup label="Prospectos">${PRO.filter(p=>p.estado==='activo'||sel==='p:'+p.id).map(p=>`<option value="p:${p.id}"${sel==='p:'+p.id?' selected':''}>${esc(p.empresa?p.empresa+' ('+p.nombre+')':p.nombre)}</option>`).join('')}</optgroup>`}
+function telDe(o){if(o.cliente_id){const k=KON.find(k=>k.cliente_id===o.cliente_id&&k.telefono);return(k&&k.telefono)||(CLI.find(c=>c.id===o.cliente_id)||{}).telefono}if(o.prospecto_id)return(PRO.find(p=>p.id===o.prospecto_id)||{}).telefono}
+function actH(a){return`<div class="crma ${a.tipo}${a.tipo==='tarea'&&!a.hecha&&a.vence&&a.vence<hoy()?' bad':''}">${a.tipo==='tarea'?`<input type="checkbox" data-crm="hecha" data-id="${a.id}" aria-label="Hecha"${a.hecha?' checked':''}>`:`<span class="crmi">${esc((TIPN[a.tipo]||'').split(' ')[0])}</span>`}<div><div${a.tipo==='tarea'&&a.hecha?' style="text-decoration:line-through;color:var(--mut)"':''}>${esc(a.texto)}</div><div class="mut small">${a.tipo==='tarea'?(a.vence?'Para el '+esc(fd(a.vence)):'Sin fecha')+(a.responsable_nombre?' · '+esc(a.responsable_nombre):'')+' · ':''}${esc(a.autor_nombre||'')} · ${esc(fdt(a.created_at))}${admin()?` · <a href="#" data-crm="borraract" data-id="${a.id}">borrar</a>`:''}</div></div></div>`}
+function formAct(){return`<div class="crmadd"><div class="row"><label>Tipo<select id="ca-tipo">${TIPOS.map(([k,t])=>`<option value="${k}">${t}</option>`).join('')}</select></label><label class="ca-v">Para el<input type="date" id="ca-vence" value="${new Date(Date.now()+2*864e5).toLocaleDateString('sv-SE')}"></label><label class="ca-v">Responsable<select id="ca-resp">${USR.map(u=>`<option value="${esc(u.id)}"${u.id===P().id?' selected':''}>${esc(u.nombre||u.email)}</option>`).join('')}</select></label></div>
+ <label>Detalle<textarea id="ca-txt" rows="2" placeholder="Ej.: Llamar para coordinar la visita · Le mandé fotos de cámaras domo"></textarea></label><div class="bar"><button data-crm="addact" class="pri">Agregar</button></div></div>`}
+function editorOp(){const o=edit,nuevo=!o.id,B=$('#crm-body');const sel=o.cliente_id?'c:'+o.cliente_id:o.prospecto_id?'p:'+o.prospecto_id:'';const acts=o.id?ACT.filter(a=>a.oportunidad_id===o.id):[];
+ const Q=(A()&&A().Q&&A().Q())||[];const q=o.presupuesto_num?Q.find(x=>String(x.num)===String(o.presupuesto_num)):null;const tel=telDe(o);
+ const ctr=o.contrato_id?CTRS.find(c=>c.id===o.contrato_id):null;
+ B.innerHTML=`<div class="bar"><button data-crm="volver">← Volver</button>${o.numero?`<b style="align-self:center">${esc(o.numero)}</b>`:''}</div>
+ <h2 style="margin:6px 0">${nuevo?'Nueva oportunidad':esc(o.titulo)}</h2>
+ <div class="crmstage" role="group" aria-label="Etapa">${ET.map(([k,t])=>`<button data-crm="etapa" data-et="${k}" class="${o.etapa===k?'on '+k:''}">${t}</button>`).join('')}</div>
+ <div class="crmgrid"><div>
+ <div class="row"><label style="flex:2">Título<input id="co-tit" value="${esc(o.titulo||'')}" placeholder="Ej.: 4 cámaras para el local de Pocitos"></label><label>Cliente o prospecto<select id="co-cli">${opcionesCli(sel)}</select></label></div>
+ <div class="row"><label>Monto estimado<input id="co-monto" type="number" min="0" step="0.01" value="${Number(o.monto)||''}" placeholder="0"></label><label>Moneda<select id="co-mon"><option value="USD"${o.moneda!=='UYU'?' selected':''}>U$S</option><option value="UYU"${o.moneda==='UYU'?' selected':''}>$ (pesos)</option></select></label><label>Probabilidad %<input id="co-prob" type="number" min="0" max="100" value="${o.probabilidad??''}" placeholder="según la etapa"></label><label>Cierre estimado<input id="co-cierre" type="date" value="${esc(o.cierre_estimado||'')}"></label></div>
+ <div class="row"><label>Origen<select id="co-ori"><option value="">—</option>${ORI.map(([k,t])=>`<option value="${k}"${o.origen===k?' selected':''}>${t}</option>`).join('')}</select></label><label>Responsable<select id="co-resp">${USR.map(u=>`<option value="${esc(u.id)}"${(o.responsable_id||P().id)===u.id?' selected':''}>${esc(u.nombre||u.email)}</option>`).join('')}</select></label><label>Presupuesto Nº<input id="co-pres" list="co-presl" value="${esc(o.presupuesto_num||'')}" placeholder="Opcional"><datalist id="co-presl">${Q.slice(0,300).map(x=>`<option value="${esc(x.num)}">${esc((x.cliente&&x.cliente.nombre)||'')} · ${esc(x.obra||'')}</option>`).join('')}</datalist></label>${admin()?`<label>Contrato<select id="co-ctr"><option value="">—</option>${CTRS.map(c=>`<option value="${c.id}"${o.contrato_id===c.id?' selected':''}>${esc(c.numero)} · ${esc((c.titulo||'').slice(0,40))}</option>`).join('')}</select></label>`:''}</div>
+ <div class="row" id="co-motw"${o.etapa==='perdida'?'':' hidden'}><label>Motivo de pérdida<input id="co-mot" list="co-motl" value="${esc(o.motivo_perdida||'')}" placeholder="¿Por qué se perdió?"><datalist id="co-motl">${MOT.map(m=>`<option value="${m}">`).join('')}</datalist></label></div>
+ <label>Notas<textarea id="co-notas" rows="3" placeholder="Qué necesita, quién decide, presupuesto que maneja…">${esc(o.notas||'')}</textarea></label>
+ <div class="bar"><button class="pri" data-crm="guardar">${nuevo?'Crear oportunidad':'Guardar'}</button>${!nuevo&&admin()?'<button data-crm="borrar" class="danger">Eliminar</button>':''}</div>
+ ${nuevo?'':`<div class="crmlinks">${q?`<button data-crm="verpres">📄 Abrir presupuesto Nº ${esc(q.num)}</button>`:`<button data-crm="crearpres">📄 Crear presupuesto</button>`}${o.ticket_id?`<button data-crm="vertk" data-id="${o.ticket_id}">🎫 Abrir el ticket</button>`:''}${ctr?`<button data-crm="verctr">📑 Contrato ${esc(ctr.numero)}</button>`:o.etapa==='ganada'&&admin()?'<button data-crm="crearctr">📑 Crear contrato</button>':''}${tel&&window.WA?`<a class="btn wabtn" target="_blank" rel="noopener" href="${esc(window.WA.link(tel,'Hola, te escribo de '+((A()&&A().S().empresa)||'Velia')+' por '+(o.titulo||'tu consulta')+'.'))}">💬 WhatsApp</a>`:''}${o.prospecto_id&&!o.cliente_id?`<button data-crm="convertir" data-id="${o.prospecto_id}">⭐ Convertir en cliente</button>`:''}</div>`}
+ </div>${nuevo?'':`<div><h3 class="crmh">Seguimiento e historial</h3>${formAct()}<div class="crmtl">${acts.map(actH).join('')||'<p class="mut">Sin actividad todavía.</p>'}</div></div>`}</div>`;
+ tipoAct()}
+function tipoAct(){const t=$('#ca-tipo');if(!t)return;document.querySelectorAll('.ca-v').forEach(e=>e.hidden=t.value!=='tarea')}
+function leerOp(){const v=$('#co-cli').value,o={titulo:$('#co-tit').value.trim(),cliente_id:v.startsWith('c:')?Number(v.slice(2)):null,prospecto_id:v.startsWith('p:')?Number(v.slice(2)):null,
+ monto:Number($('#co-monto').value)||0,moneda:$('#co-mon').value,cierre_estimado:$('#co-cierre').value||null,origen:$('#co-ori').value||null,responsable_id:$('#co-resp').value||null,
+ presupuesto_num:$('#co-pres').value.trim()||null,notas:$('#co-notas').value.trim()||null,etapa:edit.etapa||'contacto',motivo_perdida:$('#co-mot').value.trim()||null};
+ const pr=$('#co-prob').value;if(pr!==''&&(!edit.id||Number(pr)!==edit.probabilidad))o.probabilidad=Math.max(0,Math.min(100,Number(pr)));if($('#co-ctr'))o.contrato_id=Number($('#co-ctr').value)||null;
+ if(!o.cliente_id&&!o.prospecto_id)o.cliente_nombre=null;return o}
+async function guardarOp(){const o=leerOp();if(!o.titulo)return toast('Escribe un título');if(o.etapa==='perdida'&&!o.motivo_perdida)return toast('Indicá el motivo de pérdida');
+ const r=edit.id?await sb().from('crm_oportunidades').update(o).eq('id',edit.id).select().single():await sb().from('crm_oportunidades').insert(o).select().single();
+ if(r.error)return toast('No se pudo guardar: '+r.error.message);const i=OP.findIndex(x=>x.id===r.data.id);if(i>=0)OP[i]=r.data;else OP.unshift(r.data);edit=r.data;toast(i>=0?'Oportunidad guardada':'Oportunidad '+r.data.numero+' creada');render()}
+async function moverEtapa(id,et,mot){const o=OP.find(x=>x.id===id);if(!o||o.etapa===et)return;let p={etapa:et};
+ if(et==='perdida'){mot=mot||prompt('¿Por qué se perdió? (precio, eligió otro proveedor, no respondió…)',o.motivo_perdida||'');if(mot===null)return render();if(!mot.trim())return toast('Indicá el motivo de pérdida');p.motivo_perdida=mot.trim()}
+ const{data,error}=await sb().from('crm_oportunidades').update(p).eq('id',id).select().single();if(error)return toast('No se pudo mover: '+error.message);Object.assign(o,data);
+ if(et==='ganada'){toast('🎉 '+o.numero+' ganada');const ts=ACT.filter(a=>a.oportunidad_id===id&&a.tipo==='tarea'&&!a.hecha);if(ts.length&&confirm(`¿Marcar como hechas sus ${ts.length} tarea${ts.length>1?'s':''} pendiente${ts.length>1?'s':''}?`)){await sb().from('crm_actividades').update({hecha:true}).in('id',ts.map(a=>a.id));ts.forEach(a=>{a.hecha=true;a.hecha_at=new Date().toISOString()})}}
+ await nota(id,'nota','Etapa: '+ETN[et]+(p.motivo_perdida?' · '+p.motivo_perdida:''));if(edit&&edit.id===id)edit=o;render()}
+async function nota(op,tipo,texto,extra={}){const{data,error}=await sb().from('crm_actividades').insert({oportunidad_id:op,tipo,texto,...extra}).select().single();if(!error&&data){ACT.unshift(data);contar()}return{data,error}}
+
+// ----- prospectos -----
+function editorPro(){const p=editP,nuevo=!p.id,B=$('#crm-body');const os=p.id?OP.filter(o=>o.prospecto_id===p.id):[];
+ B.innerHTML=`<div class="bar"><button data-crm="volver">← Volver</button></div><h2 style="margin:6px 0">${nuevo?'Nuevo prospecto':esc(p.nombre)}${p.estado&&p.estado!=='activo'?` <span class="tag">${p.estado==='convertido'?'CLIENTE':'DESCARTADO'}</span>`:''}</h2>
+ <div class="row"><label>Nombre<input id="cp-nom" value="${esc(p.nombre||'')}" placeholder="Nombre y apellido"></label><label>Empresa (opcional)<input id="cp-emp" value="${esc(p.empresa||'')}"></label></div>
+ <div class="row"><label>Celular / teléfono<input id="cp-tel" type="tel" value="${esc(p.telefono||'')}" placeholder="099 123 456"></label><label>Correo<input id="cp-mail" type="email" value="${esc(p.email||'')}"></label><label>Origen<select id="cp-ori">${ORI.filter(([k])=>!['presupuesto','renovacion','candidato'].includes(k)).map(([k,t])=>`<option value="${k}"${(p.origen||'otro')===k?' selected':''}>${t}</option>`).join('')}</select></label></div>
+ <label>Notas<textarea id="cp-notas" rows="3">${esc(p.notas||'')}</textarea></label>
+ <div class="bar"><button class="pri" data-crm="guardarp">${nuevo?'Crear prospecto':'Guardar'}</button>${nuevo?'':`<button data-crm="nuevaDe" data-id="${p.id}">+ Oportunidad</button>${p.estado==='activo'?`<button data-crm="convertir" data-id="${p.id}">⭐ Convertir en cliente</button><button data-crm="descartar">Descartar</button>`:p.estado==='descartado'?'<button data-crm="reactivar">Reactivar</button>':''}${p.telefono&&window.WA?`<a class="btn wabtn" target="_blank" rel="noopener" href="${esc(window.WA.link(p.telefono))}">💬 WhatsApp</a>`:''}${admin()?'<button data-crm="borrarp" class="danger">Eliminar</button>':''}`}</div>
+ ${nuevo?'':`<h3 class="crmh">Oportunidades</h3>${os.length?`<div class="crmcards row">${os.map(card).join('')}</div>`:'<p class="mut">Ninguna todavía.</p>'}`}`}
+async function guardarPro(){const p={nombre:$('#cp-nom').value.trim(),empresa:$('#cp-emp').value.trim()||null,telefono:$('#cp-tel').value.trim()||null,email:$('#cp-mail').value.trim()||null,origen:$('#cp-ori').value,notas:$('#cp-notas').value.trim()||null};
+ if(!p.nombre)return toast('Escribe el nombre');if(p.email&&!/^\S+@\S+\.\S+$/.test(p.email))return toast('Revisá el correo');
+ const r=editP.id?await sb().from('crm_prospectos').update(p).eq('id',editP.id).select().single():await sb().from('crm_prospectos').insert(p).select().single();if(r.error)return toast('No se pudo guardar: '+r.error.message);
+ const i=PRO.findIndex(x=>x.id===r.data.id);if(i>=0)PRO[i]=r.data;else PRO.unshift(r.data);editP=r.data;toast('Prospecto guardado');render()}
+async function convertir(id){const p=PRO.find(x=>x.id===id);if(!p)return;if(!confirm(`¿Convertir a ${p.empresa||p.nombre} en cliente? Se crea en Clientes${p.email?' con su contacto':''} y sus oportunidades pasan al cliente.`))return;
+ const{data,error}=await sb().rpc('crm_convertir',{p_id:id});if(error)return toast('No se pudo convertir: '+error.message);toast('Listo: ahora es cliente');await cargar();if(editP)editP=PRO.find(x=>x.id===id)||null;if(edit&&edit.id)edit=OP.find(x=>x.id===edit.id)||null;render()}
+
+async function accion(b){const k=b.dataset.crm,id=Number(b.dataset.id);
+ if(k==='tab'){tab=b.dataset.t;edit=editP=null;return render()}
+ if(k==='volver'){edit=editP=null;return render()}
+ if(k==='nueva'){edit={etapa:'contacto',moneda:'USD'};return render()}
+ if(k==='nuevaDe'){const p=PRO.find(x=>x.id===id);editP=null;edit={etapa:'contacto',moneda:'USD',prospecto_id:id,origen:p&&p.origen,titulo:''};return render()}
+ if(k==='nuevop'){editP={estado:'activo',origen:'otro'};edit=null;return render()}
+ if(k==='nuevat'){tab='seg';edit=editP=null;render();return nuevaTarea()}
+ if(k==='abrir'){edit=OP.find(x=>x.id===id)||null;editP=null;return render()}
+ if(k==='abrirp'){editP=PRO.find(x=>x.id===id)||null;edit=null;return render()}
+ if(k==='guardar')return guardarOp();if(k==='guardarp')return guardarPro();
+ if(k==='etapa'){const et=b.dataset.et;if(!edit.id){edit.etapa=et;document.querySelectorAll('.crmstage button').forEach(x=>x.className=x.dataset.et===et?'on '+et:'');$('#co-motw').hidden=et!=='perdida';return}return moverEtapa(edit.id,et)}
+ if(k==='hecha'){const a=ACT.find(x=>x.id===id);const{error}=await sb().from('crm_actividades').update({hecha:b.checked}).eq('id',id);if(error){b.checked=!b.checked;return toast('No se pudo: '+error.message)}a.hecha=b.checked;a.hecha_at=b.checked?new Date().toISOString():null;contar();if(b.checked)toast('Seguimiento hecho ✓');return render()}
+ if(k==='addact'){const tipo=$('#ca-tipo').value,texto=$('#ca-txt').value.trim();if(!texto)return toast('Escribe el detalle');
+  const ex=tipo==='tarea'?{vence:$('#ca-vence').value||null,responsable_id:$('#ca-resp').value||null}:{};const{error}=await nota(edit.id,tipo,texto,ex);if(error)return toast('No se pudo agregar: '+error.message);toast(tipo==='tarea'?'Seguimiento agendado':'Agregado al historial');return render()}
+ if(k==='borraract'){if(!confirm('¿Borrar esta actividad?'))return;const{error}=await sb().from('crm_actividades').delete().eq('id',id);if(error)return toast(error.message);ACT=ACT.filter(a=>a.id!==id);contar();return render()}
+ if(k==='borrar'){if(!confirm(`¿Eliminar la oportunidad ${edit.numero}? Se borra con su historial. Queda en los Logs.`))return;const{error}=await sb().from('crm_oportunidades').delete().eq('id',edit.id);if(error)return toast(error.message);OP=OP.filter(o=>o.id!==edit.id);ACT=ACT.filter(a=>a.oportunidad_id!==edit.id);edit=null;contar();return render()}
+ if(k==='borrarp'){if(!confirm(`¿Eliminar el prospecto ${editP.nombre}? Sus oportunidades quedan sin cliente.`))return;const{error}=await sb().from('crm_prospectos').delete().eq('id',editP.id);if(error)return toast(error.message);await cargar();editP=null;return render()}
+ if(k==='descartar'||k==='reactivar'){const{data,error}=await sb().from('crm_prospectos').update({estado:k==='descartar'?'descartado':'activo'}).eq('id',editP.id).select().single();if(error)return toast(error.message);Object.assign(editP,data);const i=PRO.findIndex(x=>x.id===data.id);PRO[i]=data;return render()}
+ if(k==='convertir')return convertir(id);
+ if(k==='verpres'){if(!window.appBridge.abrir(edit.presupuesto_num))toast('El presupuesto no está en este equipo (los presupuestos se guardan por usuario)');return}
+ if(k==='crearpres'){const c=edit.cliente_id?CLI.find(x=>x.id===edit.cliente_id):null,p=edit.prospecto_id?PRO.find(x=>x.id===edit.prospecto_id):null,kk=c?KON.find(x=>x.cliente_id===c.id):null;
+  const num=window.appBridge.nuevoPresupuesto({cliente:{nombre:c?c.nombre:p?(p.empresa||p.nombre):'',at:kk?kk.nombre:p?p.nombre:'',mail:(kk&&kk.email)||(c&&c.email)||(p&&p.email)||'',tel:(kk&&kk.telefono)||(c&&c.telefono)||(p&&p.telefono)||''},obra:edit.titulo,ticket:''});
+  await sb().from('crm_oportunidades').update({presupuesto_num:String(num)}).eq('id',edit.id);edit.presupuesto_num=String(num);await nota(edit.id,'nota','Presupuesto Nº '+num+' creado');toast('Presupuesto Nº '+num+' creado y vinculado: al enviarlo con enlace, la oportunidad pasa sola a «Presupuesto enviado»');return}
+ if(k==='vertk'){return window.TK&&window.TK.abrir(id)}
+ if(k==='verctr'||k==='crearctr'){window.appShow&&window.appShow('ctr');if(k==='crearctr')toast('Creá el contrato y después vinculalo en la oportunidad');return}}
+function nuevaTarea(){const d=document.createElement('dialog');d.className='crmdlg';d.innerHTML=`<form method="dialog"><h3 style="margin-top:0">Nueva tarea</h3><label>Qué hay que hacer<textarea id="nt2-txt" rows="2" placeholder="Ej.: Llamar a Juan por la alarma"></textarea></label>
+ <div class="row"><label>Para el<input type="date" id="nt2-v" value="${new Date(Date.now()+864e5).toLocaleDateString('sv-SE')}"></label><label>Responsable<select id="nt2-r">${USR.map(u=>`<option value="${esc(u.id)}"${u.id===P().id?' selected':''}>${esc(u.nombre||u.email)}</option>`).join('')}</select></label></div>
+ <label>Oportunidad (opcional)<select id="nt2-o"><option value="">—</option>${OP.filter(o=>ABIERTAS.includes(o.etapa)).map(o=>`<option value="${o.id}">${esc(o.numero)} · ${esc(nombreCli(o))} · ${esc(o.titulo.slice(0,40))}</option>`).join('')}</select></label>
+ <div class="bar"><button value="cancel">Cancelar</button><button value="ok" class="pri" id="nt2-ok">Agendar</button></div></form>`;document.body.appendChild(d);d.showModal();
+ d.addEventListener('close',async()=>{if(d.returnValue==='ok'){const t=$('#nt2-txt').value.trim();if(t){const{error}=await nota(Number($('#nt2-o').value)||null,'tarea',t,{vence:$('#nt2-v').value||null,responsable_id:$('#nt2-r').value});if(error)toast('No se pudo: '+error.message);else{toast('Tarea agendada');render()}}}d.remove()})}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-crm]');if(!b||!b.closest('#v-crm,.crmdlg'))return;if(b.dataset.crm==='hecha')return;e.preventDefault();Promise.resolve(accion(b)).catch(x=>toast(String(x.message||x)))});
+document.addEventListener('change',e=>{const t=e.target;if(!t.closest||!t.closest('#v-crm'))return;
+ if(t.dataset&&t.dataset.crm==='hecha')return accion(t);
+ if(t.id==='crm-resp'){F.resp=t.value;return render()}if(t.id==='crm-ori'){F.ori=t.value;return render()}if(t.id==='crm-tf'){TF=t.value;return render()}if(t.id==='crm-pf'){PF=t.value;return render()}if(t.id==='crm-ip'){IP=t.value;return render()}if(t.id==='ca-tipo')return tipoAct();
+ if(t.id==='co-cli'&&!edit.id){const v=t.value;if(v.startsWith('p:')){const p=PRO.find(x=>x.id===Number(v.slice(2)));if(p&&!$('#co-ori').value)$('#co-ori').value=p.origen||''}}});
+document.addEventListener('input',e=>{if(e.target.id==='crm-q'){F.q=e.target.value;const pos=e.target.selectionStart;(tab==='pro'?pro:embudo)();const n=$('#crm-q');if(n){n.focus();n.setSelectionRange(pos,pos)}}});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches&&e.target.matches('#v-crm [data-op],#v-crm tr[data-crm]')){e.preventDefault();e.target.click()}});
+// tarjetas: tocar abre; arrastrar entre columnas cambia la etapa
+let drag=null;
+document.addEventListener('click',e=>{const c=e.target.closest('#v-crm .crmc[data-op]');if(!c||e.target.closest('a,button,input'))return;edit=OP.find(x=>x.id===Number(c.dataset.op))||null;editP=null;render();window.scrollTo(0,0)});
+document.addEventListener('dragstart',e=>{const c=e.target.closest&&e.target.closest('#v-crm .crmc[data-op]');if(!c)return;drag=Number(c.dataset.op);e.dataTransfer.effectAllowed='move';try{e.dataTransfer.setData('text/plain',String(drag))}catch(x){}c.classList.add('drag')});
+document.addEventListener('dragend',e=>{document.querySelectorAll('.crmc.drag,.crmcol.over').forEach(x=>x.classList.remove('drag','over'))});
+document.addEventListener('dragover',e=>{const col=e.target.closest&&e.target.closest('#v-crm .crmcol');if(!col||drag==null)return;e.preventDefault();document.querySelectorAll('.crmcol.over').forEach(x=>x!==col&&x.classList.remove('over'));col.classList.add('over')});
+document.addEventListener('drop',e=>{const col=e.target.closest&&e.target.closest('#v-crm .crmcol');if(!col||drag==null)return;e.preventDefault();const id=drag;drag=null;moverEtapa(id,col.dataset.et)});
+return{async open(){const B=$('#crm-body');if(!puede()){B.innerHTML='<p class="mut">No tenés acceso al CRM.</p>';return}if(!ready)B.innerHTML='<p class="mut">Cargando el CRM…</p>';
+  if(!(await cargar()))return;if(await automatico())await cargar();render()},
+ async badge(){if(!puede()||!sb())return;try{if(!ready){const{data,error}=await sb().from('crm_actividades').select('id,responsable_id,vence,hecha,tipo').eq('tipo','tarea').eq('hecha',false);if(!error){ACT=data||[];contar();ACT=[]}}else contar()}catch(e){}},
+ cliente(id){tab='embudo';F.q=((CLI.find(c=>c.id===id)||{}).nombre)||'';edit=editP=null;window.appShow&&window.appShow('crm')}}})();
+</script>
+<style>
+#v-crm{padding-top:12px}.crmhead{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}.crmnew{display:flex;flex-wrap:wrap;gap:6px}
+.crmb{display:inline-block;min-width:18px;padding:0 5px;border-radius:9px;background:#e5484d;color:#fff;font-size:11px;font-weight:700;line-height:18px;text-align:center;vertical-align:1px}
+.crmsum button.bad b{color:#c0392b}.crmtabs{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 4px}.crmtabs button.on{background:var(--pri);border-color:var(--pri);color:var(--pri-ink)}
+.crmk{display:grid;grid-template-columns:repeat(6,minmax(175px,1fr));gap:10px;overflow-x:auto;padding-bottom:6px;align-items:start}
+.crmcol{background:light-dark(#f2f5f4,#14191b);border:1px solid var(--line);border-radius:12px;padding:8px;min-height:120px}.crmcol.over{outline:2px dashed var(--pri);outline-offset:-2px}
+.crmch{display:flex;flex-direction:column;gap:2px;padding:2px 4px 8px}.crmch span{font-size:12px;color:var(--mut)}
+.crmcol[data-et=ganada] .crmch b{color:#0f7a5c}.crmcol[data-et=perdida] .crmch b{color:#b42318}
+.crmcards{display:flex;flex-direction:column;gap:8px}.crmcards.row{flex-direction:row;flex-wrap:wrap}.crmcards.row .crmc{width:260px}
+.crmc{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px;cursor:pointer;font-size:14px}.crmc:hover{border-color:var(--acd)}.crmc.drag{opacity:.5}
+.crmc1{display:flex;gap:6px;align-items:baseline}.crmc1 .sem{flex:none}.crmc2{color:var(--mut);font-size:13px;margin-top:2px}.crmc3{display:flex;justify-content:space-between;gap:6px;margin-top:4px;font-size:13px}.crmc3 span{color:var(--mut);font-size:12px;text-align:right}
+.crmc4{font-size:12px;margin-top:4px;color:var(--mut)}.crmc4.bad{color:#b42318;font-weight:600}.crmc5{font-size:11px;color:var(--mut);margin-top:4px;text-align:right}
+.crmh{margin:16px 0 6px;font-size:16px}.crmt,.crma{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border:1px solid var(--line);border-radius:10px;margin:6px 0;background:var(--card)}
+.crmt.bad,.crma.bad{border-color:#f3b3ae;background:light-dark(#fff5f4,#2a1716)}.crmt input,.crma input{width:20px;min-height:20px;margin:2px 0 0;flex:none}.crmi{flex:none;width:20px;text-align:center}
+.crmdone{margin:12px 0}.crmdone summary{cursor:pointer;color:var(--mut)}
+.crmtab tr[data-crm]{cursor:pointer}.crmtab tr[data-crm]:hover td{background:var(--mist)}
+.crmbars{display:flex;flex-direction:column;gap:6px;margin:6px 0 10px}.crmbar{display:grid;grid-template-columns:minmax(120px,190px) 1fr auto;gap:10px;align-items:center;font-size:14px}.crmbar>div{height:12px;background:var(--mist);border-radius:6px;overflow:hidden}.crmbar i{display:block;height:100%;background:var(--pri);border-radius:6px}.crmbar b small{font-weight:400;color:var(--mut)}
+.crmind{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:6px 0}.crmk2{border:1px solid var(--line);border-radius:12px;padding:10px 14px;background:var(--card)}.crmk2 span{display:block;font-size:13px;color:var(--mut)}.crmk2 b{display:block;font-size:26px;margin:2px 0}.crmk2 small{color:var(--mut);font-size:12px}
+.crmstage{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 12px}.crmstage button{min-height:36px;font-size:14px}.crmstage button.on{background:var(--pri);border-color:var(--pri);color:var(--pri-ink)}.crmstage button.on.ganada{background:#0f9d58;border-color:#0f9d58;color:#fff}.crmstage button.on.perdida{background:#c0392b;border-color:#c0392b;color:#fff}
+.crmgrid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:20px}.crmlinks{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.crmlinks a.btn{text-decoration:none;display:inline-flex;align-items:center}
+.crmadd{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:light-dark(#f7faf9,#151a1c);margin-bottom:8px}
+.crmdlg{border:none;border-radius:16px;padding:18px;max-width:520px;width:calc(100% - 24px)}.crmdlg::backdrop{background:rgba(0,0,0,.4)}
+@media(max-width:900px){.crmgrid{grid-template-columns:1fr}}
+@media(max-width:700px){.crmk{grid-template-columns:repeat(6,82%);scroll-snap-type:x mandatory}.crmcol{scroll-snap-align:start}.crmbar{grid-template-columns:110px 1fr auto;font-size:13px}.crmhead h2{display:none}}
+</style>
 <script>
 // WhatsApp: botones (sin configurar), configuración de la API de Meta, avisos por contacto y bandeja de conversaciones
 window.WA=(()=>{const $=s=>document.querySelector(s),sb=()=>window.sbClient,esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1823,7 +2028,7 @@ window.RES={open,recargar(){cargado=false}};
 
 // ===== Logs (solo administradores) =====
 (()=>{const $=s=>document.querySelector(s);const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const CAT={whatsapp:'WhatsApp',wiki:'Wiki',contratos:'Contratos',cobros:'Cobros',sesion:'Sesión',ticket:'Ticket',presupuesto:'Presupuesto',resumen:'Resumen',clientes:'Clientes',usuarios:'Usuarios',correo:'Correo',catalogo:'Catálogo',datos:'Datos',app:'Otros'};
+const CAT={crm:'CRM',whatsapp:'WhatsApp',wiki:'Wiki',contratos:'Contratos',cobros:'Cobros',sesion:'Sesión',ticket:'Ticket',presupuesto:'Presupuesto',resumen:'Resumen',clientes:'Clientes',usuarios:'Usuarios',correo:'Correo',catalogo:'Catálogo',datos:'Datos',app:'Otros'};
 const PAG=200;let FILAS=[],desde=0,usrOk=false;
 const sb=()=>window.sbClient;
 const fh=s=>{const d=new Date(s);return d.toLocaleDateString('es-UY',{day:'2-digit',month:'2-digit',year:'numeric'})+' '+d.toLocaleTimeString('es-UY',{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false})};
@@ -1920,11 +2125,12 @@ const ICO={tk:I('<path d="M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a
  wiki:I('<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/><path d="M9 8h7M9 12h5"/>'),
  ctr:I('<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="m9 15 2 2 4-4"/>'),
  pro:I('<path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'),
+ crm:I('<path d="M3 4h18l-7 8v6l-4 2v-8z"/>'),
  cob:I('<rect x="2" y="6" width="20" height="13" rx="2"/><circle cx="12" cy="12.5" r="2.6"/><path d="M6 10v5M18 10v5"/>'),
  lock:I('<path d="M15 3h3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-3M10 17l5-5-5-5M15 12H3"/>'),
  mas:I('<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>')};
-const ORDEN=['tk','pres','cob','ctr','wiki','emp','pro','res','cat','set','log'];
-const corto={pres:'Presupuesto',tk:'Tickets',emp:'Clientes',res:'Resumen',cat:'Catálogo',log:'Logs',cob:'Cobros',ctr:'Contratos',wiki:'Wiki',pro:'Potenciales'};
+const ORDEN=['tk','pres','crm','cob','ctr','wiki','emp','pro','res','cat','set','log'];
+const corto={pres:'Presupuesto',tk:'Tickets',emp:'Clientes',res:'Resumen',cat:'Catálogo',log:'Logs',cob:'Cobros',ctr:'Contratos',wiki:'Wiki',crm:'CRM',pro:'Potenciales'};
 const vib=()=>{try{navigator.vibrate&&navigator.vibrate(8)}catch(e){}};
 const navBtns=()=>[...document.querySelectorAll('#nav button')].filter(b=>!b.hidden&&getComputedStyle(b).display!=='none'||(!b.hidden&&mq.matches));
 function items(){return[...document.querySelectorAll('#nav button')].filter(b=>!b.hidden).map(b=>({k:b.dataset.v||'lock',b,txt:b.textContent.trim()}))}
@@ -2505,7 +2711,7 @@ const sb=()=>window.sbClient,A=()=>window.appRes,toast=m=>A()&&A().toast(m),hoy=
 const fecha=s=>{const m=/^(\d{4})-(\d\d)-(\d\d)/.exec(s||'');return m?`${m[3]}/${m[2]}/${m[1]}`:''};
 const link=(u,t)=>R.partes(u)?`<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(t||R.partes(u).host)}</a>`:'';
 const pts=n=>(n>0?'+':'')+n,CERR=['Descartada','No contactar'];
-let L=[],CLI=[],EXC=[],CTO=[],PL={},EST=null,cola=[],pos=0;const marcadas=new Set();let modo='zona',corre=null,listo=false;const abiertos=new Set(),ocup=new Set();
+let L=[],CLI=[],EXC=[],CTO=[],CRP=[],PL={},EST=null,cola=[],pos=0;const marcadas=new Set();let modo='zona',corre=null,listo=false;const abiertos=new Set(),ocup=new Set();
 const vivos=()=>L.filter(l=>!CERR.includes(l.etapa));
 const faltaBase=e=>/prospectos|relation|schema cache/i.test(e.message)?'falta ejecutar supabase/prospectos.sql en Supabase.':e.message;
 
@@ -2515,9 +2721,9 @@ function fijos(){if(listo)return;listo=true;
  $('#pr-et').innerHTML='<option value="">Activas</option><option value="*">Todas</option>'+R.ETAPAS.map(s=>`<option>${s}</option>`).join('');
  const b=Object.values(R.RUBROS).map(x=>x[1]);
  $('#pr-tabla').innerHTML=`<li>Rubro: entre ${Math.min(...b)} y ${Math.max(...b)} puntos</li>`+Object.values(R.SENALES).map(s=>`<li>${s[0]}: ${pts(s[1])}</li>`).join('')+`<li>Tiene contacto institucional: ${pts(R.AJUSTES.contacto)}</li><li>Ubicación con fuente: ${pts(R.AJUSTES.zona)}</li><li>Ya muestra un proveedor de seguridad o IT: ${R.AJUSTES.proveedor}</li><li>A desde 70, B desde 45, C por debajo</li>`}
-async function cargar(){const[p,c,x,h,t]=await Promise.all([sb().from('prospectos').select('*').order('created_at',{ascending:false}).limit(1000),sb().from('clientes').select('id,nombre,telefono').order('nombre'),sb().from('prospectos_excluidos').select('nombre').order('nombre'),sb().from('prospectos_contactos').select('*').order('created_at',{ascending:false}).limit(3000),sb().from('prospectos_plantillas').select('*')]);
+async function cargar(){const[p,c,x,h,t,v]=await Promise.all([sb().from('prospectos').select('*').order('created_at',{ascending:false}).limit(1000),sb().from('clientes').select('id,nombre,telefono').order('nombre'),sb().from('prospectos_excluidos').select('nombre').order('nombre'),sb().from('prospectos_contactos').select('*').order('created_at',{ascending:false}).limit(3000),sb().from('prospectos_plantillas').select('*'),sb().from('crm_prospectos').select('id,nombre,empresa,telefono')]);
  const er=p.error||x.error||h.error||t.error;if(er){$('#pr-lista').innerHTML=`<p class="empty2">No se pudo abrir la sección: ${esc(faltaBase(er))}</p>`;return false}
- L=p.data||[];CLI=c.data||[];EXC=(x.data||[]).map(e=>e.nombre);CTO=h.data||[];PL=Object.fromEntries((t.data||[]).map(k=>[k.canal,k]));verPlantillas();$('#pr-excl').value=EXC.join('\n');return true}
+ L=p.data||[];CLI=c.data||[];EXC=(x.data||[]).map(e=>e.nombre);CTO=h.data||[];CRP=v.data||[];PL=Object.fromEntries((t.data||[]).map(k=>[k.canal,k]));verPlantillas();$('#pr-excl').value=EXC.join('\n');return true}
 async function fn(body){const{data,error}=await sb().functions.invoke('prospectos',{body});let r=data;if(error){try{r=await error.context.json()}catch(e){r=null}
   if(!r||r.ok===undefined)r={ok:false,error:'No se pudo usar la función «prospectos». Revisa que esté desplegada en Supabase, con Verify JWT desactivado.',codigo:'sin_funcion'}}
  if(!r||!r.ok){const e=new Error((r&&r.error)||'Sin respuesta');e.codigo=r&&r.codigo;throw e}return r}
@@ -2537,7 +2743,7 @@ function detalle(l,p){const oc=ocup.has(l.id),dis=oc?' disabled':'',veto=l.etapa
  <div><h4>Por qué puede necesitar a Velia</h4>${l.senales?.length?`<ul>${l.senales.map(s=>`<li>${esc(s.hecho)} <span class="small">${link(s.url)}</span></li>`).join('')}</ul>`:'<p class="mut" style="margin:0">Sin señales públicas. El puntaje sale del rubro.</p>'}${l.proveedor?.hecho?`<p class="prn p">${esc(l.proveedor.hecho)} ${link(l.proveedor.url)}</p>`:''}${l.servicios?.length?`<p style="margin:8px 0 0"><span class="mut">Ofrecer:</span> ${esc(l.servicios.join(', '))}</p>`:''}</div>
  <div><h4>Puntaje ${p.total}</h4><div class="prb">${p.det.map(d=>`<span>${esc(d[0])}</span><span>${pts(d[1])}</span><i class="${d[1]<0?'neg':''}" style="width:${Math.abs(d[1])*3}%"></i>`).join('')}</div><p class="mut small">Última verificación: ${fecha(l.verificada)}</p></div>
  <div><h4>Seguimiento</h4><div class="prg" style="margin:0"><label>Etapa<select data-prc="etapa">${R.ETAPAS.map(e=>`<option${e===l.etapa?' selected':''}>${e}</option>`).join('')}</select></label><label>Próximo contacto<input type="date" data-prc="proximo" value="${esc(l.proximo||'')}"></label><label class="full">Nicho<input data-prc="nicho" maxlength="100" value="${esc(l.nicho)}"></label><label class="full">Notas<textarea data-prc="notas" rows="3">${esc(l.notas)}</textarea></label></div></div>
- <div style="grid-column:1/-1">${historial(l)}<div class="bar" style="margin:0">${veto?'':'<button type="button" class="pri" data-pr="contactar">Contactar</button>'}<button type="button" data-pr="reverificar"${dis}>${oc?'Verificando…':'Volver a verificar'}</button>${cl?`<span class="prn v">Cliente: ${esc(cl.nombre)}</span>`:veto?'':'<button type="button" data-pr="cliente">Crear cliente</button>'}${veto?'':'<button type="button" data-pr="presu">Crear presupuesto</button>'}<button type="button" class="danger" data-pr="borrar" style="margin-left:auto">Eliminar</button></div></div></div>`}
+ <div style="grid-column:1/-1">${historial(l)}<div class="bar" style="margin:0">${veto?'':'<button type="button" class="pri" data-pr="contactar">Contactar</button>'}<button type="button" data-pr="reverificar"${dis}>${oc?'Verificando…':'Volver a verificar'}</button>${l.crm_id?'<span class="prn v">En el CRM</span>':veto||cl?'':'<button type="button" data-pr="crm">Pasar al CRM</button>'}${cl?`<span class="prn v">Cliente: ${esc(cl.nombre)}</span>`:veto?'':'<button type="button" data-pr="cliente">Crear cliente</button>'}${veto?'':'<button type="button" data-pr="presu">Crear presupuesto</button>'}<button type="button" class="danger" data-pr="borrar" style="margin-left:auto">Eliminar</button></div></div></div>`}
 function filtradas(){const q=R.norm($('#pr-q').value),et=$('#pr-et').value,nv=$('#pr-niv').value,or=$('#pr-or').value,P=l=>R.puntaje(l).total;
  return L.filter(l=>(et==='*'||(et?l.etapa===et:!CERR.includes(l.etapa)))&&(!nv||R.nivel(l)===nv)&&(!q||R.norm([l.nombre,l.nicho,l.zona,R.RUBROS[l.rubro]?.[0],l.actividad].join(' ')).includes(q)))
  .sort(or==='f'?(a,b)=>String(b.created_at).localeCompare(String(a.created_at)):or==='s'?(a,b)=>(a.proximo||'9').localeCompare(b.proximo||'9')||P(b)-P(a):(a,b)=>P(b)-P(a)||a.nombre.localeCompare(b.nombre))}
@@ -2620,7 +2826,7 @@ const una=l=>{cabecera();const e=$('#prl-'+l.id);if(e)e.outerHTML=ficha(l)};
 async function guardar(l,c){const{data,error}=await sb().from('prospectos').update(c).eq('id',l.id).select();if(error||!data?.length){toast('No se pudo guardar: '+(error?error.message:'sin permiso'));return false}Object.assign(l,data[0]);return true}
 
 const linea=(t,c)=>{$('#pr-log').hidden=false;const li=document.createElement('li');li.textContent=t;if(c)li.className=c;$('#pr-log').append(li);return li};
-const repetida=c=>{const r=R.repetida(c,L,EXC);return r||(R.repetida(c,CLI.map(k=>({nombre:k.nombre,datos:{telefono:{v:k.telefono}}})),[])?'ya es cliente':'')};
+const repetida=c=>{const r=R.repetida(c,L,EXC);return r||(R.repetida(c,CLI.map(k=>({nombre:k.nombre,datos:{telefono:{v:k.telefono}}})),[])?'ya es cliente':R.repetida(c,CRP.map(k=>({nombre:k.empresa||k.nombre,datos:{telefono:{v:k.telefono}}})),[])?'ya está en el CRM':'')};
 const FATAL=['sin_clave','sin_saldo','sin_base','sin_funcion','tope'];
 async function procesar(c,f1,rubro,nicho){const li=linea(`${c.nombre}: contrastando datos…`),fin=(t,k)=>{li.textContent=`${c.nombre}: ${t}`;li.className=k;return 0};
  let r;try{r=await fn({accion:'verificar',nombre:c.nombre,zona:c.zona,web:c.web,nicho})}catch(e){fin('no se guardó. '+e.message,'no');if(FATAL.includes(e.codigo))throw e;return 0}
@@ -2653,6 +2859,9 @@ async function crearCliente(l){const ya=CLI.find(c=>R.nombre(c.nombre)===R.nombr
  if(!confirm(ya?`Ya existe el cliente «${ya.nombre}». ¿Vincularlo a esta empresa y marcarla como Ganada?`:`¿Crear el cliente «${l.nombre}» y marcar la empresa como Ganada?`))return;
  let c=ya;if(!c){const{data,error}=await sb().from('clientes').insert({nombre:l.nombre,telefono:l.datos?.telefono?.v||null,direccion:l.datos?.direccion?.v||null}).select();if(error)return toast('No se pudo crear el cliente: '+error.message);c=data[0];CLI.push(c)}
  if(await guardar(l,{cliente_id:c.id,etapa:'Ganada'})){log('Cliente potencial pasado a cliente',l.nombre);toast(ya?'Empresa vinculada al cliente':'Cliente creado: agrégale los contactos en Clientes')}}
+async function pasarCrm(l){const d=l.datos||{},ya=CRP.find(k=>R.nombre(k.empresa||k.nombre)===R.nombre(l.nombre));let k=ya;
+ if(!k){const{data,error}=await sb().from('crm_prospectos').insert({nombre:l.nombre,empresa:l.nombre,telefono:d.telefono?.v||null,email:d.email?.v||null,origen:'web',notas:[l.nicho,l.zona,l.web,(l.servicios||[]).length?'Ofrecer: '+l.servicios.join(', '):'',...(l.senales||[]).map(s=>'- '+s.hecho),l.notas].filter(Boolean).join('\n')||null}).select().single();if(error)return toast('No se pudo pasar al CRM: '+error.message);k=data;CRP.push(k)}
+ if(await guardar(l,{crm_id:String(k.id)})){log('Cliente potencial pasado al CRM',l.nombre);toast(ya?'Ya estaba en el CRM: quedó vinculada':'Lista en CRM → Prospectos')}}
 async function presupuesto(l){if(['Nueva','Por contactar','Contactada','Reunión'].includes(l.etapa)&&!await guardar(l,{etapa:'Presupuestada'}))return;const d=l.datos||{};
  window.appBridge.nuevoPresupuesto({cliente:{nombre:l.nombre,mail:d.email?.v||'',tel:d.telefono?.v||'',dir:d.direccion?.v||'',...(l.cliente_id?{cliente_id:l.cliente_id}:{})},obra:(l.servicios||[]).join(', '),ticket:''});toast('Presupuesto nuevo con los datos de la empresa')}
 function csv(){const q=s=>{s=String(s??'');if(/^[=+\-@\t]/.test(s))s="'"+s;return'"'+s.replace(/"/g,'""')+'"'};
@@ -2668,7 +2877,7 @@ document.addEventListener('click',async e=>{const pc=e.target.closest('[data-pc]
  if(a==='parar'){if(corre){corre.parar=true;linea('Se detiene al terminar la empresa en curso…','om')}return}if(a==='csv')return csv();if(a==='excl')return guardarExcl();if(a==='plguardar')return guardarPlant();if(a==='plbase')return plantBase();if(a==='limpiar'){marcadas.clear();return pintar()}if(a==='contactarsel')return contactar(filtradas().concat(L).map(x=>x.id).filter((x,i,v)=>marcadas.has(x)&&v.indexOf(x)===i));if(!l)return;
  if(a==='abrir'){abiertos.has(l.id)?abiertos.delete(l.id):abiertos.add(l.id);return una(l)}
  if(a==='contactar')return contactar([l.id]);
- if(a==='presu')return presupuesto(l);if(a==='cliente'){await crearCliente(l);return una(l)}
+ if(a==='presu')return presupuesto(l);if(a==='cliente'){await crearCliente(l);return una(l)}if(a==='crm'){b.disabled=true;await pasarCrm(l);return una(l)}
  if(a==='borrar'){if(!confirm(`¿Eliminar «${l.nombre}»? También se borra su historial de contactos.${l.etapa==='No contactar'?' Su nombre pasa a la lista de excluidas para no volver a contactarla.':''}`))return;if(l.etapa==='No contactar'&&!EXC.includes(l.nombre)){const{error}=await sb().from('prospectos_excluidos').insert({nombre:l.nombre});if(error)return toast('No se pudo pasar a excluidas: '+error.message);EXC.push(l.nombre);$('#pr-excl').value=EXC.join('\n')}const{error}=await sb().from('prospectos').delete().eq('id',l.id);if(error)return toast('No se pudo eliminar: '+error.message);L=L.filter(x=>x!==l);log('Cliente potencial eliminado',l.nombre);pintar();return toast('Empresa eliminada')}
  if(a==='reverificar'){ocup.add(l.id);una(l);try{await reverificar(l)}catch(x){toast(x.message)}ocup.delete(l.id);una(l);estado()}});
 document.addEventListener('keydown',e=>{const g=e.target.closest&&e.target.closest('#pr-radar .pt');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();irA(g)}});
