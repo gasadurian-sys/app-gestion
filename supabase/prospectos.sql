@@ -1,0 +1,70 @@
+-- Velia · Prospectos: empresas a contactar, encontradas y verificadas por la función "prospectos".
+-- Ejecutar completo en Supabase → SQL Editor. Se puede volver a ejecutar sin perder datos.
+-- Requiere las tablas profiles y clientes (supabase-instalar.sql).
+
+create table if not exists public.prospectos (
+  id bigint generated always as identity primary key,
+  nombre text not null check (char_length(nombre) between 1 and 160),
+  rubro text not null,
+  nicho text not null default '',
+  zona text not null default '',
+  web text not null default '',
+  actividad text not null default '',
+  activa boolean not null default false,
+  datos jsonb not null default '{}',
+  senales jsonb not null default '[]',
+  proveedor jsonb,
+  servicios text[] not null default '{}',
+  etapa text not null default 'Nueva' check (etapa in ('Nueva','Por contactar','Contactada','Reunión','Presupuestada','Ganada','Descartada','No contactar')),
+  proximo date,
+  notas text not null default '',
+  mensaje text not null default '',
+  cliente_id bigint references public.clientes(id) on delete set null,
+  verificada date not null default current_date,
+  creado_por uuid default auth.uid(),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create table if not exists public.prospectos_excluidos (nombre text primary key check (char_length(nombre) between 1 and 160));
+
+create or replace function public.prospectos_tocar() returns trigger language plpgsql set search_path = '' as $$
+begin new.updated_at := now(); return new; end $$;
+drop trigger if exists prospectos_tocar on public.prospectos;
+create trigger prospectos_tocar before update on public.prospectos for each row execute function public.prospectos_tocar();
+
+-- Solo administradores. La consulta a profiles pasa por sus propias reglas (incluido el código del celular).
+alter table public.prospectos enable row level security;
+alter table public.prospectos_excluidos enable row level security;
+revoke all on public.prospectos, public.prospectos_excluidos from anon, authenticated;
+grant select, insert, update, delete on public.prospectos, public.prospectos_excluidos to authenticated;
+drop policy if exists prospectos_admin on public.prospectos;
+create policy prospectos_admin on public.prospectos for all to authenticated
+  using (exists (select 1 from public.profiles p where p.id = (select auth.uid()) and p.rol = 'admin'))
+  with check (exists (select 1 from public.profiles p where p.id = (select auth.uid()) and p.rol = 'admin'));
+drop policy if exists prospectos_excluidos_admin on public.prospectos_excluidos;
+create policy prospectos_excluidos_admin on public.prospectos_excluidos for all to authenticated
+  using (exists (select 1 from public.profiles p where p.id = (select auth.uid()) and p.rol = 'admin'))
+  with check (exists (select 1 from public.profiles p where p.id = (select auth.uid()) and p.rol = 'admin'));
+
+-- Tope mensual de búsquedas: lo lleva la base y solo lo toca la función del servidor.
+create schema if not exists private;
+create table if not exists private.prospectos_uso (mes date primary key, busquedas integer not null default 0);
+create or replace function public.prospectos_reservar(p_n integer, p_tope integer) returns boolean
+language plpgsql security definer set search_path = '' as $$
+declare m date := date_trunc('month', now())::date;
+begin
+  insert into private.prospectos_uso (mes) values (m) on conflict do nothing;
+  update private.prospectos_uso set busquedas = busquedas + p_n where mes = m and busquedas + p_n <= p_tope;
+  return found;
+end $$;
+create or replace function public.prospectos_ajustar(p_delta integer) returns void
+language sql security definer set search_path = '' as $$
+  update private.prospectos_uso set busquedas = greatest(0, busquedas + p_delta) where mes = date_trunc('month', now())::date;
+$$;
+create or replace function public.prospectos_uso_mes() returns integer
+language sql stable security definer set search_path = '' as $$
+  select coalesce((select busquedas from private.prospectos_uso where mes = date_trunc('month', now())::date), 0);
+$$;
+revoke all on function public.prospectos_reservar(integer, integer), public.prospectos_ajustar(integer), public.prospectos_uso_mes() from public, anon, authenticated;
+grant execute on function public.prospectos_reservar(integer, integer), public.prospectos_ajustar(integer), public.prospectos_uso_mes() to service_role;
+notify pgrst, 'reload schema';

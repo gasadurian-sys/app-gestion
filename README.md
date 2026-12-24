@@ -176,3 +176,14 @@ Costos (Meta, desde el 1/10/2026): los mensajes que llegan son gratis; cada avis
 
 ### En la app
 **Mi empresa → WhatsApp**: Avisos «Activados», número de la empresa, Phone number ID, token, clave secreta → **Guardar** → **Enviar prueba** a tu celular. Después escribile al número de la empresa desde otro celular para probar el asistente.
+
+## Prospectos (solo administradores)
+Menú **Prospectos**: busca empresas que podrían necesitar tus servicios, por rubro, zona y nicho, o investiga una empresa puntual. Claude hace dos búsquedas web independientes y la app compara los datos; lo que no tiene fuente comprobable se descarta. El puntaje de 0 a 100 sale de una tabla fija que se ve en la misma pantalla. Tus clientes y la lista de excluidos se omiten solos. Desde cada ficha: etapa, próximo contacto, notas, borrador de mensaje (nunca se envía solo), **Crear cliente** y **Crear presupuesto**. Técnicos y clientes no lo ven (lo controla la base de datos).
+
+### Configuración (una sola vez)
+1. **Base:** en *SQL Editor* ejecuta todo `supabase/prospectos.sql`.
+2. **Clave:** en platform.claude.com crea una clave de API, carga saldo y fija un límite de gasto mensual. No la pegues en la app, en el repositorio ni en un chat.
+3. **Secretos:** en *Edge Functions → Secrets* agrega `ANTHROPIC_API_KEY`. Opcionales: `PROSPECTOS_TOPE` (búsquedas web por mes; 300 si no lo cargas) y `PROSPECTOS_MODELO` (`claude-sonnet-5-6` si no lo cargas).
+4. **Función:** en *Edge Functions → Deploy a new function → Via Editor*, nombre `prospectos`, pega `supabase/functions/prospectos/index.ts` y despliega. En Details, **Verify JWT: OFF** (la función valida ella misma la sesión y el rol de administrador).
+
+La API se cobra aparte del plan de Claude: US$ 10 cada 1.000 búsquedas web, más los tokens. El tope cuenta búsquedas, no tokens; por eso conviene fijar también el límite de gasto en la consola.
