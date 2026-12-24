@@ -163,6 +163,55 @@ async function avisoAprobacion(id: number) {
   } catch (e) { return json({ ok: false, error: errorSmtp(e) }); }
 }
 
+// CRM: una vez por día, a cada responsable, sus tareas vencidas o de hoy (correo y, si lo pidió, WhatsApp)
+async function recordatorioCrm() {
+  const hoy = new Date().toLocaleDateString("sv-SE", { timeZone: "America/Montevideo" });
+  const { data: ts } = await sb.from("crm_actividades").select("id,texto,vence,responsable_id,oportunidad_id").eq("tipo", "tarea").eq("hecha", false).lte("vence", hoy).order("vence");
+  const pend = ts ?? [];
+  if (!pend.length) return json({ ok: true, enviados: 0 });
+  const ops = new Map<number, any>();
+  const ids = [...new Set(pend.map((x: any) => x.oportunidad_id).filter(Boolean))];
+  if (ids.length) for (const o of (await sb.from("crm_oportunidades").select("id,numero,titulo,cliente_nombre").in("id", ids)).data ?? []) ops.set(o.id, o);
+  const { data: admins } = await sb.from("profiles").select("id").eq("rol", "admin");
+  const porQuien = new Map<string, any[]>();
+  for (const x of pend) {
+    const k = x.responsable_id || admins?.[0]?.id;
+    if (!k) continue;
+    if (!porQuien.has(k)) porQuien.set(k, []);
+    porQuien.get(k)!.push(x);
+  }
+  const smtp = await smtpGuardado().catch(() => null);
+  const app = env("APP_URL").replace(/\/?$/, "/");
+  const fd = (d: string) => d ? d.split("-").reverse().join("/") : "";
+  let enviados = 0; const hechos: number[] = [];
+  const wa = await waCfg().catch(() => ({} as Record<string, string>));
+  for (const [uid, lista] of porQuien) {
+    const { data: p } = await sb.from("profiles").select("email,nombre,whatsapp,wa_avisos").eq("id", uid).maybeSingle();
+    if (!p) continue;
+    const linea = (x: any) => { const o = ops.get(x.oportunidad_id); return `${x.vence < hoy ? "⚠ vencida el " + fd(x.vence) : "hoy"} · ${x.texto}${o ? ` (${o.numero}${o.cliente_nombre ? " · " + o.cliente_nombre : ""})` : ""}`; };
+    const titulo = `Tenés ${lista.length} seguimiento${lista.length > 1 ? "s" : ""} pendiente${lista.length > 1 ? "s" : ""} en el CRM`;
+    let ok = false;
+    if (smtp && p.email) {
+      try {
+        await transporte(smtp).sendMail({ from: smtp.from, to: p.email, subject: titulo,
+          text: `${titulo}:\n\n${lista.map((x) => "• " + linea(x)).join("\n")}\n\nAbrí el CRM: ${app}?crm=1`,
+          html: `<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.5;color:#111214"><p><b style="color:#0f9d75">vel</b><b>ia</b> · CRM</p><p style="font-size:17px"><b>${esc(titulo)}</b></p><ul style="padding-left:18px">${lista.map((x) => `<li style="margin:4px 0${x.vence < hoy ? ";color:#b42318" : ""}">${esc(linea(x))}</li>`).join("")}</ul><p><a href="${esc(app)}?crm=1" style="color:#0f9d75">Abrir el CRM</a></p></div>` });
+        ok = true;
+      } catch (_) { /* se intenta por WhatsApp */ }
+    }
+    if (wa.wa_activo === "si" && wa.wa_token && wa.wa_phone_id && p.wa_avisos && waNorm(p.whatsapp)) {
+      const pl = wa.wa_pl_equipo || "velia_aviso_equipo";
+      const params = [waParam(titulo, 120), waParam(lista.slice(0, 4).map(linea).join(" · ")), waParam(`${app}?crm=1`, 500)];
+      const err = await waEnviar(wa, waNorm(p.whatsapp), { type: "template", template: { name: pl, language: { code: wa.wa_idioma || "es" }, components: [{ type: "body", parameters: params.map((x) => ({ type: "text", text: x })) }] } }, `Plantilla ${pl}: ${titulo}`, null);
+      ok = ok || !err;
+    }
+    if (ok) { enviados++; hechos.push(...lista.map((x) => x.id)); }
+  }
+  if (hechos.length) await sb.from("crm_actividades").update({ avisado_at: hoy }).in("id", hechos);
+  await anotar(null, "crm", "Recordatorio diario de seguimientos", `${pend.length} tarea${pend.length !== 1 ? "s" : ""} · ${enviados} persona${enviados !== 1 ? "s" : ""} avisada${enviados !== 1 ? "s" : ""}`);
+  return json({ ok: true, enviados });
+}
+
 type Nota = { id: number; ticket_id: number; autor_id: string | null; autor_nombre: string | null; tipo: string; texto: string; avisado: boolean; adjuntos?: any[]; origen?: string | null };
 
 // ===== WhatsApp (API oficial de Meta; se configura en la app: Mi empresa → WhatsApp) =====
@@ -454,6 +503,7 @@ Deno.serve(async (req) => {
   if (["usuario_crear", "usuario_reenviar", "usuario_borrar"].includes(body.accion)) return usuarios(req, body);
   if (!env("NOTIF_SECRET") || req.headers.get("x-vigia-secret") !== env("NOTIF_SECRET")) return new Response("forbidden", { status: 403 });
   if (body.aprobacion_id) return avisoAprobacion(Number(body.aprobacion_id));
+  if (body.crm_recordatorio) return recordatorioCrm();
   const notaId = Number(body.nota_id);
   const { data: n } = await sb.from("ticket_notas").select("*").eq("id", notaId).maybeSingle<Nota>();
   if (!n || n.tipo === "interna" || n.avisado) return new Response("skip");

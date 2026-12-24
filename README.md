@@ -176,3 +176,12 @@ Costos (Meta, desde el 1/10/2026): los mensajes que llegan son gratis; cada avis
 
 ### En la app
 **Mi empresa → WhatsApp**: Avisos «Activados», número de la empresa, Phone number ID, token, clave secreta → **Guardar** → **Enviar prueba** a tu celular. Después escribile al número de la empresa desde otro celular para probar el asistente.
+
+## CRM (ventas)
+Menú **CRM** (administradores, y técnicos con el permiso «CRM (ventas)» en Tickets → Usuarios).
+- **Embudo**: oportunidades O-AAAA-NNNN en Contacto → Visita → Presupuesto enviado → Negociación → Ganada / Perdida (se arrastran entre columnas; en el celular se elige la etapa al abrirla). Monto, moneda, probabilidad (sugerida por etapa), cierre estimado, origen, responsable, motivo de pérdida, y vínculos al presupuesto, ticket y contrato. Semáforo: verde con movimiento, amarillo 7 días sin novedades, rojo tarea vencida o 14 días.
+- **Seguimientos**: tareas con fecha y responsable (vencidas, hoy, próximos 7 días) más el historial de llamadas, visitas, WhatsApp, correos y notas de cada oportunidad.
+- **Prospectos**: quienes todavía no son clientes, con su origen; «Convertir en cliente» los crea en Clientes con su contacto y les pasa las oportunidades.
+- **Indicadores**: presupuestos enviados y aprobados, tasa de cierre, ganado por período, embudo actual, de dónde vienen, motivos de pérdida y resultados por responsable.
+- **Automático**: un presupuesto enviado con enlace crea o mueve la oportunidad a «Presupuesto enviado» con una tarea de seguimiento a los 7 días; si el cliente lo aprueba o rechaza, pasa sola a Ganada o Perdida. Un pedido de presupuesto (categoría «Presupuesto», por WhatsApp o en la app) crea la oportunidad (y el prospecto si el número es desconocido). Los contratos por vencer abren una oportunidad de renovación y los clientes con 3 o más incidentes en 90 días sin contrato aparecen para ofrecerles un acuerdo de servicio.
+- **Recordatorio diario** (8:07 de Uruguay): correo, y WhatsApp si está activo, a cada responsable con sus seguimientos vencidos o de hoy. Necesita la extensión **pg_cron** (Supabase → Database → Extensions) y la función `notificar-ticket` actualizada.
