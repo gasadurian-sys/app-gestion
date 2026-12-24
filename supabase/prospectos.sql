@@ -1,4 +1,4 @@
--- Velia · Prospectos: empresas a contactar, encontradas y verificadas por la función "prospectos".
+-- Velia · Clientes potenciales (tabla "prospectos"): empresas a contactar, encontradas y verificadas por la función "prospectos".
 -- Ejecutar completo en Supabase → SQL Editor. Se puede volver a ejecutar sin perder datos.
 -- Requiere las tablas profiles y clientes (supabase-instalar.sql).
 
@@ -18,14 +18,33 @@ create table if not exists public.prospectos (
   etapa text not null default 'Nueva' check (etapa in ('Nueva','Por contactar','Contactada','Reunión','Presupuestada','Ganada','Descartada','No contactar')),
   proximo date,
   notas text not null default '',
-  mensaje text not null default '',
+  borradores jsonb not null default '{}',
   cliente_id bigint references public.clientes(id) on delete set null,
   verificada date not null default current_date,
   creado_por uuid default auth.uid(),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+alter table public.prospectos add column if not exists borradores jsonb not null default '{}';
 create table if not exists public.prospectos_excluidos (nombre text primary key check (char_length(nombre) between 1 and 160));
+
+-- Historial de contactos: los correos los anota la función al enviarlos; los de WhatsApp, la app cuando confirmas que lo enviaste.
+create table if not exists public.prospectos_contactos (
+  id bigint generated always as identity primary key,
+  prospecto_id bigint not null references public.prospectos(id) on delete cascade,
+  canal text not null check (canal in ('correo','whatsapp')),
+  destino text not null check (char_length(destino) between 3 and 200),
+  asunto text not null default '',
+  texto text not null check (char_length(texto) between 1 and 6000),
+  usuario text not null default '',
+  created_at timestamptz not null default now()
+);
+create index if not exists prospectos_contactos_idx on public.prospectos_contactos (prospecto_id, created_at desc);
+create table if not exists public.prospectos_plantillas (
+  canal text primary key check (canal in ('correo','whatsapp')),
+  asunto text not null default '' check (char_length(asunto) <= 200),
+  texto text not null check (char_length(texto) between 1 and 6000)
+);
 
 create or replace function public.prospectos_tocar() returns trigger language plpgsql set search_path = '' as $$
 begin new.updated_at := now(); return new; end $$;
@@ -35,8 +54,12 @@ create trigger prospectos_tocar before update on public.prospectos for each row 
 -- Solo administradores. La consulta a profiles pasa por sus propias reglas (incluido el código del celular).
 alter table public.prospectos enable row level security;
 alter table public.prospectos_excluidos enable row level security;
-revoke all on public.prospectos, public.prospectos_excluidos from anon, authenticated;
-grant select, insert, update, delete on public.prospectos, public.prospectos_excluidos to authenticated;
+alter table public.prospectos_contactos enable row level security;
+alter table public.prospectos_plantillas enable row level security;
+revoke all on public.prospectos, public.prospectos_excluidos, public.prospectos_contactos, public.prospectos_plantillas from anon, authenticated;
+grant select, insert, update, delete on public.prospectos, public.prospectos_excluidos, public.prospectos_plantillas to authenticated;
+grant select, insert on public.prospectos_contactos to authenticated;
+grant select, insert, update, delete on public.prospectos, public.prospectos_excluidos, public.prospectos_contactos, public.prospectos_plantillas to service_role;
 drop policy if exists prospectos_admin on public.prospectos;
 create policy prospectos_admin on public.prospectos for all to authenticated
   using (exists (select 1 from public.profiles p where p.id = (select auth.uid()) and p.rol = 'admin'))
@@ -45,6 +68,16 @@ drop policy if exists prospectos_excluidos_admin on public.prospectos_excluidos;
 create policy prospectos_excluidos_admin on public.prospectos_excluidos for all to authenticated
   using (exists (select 1 from public.profiles p where p.id = (select auth.uid()) and p.rol = 'admin'))
   with check (exists (select 1 from public.profiles p where p.id = (select auth.uid()) and p.rol = 'admin'));
+drop policy if exists prospectos_plantillas_admin on public.prospectos_plantillas;
+create policy prospectos_plantillas_admin on public.prospectos_plantillas for all to authenticated
+  using (exists (select 1 from public.profiles p where p.id = (select auth.uid()) and p.rol = 'admin'))
+  with check (exists (select 1 from public.profiles p where p.id = (select auth.uid()) and p.rol = 'admin'));
+drop policy if exists prospectos_contactos_ver on public.prospectos_contactos;
+create policy prospectos_contactos_ver on public.prospectos_contactos for select to authenticated
+  using (exists (select 1 from public.profiles p where p.id = (select auth.uid()) and p.rol = 'admin'));
+drop policy if exists prospectos_contactos_wa on public.prospectos_contactos;
+create policy prospectos_contactos_wa on public.prospectos_contactos for insert to authenticated
+  with check (canal = 'whatsapp' and exists (select 1 from public.profiles p where p.id = (select auth.uid()) and p.rol = 'admin'));
 
 -- Tope mensual de búsquedas: lo lleva la base y solo lo toca la función del servidor.
 create schema if not exists private;

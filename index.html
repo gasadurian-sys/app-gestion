@@ -88,7 +88,7 @@ h2{font-size:20px;margin:28px 0 10px}
 <button data-a="nav" data-v="pres" class="on">Presupuesto</button>
 <button data-a="nav" data-v="tk">Tickets</button>
 <button data-a="nav" data-v="emp">Clientes</button>
-<button data-a="nav" data-v="pro">Prospectos</button>
+<button data-a="nav" data-v="pro">Clientes potenciales</button>
 <button data-a="nav" data-v="res">Resumen mensual</button>
 <button data-a="nav" data-v="cob">Cobros</button>
 <button data-a="nav" data-v="ctr">Contratos</button>
@@ -534,19 +534,23 @@ details.emp{padding:0 16px}details.emp>summary{list-style:none;cursor:pointer;di
 #pr-log{list-style:none;margin:14px 0 0;padding:12px 14px;background:var(--card);border-radius:10px;font-size:15px}#pr-log li+li{margin-top:6px}#pr-log .ok{color:var(--acd)}#pr-log .no{color:light-dark(#b3261e,#ff9d8f)}#pr-log .om{color:var(--mut)}
 .prfil{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}.prfil label:first-child{grid-column:1/-1}@media(min-width:820px){.prfil{grid-template-columns:2fr 1fr 1fr 1fr}.prfil label:first-child{grid-column:auto}}
 .prl{border-top:1px solid var(--line);padding:16px 0;scroll-margin-top:80px}
-.prl>button{display:grid;grid-template-columns:58px minmax(0,1fr);gap:14px;width:100%;height:auto;min-height:0;padding:0;border:0;background:none;text-align:left;font-weight:400}
+.prrow>button{display:grid;grid-template-columns:58px minmax(0,1fr);gap:14px;width:100%;height:auto;min-height:0;padding:0;border:0;background:none;text-align:left;font-weight:400}
 .prl h3{margin:0;font-size:19px;line-height:1.25;color:var(--ink)}
 .prp{font:700 24px/58px Quicksand,'Space Grotesk',sans-serif;height:58px;border-radius:50%;text-align:center;background:var(--mist)}.prp.A{background:#1fc295;color:#04130d}.prp.B{background:#f2c14e;color:#1f1500}
 .prn{font-weight:600}.prn.v{color:var(--acd)}.prn.p{color:light-dark(#8a5a00,#f2c14e)}
 .prd{display:grid;gap:20px;padding:16px 0 4px}@media(min-width:820px){.prd{grid-template-columns:1fr 1fr;padding-left:72px}}.prd h4{margin:0 0 6px;font-size:15px}.prd ul{margin:0;padding-left:18px}.prd li+li{margin-top:6px}.prd a{color:var(--acd);overflow-wrap:anywhere}
 .prk{display:grid;gap:8px}.prk>div{display:grid;grid-template-columns:84px minmax(0,1fr);gap:8px}
 .prb{display:grid;grid-template-columns:1fr 40px;gap:2px 10px;font-size:14px}.prb i{grid-column:1/-1;height:6px;border-radius:3px;background:var(--ac)}.prb i.neg{background:#d4543f}
-.prm{white-space:pre-wrap;background:var(--mist);border-radius:10px;padding:12px 14px;margin:0 0 10px}
+.prrow{display:flex;gap:6px;align-items:center}.prrow>button{flex:1}.prsel{display:flex;align-items:center;justify-content:center;width:44px;min-height:44px;flex:none;margin:0;cursor:pointer}.prsel input{width:22px;min-height:22px;height:22px;margin:0}
+#pr-bar{position:sticky;bottom:12px;z-index:4;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;background:#0c3d30;color:#fff;border-radius:14px;padding:10px 14px;margin:14px 0;box-shadow:0 8px 24px #0004}#pr-bar b{flex:1 1 120px}
+@media(max-width:700px){#pr-bar{bottom:calc(76px + env(safe-area-inset-bottom))}}
+#pr-dlg{width:min(720px,96vw);max-height:92vh;overflow:auto;background:var(--bg);color:var(--ink)}#pr-dlg h2{margin:0;font-size:22px}#pr-dlg textarea{min-height:240px}#pr-dlg #pc-w-t{min-height:150px}
+.prcan{border:1px solid var(--line);border-radius:14px;padding:14px;margin:14px 0}.prcan h3{margin:0 0 10px;font-size:17px}.prcan .bar{margin:0}.prav{font-size:14px;margin:8px 0 0}.prav:empty{display:none}.prav.no{color:light-dark(#b3261e,#ff9d8f)}.prav.ok{color:var(--acd)}
 details.prx{border-top:1px solid var(--line);padding:14px 0}.prx summary{cursor:pointer;font-weight:600;min-height:28px}
 </style>
 <section id="v-pro" class="view" hidden>
-<div class="prcab"><div><h2>Prospectos</h2><p>Claude busca empresas en la web, vuelve a buscarlas desde cero para contrastar los datos y solo guarda las que tienen una fuente comprobable. Solo lo ven los administradores.</p><div class="prnum" id="pr-num"></div></div>
-<svg id="pr-radar" viewBox="0 0 480 400" role="group" aria-label="Radar de prospectos: cuanto más cerca del centro, mayor puntaje"></svg></div>
+<div class="prcab"><div><h2>Clientes potenciales</h2><p>Claude busca empresas en la web, vuelve a buscarlas desde cero para contrastar los datos y solo guarda las que tienen una fuente comprobable. Solo lo ven los administradores.</p><div class="prnum" id="pr-num"></div></div>
+<svg id="pr-radar" viewBox="0 0 480 400" role="group" aria-label="Radar de clientes potenciales: cuanto más cerca del centro, mayor puntaje"></svg></div>
 <div class="prform"><h3>Lanzar una búsqueda</h3>
 <div class="prmodo"><button type="button" data-pr="modo" data-v="zona" class="on" aria-pressed="true">Por rubro y zona</button><button type="button" data-pr="modo" data-v="emp" aria-pressed="false">Una empresa puntual</button></div>
 <form id="pr-form" class="prg">
@@ -559,6 +563,11 @@ details.prx{border-top:1px solid var(--line);padding:14px 0}.prx summary{cursor:
 <div class="bar" style="justify-content:space-between;margin-bottom:0"><h2 style="margin:0;font-size:24px">Empresas mapeadas</h2><button type="button" data-pr="csv">Exportar CSV</button></div>
 <div class="prfil"><label>Buscar<input type="search" id="pr-q" placeholder="Nombre, nicho, zona o rubro"></label><label>Etapa<select id="pr-et"></select></label><label>Confianza<select id="pr-niv"><option value="">Todas</option><option value="v">Verificada</option><option value="p">Parcial</option></select></label><label>Ordenar por<select id="pr-or"><option value="p">Puntaje</option><option value="f">Más reciente</option><option value="s">Próximo contacto</option></select></label></div>
 <div id="pr-lista"><p class="empty2">Cargando…</p></div>
+<div id="pr-bar" hidden><b id="pr-seln"></b><button type="button" class="pri" data-pr="contactarsel">Contactar marcadas</button><button type="button" data-pr="limpiar">Quitar marcas</button></div>
+<dialog id="pr-dlg" class="mdlg"></dialog>
+<details class="prx"><summary>Textos de presentación</summary><p class="mut">El borrador que se carga al contactar. <code>{empresa}</code> es el nombre, <code>{servicios}</code> la lista de lo que ofrece Velia (primero lo que más le sirve a esa empresa) y <code>{ofrecer}</code> esos servicios en una frase.</p>
+<label>Asunto del correo<input id="pt-a" maxlength="200"></label><label style="margin-top:10px">Correo<textarea id="pt-c" rows="16" maxlength="5000"></textarea></label><label style="margin-top:10px">WhatsApp<textarea id="pt-w" rows="8" maxlength="3000"></textarea></label>
+<div class="bar"><button type="button" class="pri" data-pr="plguardar">Guardar textos</button><button type="button" data-pr="plbase">Volver a los originales</button></div></details>
 <details class="prx"><summary>Cómo se calcula el puntaje</summary><p class="mut">Lo suma el programa con esta tabla fija, no Claude. Cada señal cuenta solo si tiene un hecho con enlace. Sirve para ordenar a quién llamar primero; no predice si va a comprar.</p><ul id="pr-tabla"></ul></details>
 <details class="prx"><summary>Qué significa «verificada»</summary><p class="mut">La empresa figura activa y al menos un dato de contacto o la dirección coincidió en dos búsquedas independientes. «Parcial» quiere decir que tiene fuente pero falta esa coincidencia: confirma antes de llamar. Si dos fuentes difieren, se muestran las dos.</p></details>
 <details class="prx"><summary>Empresas que no se deben mapear</summary><p class="mut">Tus clientes ya se omiten solos. Agrega competidores o quienes pidieron no ser contactados, uno por línea.</p><textarea id="pr-excl" rows="5" aria-label="Empresas excluidas"></textarea><div class="bar"><button type="button" data-pr="excl">Guardar lista</button></div></details>
@@ -1915,7 +1924,7 @@ const ICO={tk:I('<path d="M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a
  lock:I('<path d="M15 3h3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-3M10 17l5-5-5-5M15 12H3"/>'),
  mas:I('<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>')};
 const ORDEN=['tk','pres','cob','ctr','wiki','emp','pro','res','cat','set','log'];
-const corto={pres:'Presupuesto',tk:'Tickets',emp:'Clientes',res:'Resumen',cat:'Catálogo',log:'Logs',cob:'Cobros',ctr:'Contratos',wiki:'Wiki',pro:'Prospectos'};
+const corto={pres:'Presupuesto',tk:'Tickets',emp:'Clientes',res:'Resumen',cat:'Catálogo',log:'Logs',cob:'Cobros',ctr:'Contratos',wiki:'Wiki',pro:'Potenciales'};
 const vib=()=>{try{navigator.vibrate&&navigator.vibrate(8)}catch(e){}};
 const navBtns=()=>[...document.querySelectorAll('#nav button')].filter(b=>!b.hidden&&getComputedStyle(b).display!=='none'||(!b.hidden&&mq.matches));
 function items(){return[...document.querySelectorAll('#nav button')].filter(b=>!b.hidden).map(b=>({k:b.dataset.v||'lock',b,txt:b.textContent.trim()}))}
@@ -2391,7 +2400,7 @@ window.WIKI={async open(){const P=window.PROFILE;if(!P||!['admin','tecnico'].inc
 })();
 </script>
 <script>
-// ===== Prospectos: empresas a contactar, buscadas y verificadas con Claude (solo administradores) =====
+// ===== Clientes potenciales (tabla prospectos): empresas a contactar, buscadas y verificadas con Claude (solo administradores) =====
 (()=>{
 // Reglas puras del agente: puntaje, contraste de datos y control de fuentes.
 const R = (() => {
@@ -2496,7 +2505,7 @@ const sb=()=>window.sbClient,A=()=>window.appRes,toast=m=>A()&&A().toast(m),hoy=
 const fecha=s=>{const m=/^(\d{4})-(\d\d)-(\d\d)/.exec(s||'');return m?`${m[3]}/${m[2]}/${m[1]}`:''};
 const link=(u,t)=>R.partes(u)?`<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(t||R.partes(u).host)}</a>`:'';
 const pts=n=>(n>0?'+':'')+n,CERR=['Descartada','No contactar'];
-let L=[],CLI=[],EXC=[],EST=null,modo='zona',corre=null,listo=false;const abiertos=new Set(),ocup=new Set();
+let L=[],CLI=[],EXC=[],CTO=[],PL={},EST=null,cola=[],pos=0;const marcadas=new Set();let modo='zona',corre=null,listo=false;const abiertos=new Set(),ocup=new Set();
 const vivos=()=>L.filter(l=>!CERR.includes(l.etapa));
 const faltaBase=e=>/prospectos|relation|schema cache/i.test(e.message)?'falta ejecutar supabase/prospectos.sql en Supabase.':e.message;
 
@@ -2506,9 +2515,9 @@ function fijos(){if(listo)return;listo=true;
  $('#pr-et').innerHTML='<option value="">Activas</option><option value="*">Todas</option>'+R.ETAPAS.map(s=>`<option>${s}</option>`).join('');
  const b=Object.values(R.RUBROS).map(x=>x[1]);
  $('#pr-tabla').innerHTML=`<li>Rubro: entre ${Math.min(...b)} y ${Math.max(...b)} puntos</li>`+Object.values(R.SENALES).map(s=>`<li>${s[0]}: ${pts(s[1])}</li>`).join('')+`<li>Tiene contacto institucional: ${pts(R.AJUSTES.contacto)}</li><li>Ubicación con fuente: ${pts(R.AJUSTES.zona)}</li><li>Ya muestra un proveedor de seguridad o IT: ${R.AJUSTES.proveedor}</li><li>A desde 70, B desde 45, C por debajo</li>`}
-async function cargar(){const[p,c,x]=await Promise.all([sb().from('prospectos').select('*').order('created_at',{ascending:false}).limit(1000),sb().from('clientes').select('id,nombre,telefono').order('nombre'),sb().from('prospectos_excluidos').select('nombre').order('nombre')]);
- if(p.error||x.error){$('#pr-lista').innerHTML=`<p class="empty2">No se pudo abrir Prospectos: ${esc(faltaBase(p.error||x.error))}</p>`;return false}
- L=p.data||[];CLI=c.data||[];EXC=(x.data||[]).map(e=>e.nombre);$('#pr-excl').value=EXC.join('\n');return true}
+async function cargar(){const[p,c,x,h,t]=await Promise.all([sb().from('prospectos').select('*').order('created_at',{ascending:false}).limit(1000),sb().from('clientes').select('id,nombre,telefono').order('nombre'),sb().from('prospectos_excluidos').select('nombre').order('nombre'),sb().from('prospectos_contactos').select('*').order('created_at',{ascending:false}).limit(3000),sb().from('prospectos_plantillas').select('*')]);
+ const er=p.error||x.error||h.error||t.error;if(er){$('#pr-lista').innerHTML=`<p class="empty2">No se pudo abrir la sección: ${esc(faltaBase(er))}</p>`;return false}
+ L=p.data||[];CLI=c.data||[];EXC=(x.data||[]).map(e=>e.nombre);CTO=h.data||[];PL=Object.fromEntries((t.data||[]).map(k=>[k.canal,k]));verPlantillas();$('#pr-excl').value=EXC.join('\n');return true}
 async function fn(body){const{data,error}=await sb().functions.invoke('prospectos',{body});let r=data;if(error){try{r=await error.context.json()}catch(e){r=null}
   if(!r||r.ok===undefined)r={ok:false,error:'No se pudo usar la función «prospectos». Revisa que esté desplegada en Supabase, con Verify JWT desactivado.',codigo:'sin_funcion'}}
  if(!r||!r.ok){const e=new Error((r&&r.error)||'Sin respuesta');e.codigo=r&&r.codigo;throw e}return r}
@@ -2521,20 +2530,91 @@ function radar(){const V=vivos(),rs=[...new Set(V.map(l=>l.rubro))],n=Math.max(1
   s+=`<g class="pt" data-prid="${l.id}" tabindex="0" role="button" aria-label="${esc(l.nombre)}, ${p.total} puntos"><title>${esc(l.nombre)} · ${p.total}</title><circle cx="${x}" cy="${y}" r="20" fill="transparent"/><circle cx="${x}" cy="${y}" r="9" fill="${p.letra==='A'?'#eafff6':p.letra==='B'?'#f2c14e':'#a5bdb4'}" stroke="#0a1512" stroke-width="2.5"/></g>`})});
  $('#pr-radar').innerHTML=s+'<text x="240" y="392" text-anchor="middle">Más cerca del centro, mejor candidata</text>'}
 function cabecera(){const V=vivos(),h=hoy();$('#pr-num').innerHTML=[[V.length,'en el radar'],[V.filter(l=>R.nivel(l)==='v').length,'verificadas'],[V.filter(l=>R.puntaje(l).letra==='A').length,'prioridad A'],[V.filter(l=>l.proximo&&l.proximo<=h&&l.etapa!=='Ganada').length,'para contactar hoy']].map(x=>`<div><b>${x[0]}</b><span>${x[1]}</span></div>`).join('');radar()}
-const ES={ok:['Coincide en dos búsquedas','v'],una:['Una sola fuente','p'],dif:['Las fuentes difieren','p']};
-const dato=(t,d)=>`<div><span class="mut">${t}</span><span>${d?`${esc(d.v)}${d.nota?` <span class="mut">(${esc(d.nota)})</span>`:''}${d.alt?` <span class="mut">o</span> ${esc(d.alt)}`:''}<br><span class="small"><span class="prn ${ES[d.e]?.[1]||'p'}">${ES[d.e]?.[0]||''}</span> · ${link(d.url)}${d.altUrl?' · '+link(d.altUrl):''}</span>`:'<span class="mut">No encontrado</span>'}</span></div>`;
+const ES={ok:['Coincide en dos búsquedas','v'],una:['Una sola fuente','p'],dif:['Las fuentes difieren','p'],man:['Cargado a mano','p']};
+const dato=(t,d)=>`<div><span class="mut">${t}</span><span>${d?`${esc(d.v)}${d.nota?` <span class="mut">(${esc(d.nota)})</span>`:''}${d.alt?` <span class="mut">o</span> ${esc(d.alt)}`:''}<br><span class="small"><span class="prn ${ES[d.e]?.[1]||'p'}">${ES[d.e]?.[0]||''}</span>${d.url?' · '+link(d.url):''}${d.altUrl?' · '+link(d.altUrl):''}</span>`:'<span class="mut">No encontrado</span>'}</span></div>`;
 function detalle(l,p){const oc=ocup.has(l.id),dis=oc?' disabled':'',veto=l.etapa==='No contactar',cl=CLI.find(c=>c.id===l.cliente_id);
  return`<div class="prd"><div><h4>Datos</h4><div class="prk">${dato('Teléfono',l.datos?.telefono)}${dato('Correo',l.datos?.email)}${dato('Dirección',l.datos?.direccion)}<div><span class="mut">Web</span><span>${link(l.web)||'<span class="mut">No encontrada</span>'}</span></div></div></div>
  <div><h4>Por qué puede necesitar a Velia</h4>${l.senales?.length?`<ul>${l.senales.map(s=>`<li>${esc(s.hecho)} <span class="small">${link(s.url)}</span></li>`).join('')}</ul>`:'<p class="mut" style="margin:0">Sin señales públicas. El puntaje sale del rubro.</p>'}${l.proveedor?.hecho?`<p class="prn p">${esc(l.proveedor.hecho)} ${link(l.proveedor.url)}</p>`:''}${l.servicios?.length?`<p style="margin:8px 0 0"><span class="mut">Ofrecer:</span> ${esc(l.servicios.join(', '))}</p>`:''}</div>
  <div><h4>Puntaje ${p.total}</h4><div class="prb">${p.det.map(d=>`<span>${esc(d[0])}</span><span>${pts(d[1])}</span><i class="${d[1]<0?'neg':''}" style="width:${Math.abs(d[1])*3}%"></i>`).join('')}</div><p class="mut small">Última verificación: ${fecha(l.verificada)}</p></div>
  <div><h4>Seguimiento</h4><div class="prg" style="margin:0"><label>Etapa<select data-prc="etapa">${R.ETAPAS.map(e=>`<option${e===l.etapa?' selected':''}>${e}</option>`).join('')}</select></label><label>Próximo contacto<input type="date" data-prc="proximo" value="${esc(l.proximo||'')}"></label><label class="full">Nicho<input data-prc="nicho" maxlength="100" value="${esc(l.nicho)}"></label><label class="full">Notas<textarea data-prc="notas" rows="3">${esc(l.notas)}</textarea></label></div></div>
- <div style="grid-column:1/-1">${l.mensaje?`<h4>Borrador de primer contacto</h4><p class="prm">${esc(l.mensaje)}</p>`:''}<div class="bar" style="margin:0">${l.mensaje?'<button type="button" data-pr="copiar">Copiar mensaje</button>':''}${veto?'':`<button type="button" data-pr="redactar"${dis}>${oc?'Trabajando…':l.mensaje?'Redactar otro':'Redactar mensaje'}</button>`}<button type="button" data-pr="reverificar"${dis}>Volver a verificar</button>${cl?`<span class="prn v">Cliente: ${esc(cl.nombre)}</span>`:veto?'':'<button type="button" data-pr="cliente">Crear cliente</button>'}${veto?'':'<button type="button" class="pri" data-pr="presu">Crear presupuesto</button>'}<button type="button" class="danger" data-pr="borrar" style="margin-left:auto">Eliminar</button></div></div></div>`}
+ <div style="grid-column:1/-1">${historial(l)}<div class="bar" style="margin:0">${veto?'':'<button type="button" class="pri" data-pr="contactar">Contactar</button>'}<button type="button" data-pr="reverificar"${dis}>${oc?'Verificando…':'Volver a verificar'}</button>${cl?`<span class="prn v">Cliente: ${esc(cl.nombre)}</span>`:veto?'':'<button type="button" data-pr="cliente">Crear cliente</button>'}${veto?'':'<button type="button" data-pr="presu">Crear presupuesto</button>'}<button type="button" class="danger" data-pr="borrar" style="margin-left:auto">Eliminar</button></div></div></div>`}
 function filtradas(){const q=R.norm($('#pr-q').value),et=$('#pr-et').value,nv=$('#pr-niv').value,or=$('#pr-or').value,P=l=>R.puntaje(l).total;
  return L.filter(l=>(et==='*'||(et?l.etapa===et:!CERR.includes(l.etapa)))&&(!nv||R.nivel(l)===nv)&&(!q||R.norm([l.nombre,l.nicho,l.zona,R.RUBROS[l.rubro]?.[0],l.actividad].join(' ')).includes(q)))
  .sort(or==='f'?(a,b)=>String(b.created_at).localeCompare(String(a.created_at)):or==='s'?(a,b)=>(a.proximo||'9').localeCompare(b.proximo||'9')||P(b)-P(a):(a,b)=>P(b)-P(a)||a.nombre.localeCompare(b.nombre))}
-function ficha(l){const p=R.puntaje(l),n=R.nivel(l),a=abiertos.has(l.id);return`<article class="prl" id="prl-${l.id}" data-prid="${l.id}"><button type="button" data-pr="abrir" aria-expanded="${a}"><span class="prp ${p.letra}">${p.total}</span><span><h3>${esc(l.nombre)}</h3><span class="mut small">${esc([R.RUBROS[l.rubro]?.[0],l.zona].filter(Boolean).join(' · '))}</span>${l.nicho?`<br><span class="small">${esc(l.nicho)}</span>`:''}<br><span class="small"><span class="prn ${n}">${n==='v'?'Verificada':'Parcial'}</span> · ${esc(l.etapa)}</span></span></button>${a?detalle(l,p):''}</article>`}
+function ficha(l){const p=R.puntaje(l),n=R.nivel(l),a=abiertos.has(l.id);return`<article class="prl" id="prl-${l.id}" data-prid="${l.id}"><div class="prrow">${l.etapa==='No contactar'?'':`<label class="prsel"><input type="checkbox" data-prs aria-label="Marcar ${esc(l.nombre)}"${marcadas.has(l.id)?' checked':''}></label>`}<button type="button" data-pr="abrir" aria-expanded="${a}"><span class="prp ${p.letra}">${p.total}</span><span><h3>${esc(l.nombre)}</h3><span class="mut small">${esc([R.RUBROS[l.rubro]?.[0],l.zona].filter(Boolean).join(' · '))}</span>${l.nicho?`<br><span class="small">${esc(l.nicho)}</span>`:''}<br><span class="small"><span class="prn ${n}">${n==='v'?'Verificada':'Parcial'}</span> · ${esc(l.etapa)}${ult(l)}</span></span></button></div>${a?detalle(l,p):''}</article>`}
 function lista(){const F=filtradas();$('#pr-lista').innerHTML=F.map(ficha).join('')||`<p class="empty2">${L.length?'Ninguna empresa coincide con estos filtros.':'Todavía no hay empresas. Elige un rubro y una zona para lanzar la primera búsqueda.'}</p>`}
-const pintar=()=>{cabecera();lista()};
+const pintar=()=>{cabecera();lista();barra()};
+const cont=l=>CTO.filter(c=>c.prospecto_id===l.id),CAN={correo:'Correo',whatsapp:'WhatsApp'};
+const ult=l=>{const c=cont(l)[0];return c?` · ${CAN[c.canal]} el ${fecha(c.created_at)}`:''};
+const historial=l=>{const h=cont(l);return h.length?`<h4>Contactos enviados</h4><ul style="margin-bottom:12px">${h.map(c=>`<li>${CAN[c.canal]} a ${esc(c.destino)} · ${fecha(c.created_at)}</li>`).join('')}</ul>`:''};
+function barra(){for(const id of marcadas)if(!L.some(l=>l.id===id&&l.etapa!=='No contactar'))marcadas.delete(id);const n=marcadas.size;$('#pr-bar').hidden=!n;$('#pr-seln').textContent=`${n} ${n===1?'empresa marcada':'empresas marcadas'}`}
+
+// --- Contactar: borrador con lo que ofrece Velia, revisado y enviado de a una empresa ---
+const OFRECE={'Cámaras':'Cámaras de seguridad Hikvision, para ver en vivo desde el celular','Alarmas':'Alarmas autogestionadas, que manejan ustedes desde una app','Control de acceso':'Control de acceso con tarjeta, código o huella, y videoporteros','Redes y Wi-Fi':'Redes y Wi-Fi: cableado, routers, switches y firewall','Soporte IT':'Soporte informático presencial y remoto, respaldos y mantenimiento mensual','Pantallas de publicidad':'Pantallas de publicidad para mostrar menús, precios y promociones','Velia Gestión':'Velia Gestión: programa de presupuestos, contratos y tickets para empresas de soporte'};
+const FRASE={'Cámaras':'cámaras de seguridad','Alarmas':'alarmas','Control de acceso':'control de acceso','Redes y Wi-Fi':'redes Wi-Fi','Soporte IT':'soporte informático','Pantallas de publicidad':'pantallas de publicidad','Velia Gestión':'un programa de gestión para empresas de soporte'};
+const BASE={correo:{asunto:'Velia: seguridad e informática para {empresa}',texto:`Hola, equipo de {empresa}:
+
+Somos Velia, una empresa uruguaya de seguridad electrónica e informática. Les escribimos porque creemos que podemos ayudarlos con {ofrecer}.
+
+Esto es lo que hacemos:
+{servicios}
+
+Un mismo equipo se ocupa de todo: primero vemos el lugar, después les pasamos un presupuesto detallado por escrito y, una vez instalado, seguimos dando soporte. Cada pedido se puede seguir en línea.
+
+Si les interesa, respondan este correo y coordinamos una visita o una llamada.
+
+Saludos,
+Velia · Seguridad e IT
+velia.uy · WhatsApp 091 252 737
+
+Si prefieren no recibir más mensajes, respondan este correo y no volvemos a escribirles.`},
+whatsapp:{asunto:'',texto:`Hola, equipo de {empresa}. Somos Velia, una empresa uruguaya de seguridad electrónica e informática. Les escribimos porque creemos que podemos ayudarlos con {ofrecer}.
+
+Nos encargamos de cámaras, alarmas, control de acceso, redes, soporte informático y pantallas de publicidad, con un solo equipo.
+
+¿Les sirve que coordinemos una visita o una llamada? Pueden ver más en velia.uy.
+
+Si no les interesa, avísennos y no volvemos a escribirles.`}};
+const plant=c=>PL[c]||BASE[c];
+function verPlantillas(){$('#pt-a').value=plant('correo').asunto;$('#pt-c').value=plant('correo').texto;$('#pt-w').value=plant('whatsapp').texto}
+function rellenar(t,l){const s=(l.servicios||[]).filter(x=>OFRECE[x]),f=(s.length?s:['Cámaras','Alarmas','Soporte IT']).slice(0,3).map(x=>FRASE[x]),orden=[...s,...R.SERVICIOS.filter(x=>!s.includes(x)&&x!=='Velia Gestión')];
+ const v={empresa:l.nombre,ofrecer:f.length>1?f.slice(0,-1).join(', ')+' y '+f.at(-1):f[0],servicios:orden.map(x=>'• '+OFRECE[x]).join('\n')};return t.replace(/\{(empresa|ofrecer|servicios)\}/g,(_,k)=>v[k])}
+const borr=(l,c)=>l.borradores?.[c]||{asunto:rellenar(plant(c).asunto||'',l),texto:rellenar(plant(c).texto,l)};
+const actual=()=>L.find(x=>x.id===cola[pos]);
+const pav=(k,t,ok)=>{const e=$(k==='c'?'#pc-c-m':'#pc-w-m');if(e){e.textContent=t;e.className='prav '+(ok===true?'ok':ok===false?'no':'mut')}};
+function contactar(ids){cola=ids;pos=0;if(!cola.length)return;panel();if(!$('#pr-dlg').open)$('#pr-dlg').showModal()}
+function panel(){const l=actual(),d=$('#pr-dlg');if(!l)return d.close();const c=borr(l,'correo'),w=borr(l,'whatsapp'),D=l.datos||{},t=R.tel(D.telefono?.v),u=cont(l),fijo=t&&!/^9\d{7}$/.test(t);
+ d.innerHTML=`<div class="bar" style="margin:0;justify-content:space-between"><h2>${esc(l.nombre)}</h2>${cola.length>1?`<span class="mut">${pos+1} de ${cola.length}</span>`:''}</div>
+ ${u.length?`<p class="prav">Ya la contactaste: ${u.slice(0,3).map(x=>`${CAN[x.canal]} el ${fecha(x.created_at)}`).join(', ')}.</p>`:''}${R.nivel(l)==='p'?'<p class="prav">Sus datos están verificados en parte: confirma el contacto antes de enviar.</p>':''}
+ <div class="prcan"><h3>Correo</h3><label>Para<input id="pc-c-d" type="email" value="${esc(D.email?.v||'')}" placeholder="Correo que publica la empresa"></label><label>Asunto<input id="pc-c-a" maxlength="200" value="${esc(c.asunto)}"></label><label>Mensaje<textarea id="pc-c-t" maxlength="5000">${esc(c.texto)}</textarea></label>
+ <div class="bar"><button type="button" class="pri" data-pc="correo">Enviar correo</button><button type="button" data-pc="ia" data-c="correo">Personalizar con Claude</button><button type="button" data-pc="orig" data-c="correo">Texto original</button></div><p class="prav" id="pc-c-m" role="status"></p></div>
+ <div class="prcan"><h3>WhatsApp</h3><label>Número<input id="pc-w-d" type="tel" value="${esc(D.telefono?.v||'')}" placeholder="Número que publica la empresa"></label><label>Mensaje<textarea id="pc-w-t" maxlength="3000">${esc(w.texto)}</textarea></label>
+ <div class="bar"><button type="button" class="pri" data-pc="wa">Abrir en WhatsApp</button><button type="button" data-pc="waok" hidden>Ya lo envié</button><button type="button" data-pc="ia" data-c="whatsapp">Personalizar con Claude</button><button type="button" data-pc="orig" data-c="whatsapp">Texto original</button></div><p class="prav" id="pc-w-m" role="status">${fijo?'Es un teléfono fijo: puede no tener WhatsApp.':''}</p></div>
+ <div class="bar" style="margin:0">${pos>0?'<button type="button" data-pc="ant">Anterior</button>':''}${pos<cola.length-1?'<button type="button" class="pri" data-pc="sig">Siguiente empresa</button>':''}<button type="button" data-pc="veto">No contactar</button><button type="button" data-pc="cerrar" style="margin-left:auto">Cerrar</button></div>`;d.scrollTop=0}
+// Guarda en la ficha lo que se haya cambiado en el panel (contacto y borradores)
+async function guardarPanel(l){const D={...(l.datos||{})},m=$('#pc-c-d').value.trim(),t=$('#pc-w-d').value.trim(),b={...(l.borradores||{})};let cd=false,cb=false;
+ if(m!==(D.email?.v||'')){if(m&&!R.mail(m))throw new Error('Revisa el correo de la empresa.');if(m)D.email={v:m,e:'man',url:''};else delete D.email;cd=true}
+ if(t!==(D.telefono?.v||'')){if(t&&!R.tel(t))throw new Error('Revisa el número: debe ser uruguayo, de 8 o 9 dígitos.');if(t)D.telefono={v:t,e:'man',url:''};else delete D.telefono;cd=true}
+ for(const[c,v]of[['correo',{asunto:$('#pc-c-a').value,texto:$('#pc-c-t').value}],['whatsapp',{asunto:'',texto:$('#pc-w-t').value}]]){const o=borr(l,c);if(v.texto!==o.texto||v.asunto!==o.asunto){b[c]=v;cb=true}}
+ if((cd||cb)&&!await guardar(l,{...(cd?{datos:D}:{}),...(cb?{borradores:b}:{})}))throw new Error('No se pudieron guardar los cambios.')}
+async function contactada(l,fila){CTO.unshift(fila);const p={};if(['Nueva','Por contactar'].includes(l.etapa))p.etapa='Contactada';if(!l.proximo||l.proximo<=hoy()){const d=new Date(hoy()+'T12:00:00');d.setDate(d.getDate()+7);p.proximo=d.toISOString().slice(0,10)}
+ if(Object.keys(p).length)await guardar(l,p);log(`Cliente potencial contactado por ${CAN[fila.canal]}`,`${l.nombre} → ${fila.destino}`);una(l)}
+async function vetar(l){if(!confirm(`¿Marcar «${l.nombre}» como «No contactar»? No se le va a poder escribir desde la app.`))return false;if(!await guardar(l,{etapa:'No contactar'}))return false;log('Cliente potencial: No contactar',l.nombre);marcadas.delete(l.id);return true}
+async function accionPanel(b){const a=b.dataset.pc,l=actual(),d=$('#pr-dlg');if(!l)return d.close();
+ if(a==='wa'){const n=R.tel($('#pc-w-d').value),t=$('#pc-w-t').value.trim();if(!n)return pav('w','Escribe un número uruguayo válido.',false);if(!t)return pav('w','Escribe el mensaje.',false);
+  window.open(`https://wa.me/598${n}?text=${encodeURIComponent(t)}`,'_blank','noopener');$('[data-pc=waok]').hidden=false;pav('w','Se abrió el chat con el texto escrito. Envíalo desde WhatsApp y después pulsa «Ya lo envié».');guardarPanel(l).catch(e=>pav('w',e.message,false));return}
+ if(a==='orig'){const c=b.dataset.c,p=plant(c);if(c==='correo'){$('#pc-c-a').value=rellenar(p.asunto,l);$('#pc-c-t').value=rellenar(p.texto,l)}else $('#pc-w-t').value=rellenar(p.texto,l);return}
+ b.disabled=true;const k=a==='waok'||b.dataset.c==='whatsapp'?'w':'c';
+ try{
+  if(['sig','ant','cerrar'].includes(a)){await guardarPanel(l);if(a==='cerrar'){d.close();return pintar()}pos+=a==='sig'?1:-1;return panel()}
+  if(a==='veto'){if(await vetar(l)){cola.splice(pos,1);if(pos>=cola.length)pos=cola.length-1;pintar();return cola.length?panel():d.close()}}
+  if(a==='ia'){pav(k,'Claude está personalizando el texto…');const c=b.dataset.c,ta=$(k==='c'?'#pc-c-t':'#pc-w-t'),r=await fn({accion:'redactar',id:l.id,canal:c,base:ta.value});if(actual()===l&&ta.isConnected){ta.value=r.mensaje;pav(k,'Texto personalizado. Revísalo antes de enviar.',true)}}
+  if(a==='correo'){if(!R.mail($('#pc-c-d').value))throw new Error('Escribe el correo de la empresa.');pav('c','Enviando…');await guardarPanel(l);const r=await fn({accion:'correo',id:l.id,asunto:$('#pc-c-a').value,texto:$('#pc-c-t').value});await contactada(l,r.contacto);pav('c','Correo enviado a '+r.contacto.destino+'.',true);b.textContent='Correo enviado';return}
+  if(a==='waok'){await guardarPanel(l);const{data,error}=await sb().from('prospectos_contactos').insert({prospecto_id:l.id,canal:'whatsapp',destino:$('#pc-w-d').value.trim(),texto:$('#pc-w-t').value.trim(),usuario:window.PROFILE.email||window.PROFILE.nombre||''}).select();if(error)throw new Error('No se pudo anotar: '+error.message);await contactada(l,data[0]);pav('w','Quedó anotado en el historial.',true);b.hidden=true}
+ }catch(e){pav(k,e.message,false)}b.disabled=false}
+async function guardarPlant(){const f=[{canal:'correo',asunto:$('#pt-a').value.trim(),texto:$('#pt-c').value.trim()},{canal:'whatsapp',asunto:'',texto:$('#pt-w').value.trim()}];if(!f[0].asunto||!f[0].texto||!f[1].texto)return toast('Completa el asunto y los dos textos');
+ const{error}=await sb().from('prospectos_plantillas').upsert(f);if(error)return toast('No se pudo guardar: '+error.message);PL=Object.fromEntries(f.map(x=>[x.canal,x]));toast('Textos guardados')}
+async function plantBase(){if(!confirm('¿Volver a los textos originales?'))return;const{error}=await sb().from('prospectos_plantillas').delete().in('canal',['correo','whatsapp']);if(error)return toast('No se pudo: '+error.message);PL={};verPlantillas();toast('Textos originales restaurados')}
 // Redibuja una sola ficha, para no perder lo que se esté escribiendo en otra
 const una=l=>{cabecera();const e=$('#prl-'+l.id);if(e)e.outerHTML=ficha(l)};
 async function guardar(l,c){const{data,error}=await sb().from('prospectos').update(c).eq('id',l.id).select();if(error||!data?.length){toast('No se pudo guardar: '+(error?error.message:'sin permiso'));return false}Object.assign(l,data[0]);return true}
@@ -2562,37 +2642,38 @@ async function buscar(){if(corre)return;const zona=$('#pr-zona').value.trim(),em
    for(const c of C){if(yo.parar)break;if(![c.fuente,c.web].some(u=>R.fuenteOk(u,f))){linea(`${c.nombre}: descartada, su fuente no aparece en la búsqueda.`,'no');continue}
     const rep=repetida(c);if(rep){linea(`${c.nombre}: omitida, ${rep}.`,'om');continue}ok+=await procesar(c,f,rubro,nicho)}}
   linea(`${yo.parar?'Detenida':'Listo'}. Empresas guardadas: ${ok}.`)}catch(e){linea(`${e.message} Empresas guardadas: ${ok}.`,'no')}
- if(ok)log('Prospectos: búsqueda',`${modo==='emp'?emp:R.RUBROS[rubro][0]+' · '+zona} · ${ok} guardadas`);
+ if(ok)log('Clientes potenciales: búsqueda',`${modo==='emp'?emp:R.RUBROS[rubro][0]+' · '+zona} · ${ok} guardadas`);
  corre=null;$('#pr-ir').disabled=false;$('#pr-parar').hidden=true;estado()}
 async function reverificar(l){const{datos:v,fuentes:f}=await fn({accion:'verificar',nombre:l.nombre,zona:l.zona,web:l.web});
  if(!v.encontrada||v.activa==='no'){if(await guardar(l,{activa:false,verificada:hoy(),notas:[l.notas,`${fecha(hoy())}: ${v.activa==='no'?'figura cerrada':'no se la encontró'} al volver a verificar.`].filter(Boolean).join('\n')}))toast('No se confirmó que siga activa: quedó anotado');return}
  const g=d=>d?{valor:d.v,url:d.url}:null,D=l.datos||{},prev=[l.web,...Object.values(D).map(d=>d?.url),...(l.senales||[]).map(s=>s.url)].filter(Boolean);
  const n=R.armar({nombre:l.nombre,web:l.web,zona:l.zona,actividad:l.actividad,servicios:l.servicios,senales:l.senales,telefono:g(D.telefono),email:g(D.email),direccion:g(D.direccion)},v,prev,f,l.rubro);
- if(await guardar(l,{web:n.web,datos:n.datos,senales:n.senales,zona:n.zona||l.zona,activa:n.activa,proveedor:n.proveedor,servicios:n.servicios,verificada:hoy()}))toast('Datos contrastados de nuevo')}
+ if(await guardar(l,{web:n.web,datos:{...n.datos,...Object.fromEntries(Object.entries(D).filter(([,d])=>d?.e==='man'))},senales:n.senales,zona:n.zona||l.zona,activa:n.activa,proveedor:n.proveedor,servicios:n.servicios,verificada:hoy()}))toast('Datos contrastados de nuevo')}
 async function crearCliente(l){const ya=CLI.find(c=>R.nombre(c.nombre)===R.nombre(l.nombre));
- if(!confirm(ya?`Ya existe el cliente «${ya.nombre}». ¿Vincularlo a este prospecto y marcarlo como Ganada?`:`¿Crear el cliente «${l.nombre}» y marcar el prospecto como Ganada?`))return;
+ if(!confirm(ya?`Ya existe el cliente «${ya.nombre}». ¿Vincularlo a esta empresa y marcarla como Ganada?`:`¿Crear el cliente «${l.nombre}» y marcar la empresa como Ganada?`))return;
  let c=ya;if(!c){const{data,error}=await sb().from('clientes').insert({nombre:l.nombre,telefono:l.datos?.telefono?.v||null,direccion:l.datos?.direccion?.v||null}).select();if(error)return toast('No se pudo crear el cliente: '+error.message);c=data[0];CLI.push(c)}
- if(await guardar(l,{cliente_id:c.id,etapa:'Ganada'})){log('Prospecto pasado a cliente',l.nombre);toast(ya?'Prospecto vinculado al cliente':'Cliente creado: agrégale los contactos en Clientes')}}
+ if(await guardar(l,{cliente_id:c.id,etapa:'Ganada'})){log('Cliente potencial pasado a cliente',l.nombre);toast(ya?'Empresa vinculada al cliente':'Cliente creado: agrégale los contactos en Clientes')}}
 async function presupuesto(l){if(['Nueva','Por contactar','Contactada','Reunión'].includes(l.etapa)&&!await guardar(l,{etapa:'Presupuestada'}))return;const d=l.datos||{};
- window.appBridge.nuevoPresupuesto({cliente:{nombre:l.nombre,mail:d.email?.v||'',tel:d.telefono?.v||'',dir:d.direccion?.v||'',...(l.cliente_id?{cliente_id:l.cliente_id}:{})},obra:(l.servicios||[]).join(', '),ticket:''});toast('Presupuesto nuevo con los datos del prospecto')}
+ window.appBridge.nuevoPresupuesto({cliente:{nombre:l.nombre,mail:d.email?.v||'',tel:d.telefono?.v||'',dir:d.direccion?.v||'',...(l.cliente_id?{cliente_id:l.cliente_id}:{})},obra:(l.servicios||[]).join(', '),ticket:''});toast('Presupuesto nuevo con los datos de la empresa')}
 function csv(){const q=s=>{s=String(s??'');if(/^[=+\-@\t]/.test(s))s="'"+s;return'"'+s.replace(/"/g,'""')+'"'};
  const F=filtradas().map(l=>{const p=R.puntaje(l);return[l.nombre,R.RUBROS[l.rubro]?.[0],l.nicho,l.zona,p.total,p.letra,R.nivel(l)==='v'?'Verificada':'Parcial',l.datos?.telefono?.v,l.datos?.email?.v,l.datos?.direccion?.v,l.web,(l.servicios||[]).join(', '),(l.senales||[]).map(s=>s.hecho).join(' | '),l.etapa,l.proximo,l.notas,l.verificada].map(q).join(';')});
- const a=document.createElement('a'),u=URL.createObjectURL(new Blob(['\ufeff'+['Empresa;Rubro;Nicho;Zona;Puntaje;Prioridad;Confianza;Teléfono;Correo;Dirección;Web;Ofrecer;Señales;Etapa;Próximo contacto;Notas;Verificada',...F].join('\r\n')],{type:'text/csv'}));a.href=u;a.download=`prospectos-${hoy()}.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(u),5000);log('Prospectos exportados',F.length+' empresas')}
+ const a=document.createElement('a'),u=URL.createObjectURL(new Blob(['\ufeff'+['Empresa;Rubro;Nicho;Zona;Puntaje;Prioridad;Confianza;Teléfono;Correo;Dirección;Web;Ofrecer;Señales;Etapa;Próximo contacto;Notas;Verificada',...F].join('\r\n')],{type:'text/csv'}));a.href=u;a.download=`clientes-potenciales-${hoy()}.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(u),5000);log('Clientes potenciales exportados',F.length+' empresas')}
 async function guardarExcl(){const n=[...new Set($('#pr-excl').value.split('\n').map(s=>s.trim().slice(0,160)).filter(Boolean))],fuera=EXC.filter(x=>!n.includes(x)),nuevos=n.filter(x=>!EXC.includes(x));
  if(nuevos.length){const{error}=await sb().from('prospectos_excluidos').insert(nuevos.map(nombre=>({nombre})));if(error)return toast('No se pudo guardar: '+error.message)}
  if(fuera.length){const{error}=await sb().from('prospectos_excluidos').delete().in('nombre',fuera);if(error)return toast('No se pudo guardar: '+error.message)}EXC=n;toast('Lista guardada')}
 const deId=e=>L.find(l=>String(l.id)===e.closest('[data-prid]')?.dataset.prid);
 const irA=g=>{const l=deId(g);if(!l)return;abiertos.add(l.id);$('#pr-q').value=$('#pr-et').value=$('#pr-niv').value='';lista();$('#prl-'+l.id)?.scrollIntoView({block:'start'})};
-document.addEventListener('click',async e=>{const g=e.target.closest('#pr-radar .pt');if(g)return irA(g);const b=e.target.closest('[data-pr]');if(!b)return;const a=b.dataset.pr,l=deId(b);
+document.addEventListener('click',async e=>{const pc=e.target.closest('[data-pc]');if(pc)return accionPanel(pc);const g=e.target.closest('#pr-radar .pt');if(g)return irA(g);const b=e.target.closest('[data-pr]');if(!b)return;const a=b.dataset.pr,l=deId(b);
  if(a==='modo'){modo=b.dataset.v;$$('.prmodo button').forEach(x=>{const o=x===b;x.classList.toggle('on',o);x.setAttribute('aria-pressed',o)});$$('.prz').forEach(x=>x.hidden=modo!=='zona');$('.pre').hidden=modo!=='emp';return}
- if(a==='parar'){if(corre){corre.parar=true;linea('Se detiene al terminar la empresa en curso…','om')}return}if(a==='csv')return csv();if(a==='excl')return guardarExcl();if(!l)return;
+ if(a==='parar'){if(corre){corre.parar=true;linea('Se detiene al terminar la empresa en curso…','om')}return}if(a==='csv')return csv();if(a==='excl')return guardarExcl();if(a==='plguardar')return guardarPlant();if(a==='plbase')return plantBase();if(a==='limpiar'){marcadas.clear();return pintar()}if(a==='contactarsel')return contactar(filtradas().concat(L).map(x=>x.id).filter((x,i,v)=>marcadas.has(x)&&v.indexOf(x)===i));if(!l)return;
  if(a==='abrir'){abiertos.has(l.id)?abiertos.delete(l.id):abiertos.add(l.id);return una(l)}
- if(a==='copiar'){try{await navigator.clipboard.writeText(l.mensaje);toast('Mensaje copiado')}catch(x){toast('No se pudo copiar: selecciona el texto')}return}
+ if(a==='contactar')return contactar([l.id]);
  if(a==='presu')return presupuesto(l);if(a==='cliente'){await crearCliente(l);return una(l)}
- if(a==='borrar'){if(!confirm(`¿Eliminar «${l.nombre}» de Prospectos? No se puede deshacer.`))return;const{error}=await sb().from('prospectos').delete().eq('id',l.id);if(error)return toast('No se pudo eliminar: '+error.message);L=L.filter(x=>x!==l);log('Prospecto eliminado',l.nombre);pintar();return toast('Prospecto eliminado')}
- if(a==='redactar'||a==='reverificar'){ocup.add(l.id);una(l);try{if(a==='redactar'){const r=await fn({accion:'redactar',id:l.id});await guardar(l,{mensaje:r.mensaje})}else await reverificar(l)}catch(x){toast(x.message)}ocup.delete(l.id);una(l);estado()}});
+ if(a==='borrar'){if(!confirm(`¿Eliminar «${l.nombre}»? También se borra su historial de contactos.${l.etapa==='No contactar'?' Su nombre pasa a la lista de excluidas para no volver a contactarla.':''}`))return;if(l.etapa==='No contactar'&&!EXC.includes(l.nombre)){const{error}=await sb().from('prospectos_excluidos').insert({nombre:l.nombre});if(error)return toast('No se pudo pasar a excluidas: '+error.message);EXC.push(l.nombre);$('#pr-excl').value=EXC.join('\n')}const{error}=await sb().from('prospectos').delete().eq('id',l.id);if(error)return toast('No se pudo eliminar: '+error.message);L=L.filter(x=>x!==l);log('Cliente potencial eliminado',l.nombre);pintar();return toast('Empresa eliminada')}
+ if(a==='reverificar'){ocup.add(l.id);una(l);try{await reverificar(l)}catch(x){toast(x.message)}ocup.delete(l.id);una(l);estado()}});
 document.addEventListener('keydown',e=>{const g=e.target.closest&&e.target.closest('#pr-radar .pt');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();irA(g)}});
-document.addEventListener('change',async e=>{const c=e.target.dataset&&e.target.dataset.prc;if(!c)return;const l=deId(e.target);if(!l)return;const v=e.target.value;if(await guardar(l,{[c]:c==='proximo'?v||null:v})){if(c==='etapa'){log('Prospecto: '+v,l.nombre);una(l)}else cabecera()}});
+document.addEventListener('change',async e=>{if(e.target.dataset&&'prs'in e.target.dataset){const m=deId(e.target);if(m){e.target.checked?marcadas.add(m.id):marcadas.delete(m.id);barra()}return}const c=e.target.dataset&&e.target.dataset.prc;if(!c)return;const l=deId(e.target);if(!l)return;const v=e.target.value;if(await guardar(l,{[c]:c==='proximo'?v||null:v})){if(c==='etapa'){barra();log('Cliente potencial: '+v,l.nombre);una(l)}else cabecera()}});
+$('#pr-dlg').addEventListener('cancel',e=>{e.preventDefault();$('[data-pc=cerrar]')?.click()});
 document.addEventListener('submit',e=>{if(e.target.id==='pr-form'){e.preventDefault();buscar()}});
 ['pr-q','pr-et','pr-niv','pr-or'].forEach(i=>document.getElementById(i).addEventListener('input',lista));
 window.PROS={async open(){const P=window.PROFILE;if(!P||P.rol!=='admin'){$('#pr-lista').innerHTML='<p class="mut">Solo para administradores.</p>';return}fijos();if(corre)return;if(await cargar())pintar();else radar();estado()}};
