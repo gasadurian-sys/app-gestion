@@ -1589,6 +1589,51 @@ window.TK={async init(profile){sb=window.sbClient;P=profile;staff=!!P&&['admin',
 
 </script>
 <script>
+// Secciones desplegables: los títulos de cada pantalla abren y cierran su contenido (se recuerda por usuario y equipo)
+(()=>{const KEY='velia_plg',CERR=new Set((()=>{try{return localStorage.getItem('velia_plg_def')==='abierto'}catch(e){return false}})()?[]:['v-set']);let st={};try{st=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){}
+ const guardar=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
+ const nivel=h=>h.tagName==='H2'?2:3,esH=n=>n&&/^H[23]$/.test(n.tagName);
+ const fuera='dialog,.crmc,.wkc,.msg,.cierre,.crmdlg,#gate,.prcab,.crmhead,.noplg';
+ const corta=(n,lv)=>(esH(n)&&nivel(n)<=lv)||(n.firstElementChild&&esH(n.firstElementChild)&&nivel(n.firstElementChild)<=lv&&!n.firstElementChild.closest(fuera));
+ function grupo(h){const L=[],lv=nivel(h);let n=h.nextElementSibling;while(n){if(corta(n,lv))break;if(!n.matches('.pv,#sheet,script,style,.plgbar')&&!n.querySelector('#sheet'))L.push(n);n=n.nextElementSibling}return L}
+ const vista=h=>h.closest('.view'),clave=h=>{const v=vista(h);return(v?v.id:'')+'|'+h.textContent.replace(/\s+/g,' ').trim().slice(0,60)};
+ const FIJAS=new Set(['v-set','v-pres']);
+ function apto(h){const v=vista(h);if(!v||h.closest(fuera))return false;const p=h.parentElement;if(!p||!grupo(h).length)return false;
+  if(FIJAS.has(v.id))return true; // pantallas fijas: cada título abre y cierra su parte
+  return[...p.children].filter(esH).length>=2}
+ const cerrado=h=>{const k=clave(h);return k in st?st[k]:CERR.has((vista(h)||{}).id)};
+ function pintar(p){const hs=[...p.children].filter(h=>esH(h)&&h.classList.contains('plg'));
+  hs.forEach(h=>grupo(h).forEach(e=>e.classList.remove('plg-x')));
+  [2,3].forEach(lv=>hs.filter(h=>nivel(h)===lv).forEach(h=>{const c=cerrado(h);h.classList.toggle('plg-cerrado',c);h.setAttribute('aria-expanded',String(!c));if(c)grupo(h).forEach(e=>e.classList.add('plg-x'))}))}
+ function escanear(){const padres=new Set();document.querySelectorAll('main .view h2, main .view h3').forEach(h=>{
+   if(h.classList.contains('plg')){if(!apto(h)){h.classList.remove('plg','plg-cerrado');h.removeAttribute('role');h.removeAttribute('tabindex');h.removeAttribute('aria-expanded');grupo(h).forEach(e=>e.classList.remove('plg-x'))}else padres.add(h.parentElement);return}
+   if(!apto(h))return;h.classList.add('plg');h.setAttribute('role','button');h.setAttribute('tabindex','0');h.title='Tocá para abrir o cerrar';padres.add(h.parentElement)});
+  padres.forEach(pintar);barras()}
+ // «Abrir todo / Cerrar todo» en las pantallas con varias secciones
+ function barras(){document.querySelectorAll('main .view').forEach(v=>{const n=v.querySelectorAll('.plg').length,b=v.querySelector(':scope > .plgbar');
+  if(n>=3&&!b){const d=document.createElement('div');d.className='plgbar noprint';d.innerHTML='<button type="button" data-plg="abrir">Abrir todo</button><button type="button" data-plg="cerrar">Cerrar todo</button>';v.insertBefore(d,v.firstElementChild&&v.firstElementChild.matches('.sub')?v.firstElementChild.nextSibling:v.firstElementChild)}
+  else if(n<3&&b)b.remove()})}
+ function alternar(h){st[clave(h)]=!cerrado(h);guardar();pintar(h.parentElement)}
+ document.addEventListener('click',e=>{const t=e.target.closest('[data-plg]');if(t){const v=t.closest('.view');v.querySelectorAll('.plg').forEach(h=>{st[clave(h)]=t.dataset.plg==='cerrar'});guardar();new Set([...v.querySelectorAll('.plg')].map(h=>h.parentElement)).forEach(pintar);return}
+  const h=e.target.closest('main .view .plg');if(!h||e.target.closest('a,button,input,select,textarea,label'))return;alternar(h)});
+ document.addEventListener('keydown',e=>{const h=e.target.closest&&e.target.closest('main .view .plg');if(!h||(e.key!=='Enter'&&e.key!==' '))return;e.preventDefault();alternar(h)});
+ let tm=null;const ob=new MutationObserver(()=>{clearTimeout(tm);tm=setTimeout(escanear,120)});
+ const ini=()=>{const m=document.querySelector('main');if(m){ob.observe(m,{childList:true,subtree:true});escanear()}};
+ document.readyState==='loading'?document.addEventListener('DOMContentLoaded',ini):ini();
+ window.PLG={escanear}})();
+</script>
+<style>
+.plg{cursor:pointer;display:flex;align-items:center;gap:10px;user-select:none;-webkit-tap-highlight-color:transparent}
+.plg::after{content:"";flex:none;width:9px;height:9px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);margin:0 4px 4px auto;opacity:.55;transition:transform .2s}
+.plg.plg-cerrado::after{transform:rotate(-45deg);margin-bottom:0}
+.plg:hover::after{opacity:1}.plg:focus-visible{outline:2px solid var(--pri);outline-offset:4px;border-radius:6px}
+#v-set h2.plg{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:12px 0 0;background:var(--card,#fff);font-size:18px}
+#v-set h2.plg:not(.plg-cerrado){border-bottom-left-radius:0;border-bottom-right-radius:0;background:light-dark(#f2f7f5,#141c1a)}
+.plg-x{display:none!important}
+.plgbar{display:flex;justify-content:flex-end;gap:6px;margin:8px 0 0}.plgbar button{min-height:32px;font-size:13px;padding:0 10px}
+@media print{.plg::after,.plgbar{display:none!important}}
+</style>
+<script>
 // Menú personal: orden de las pestañas y pestaña de inicio (se guarda en el perfil y vale en todos los equipos)
 window.MENU=(()=>{const $=s=>document.querySelector(s),esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const toast=m=>(window.appRes&&window.appRes.toast?window.appRes.toast(m):alert(m));
