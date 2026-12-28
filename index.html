@@ -369,7 +369,7 @@ summary{font:600 18px 'Space Grotesk',sans-serif;cursor:pointer;min-height:32px}
 <p id="wa-state" style="font-size:14px;margin:4px 0"></p>
 </div>
 </div><h2 id="set-acc-h">Seguridad</h2>
-<div id="miacc"></div><div id="mi-wa"></div>
+<div id="miacc"></div><div id="mi-menu"></div><div id="mi-wa"></div>
 <p style="font-size:15px">Cuenta: <b id="acc"></b> · <button data-a="lock" style="min-height:36px">Cerrar sesión</button></p>
 <h3 style="margin:18px 0 6px">Verificación en dos pasos</h3>
 <div id="mfabox"><p class="mut">Cargando…</p></div>
@@ -945,7 +945,7 @@ let impText='';
 function doImport(d){if(!d)return toast('Contraseña incorrecta o archivo no válido');if(d.pres_s)S=Object.assign({},DS,d.pres_s);if(Array.isArray(d.pres_c))C=d.pres_c;if(Array.isArray(d.pres_q))Q=d.pres_q;
  W('pres_s',S);W('pres_c',C);W('pres_q',Q);cur=Q[0]||null;if(!cur)newQ();$('#impw').hidden=true;$('#impp').value='';impText='';brand();renderList();toast('Datos importados');appLog('datos','Importó una copia de datos')}
 document.addEventListener('vigia-sync',e=>{const el=$('#syncst');if(!el)return;const d=e.detail;el.textContent={saving:'Guardando…',pending:'Cambios sin guardar…',ok:'Guardado en tu cuenta',error:'Sin conexión: se reintentará'}[d.st]||'';el.style.color=d.st==='error'?'#c83232':'';if(d.st==='error')toast(d.msg)});
-function renderSet(){renderMfa();window.SMTPUI&&window.SMTPUI.load();window.WA&&window.WA.estado().then(()=>window.WA.cargarCfg());$$('[data-s]').forEach(e=>{if(e.type==='checkbox')e.checked=!!S[e.dataset.s];else e.value=S[e.dataset.s]??''});
+function renderSet(){renderMfa();try{window.MENU&&window.MENU.ui()}catch(e){}window.SMTPUI&&window.SMTPUI.load();window.WA&&window.WA.estado().then(()=>window.WA.cargarCfg());$$('[data-s]').forEach(e=>{if(e.type==='checkbox')e.checked=!!S[e.dataset.s];else e.value=S[e.dataset.s]??''});
  $('#logoPv').innerHTML=(S.logo?`<img src="${esc(S.logo)}" alt="Logo">`:'')+`<label class="btn">${S.logo?'Cambiar':'Subir'} logo<input type="file" id="lf" accept="image/*" hidden></label>`+(S.logo?'<button data-a="nologo">Quitar</button>':'')+(S.logo!==LOGO?'<button data-a="deflogo">Usar logo Velia</button>':'')}
 
 function brand(){const h=$('h1.brand');try{localStorage.setItem('vigia_cobrand',S.cobrand?'1':'0')}catch(e){}
@@ -1165,6 +1165,7 @@ setTimeout(()=>{try{window.CRM&&window.CRM.badge();if(sessionStorage.getItem('vi
    box.innerHTML=`<div class="miacc"><div><span>Nombre</span><b>${esc(P.nombre||'—')}</b></div><div><span>Rol</span><b>${esc(ROL)}</b></div><div><span>Acceso</span><b>${esc(acc)}</b></div>${['admin','tecnico'].includes(P.rol)?`<div><span>Copia de correos</span><b>${P.copia_correos?'Sí':'No'}</b></div>`:''}</div>${P.rol==='tecnico'?'<p class="mut" style="font-size:14px;margin:4px 0 0">Los permisos los asigna el administrador en Tickets → Usuarios.</p>':''}`}}
  if(role==='marketing'){['pres','tk','emp','cat','res','wiki','crm'].forEach(v=>{const b=$(`#nav [data-v=${v}]`);if(b)b.hidden=true});$$('.staffonly').forEach(e=>e.hidden=true);$('#nav [data-v=set]').textContent='Mi cuenta';show('pro')}
  if(role==='cliente'){['pres','cat','list','emp','res','wiki','crm'].forEach(v=>{const b=$(`#nav [data-v=${v}]`);if(b)b.hidden=true});$$('.staffonly').forEach(e=>e.hidden=true);$('#nav [data-v=set]').textContent='Mi cuenta';show('tk')}}
+ try{window.MENU&&window.MENU.aplicar(true)}catch(e){}
 };
 </script>
 <script>
@@ -1174,7 +1175,7 @@ const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ESTADOS=[['nuevo','Nuevo'],['en_curso','En curso'],['en_espera','En espera'],['resuelto','Resuelto'],['cerrado','Cerrado']];
 const PRIOS=[['critica','Crítica'],['alta','Alta'],['media','Media'],['baja','Baja']];
-const CATS=['Cámaras / CCTV','Alarma','Red / Wi-Fi','Soporte IT','Control de acceso','Presupuesto','Otro'];
+const CATS=['Cámaras / CCTV','Alarma','Red / Wi-Fi','Soporte IT','Control de acceso','Pantalla publicitaria','Sistema de gestión','Presupuesto','Otro'];
 const lab=(arr,v)=>(arr.find(x=>x[0]===v)||[v,v])[1];
 const ABIERTOS=['nuevo','en_curso','en_espera'];
 const fdt=s=>{if(!s)return'';const d=new Date(s);return d.toLocaleDateString('es-UY',{day:'2-digit',month:'2-digit',year:'numeric'})+' '+d.toLocaleTimeString('es-UY',{hour:'2-digit',minute:'2-digit'})};
@@ -1522,6 +1523,51 @@ window.TK={async init(profile){sb=window.sbClient;P=profile;staff=!!P&&['admin',
 }
 
 </script>
+<script>
+// Menú personal: orden de las pestañas y pestaña de inicio (se guarda en el perfil y vale en todos los equipos)
+window.MENU=(()=>{const $=s=>document.querySelector(s),esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const toast=m=>(window.appRes&&window.appRes.toast?window.appRes.toast(m):alert(m));
+ const P=()=>window.PROFILE||{},clave=()=>'velia_menu_'+(P().id||'local');
+ let edit=null;const DEF=[...document.querySelectorAll('#nav > button[data-a=nav][data-v]')].map(b=>b.dataset.v);
+ function leer(){const pr=P().preferencias&&P().preferencias.menu;if(pr&&Array.isArray(pr.orden))return pr;try{const l=JSON.parse(localStorage.getItem(clave())||'null');if(l&&Array.isArray(l.orden))return l}catch(e){}return{orden:[],inicio:''}}
+ const botones=()=>[...document.querySelectorAll('#nav > button[data-a=nav][data-v]')];
+ const visibles=()=>botones().filter(b=>!b.hidden);
+ const nombre=b=>b.textContent.replace(/\s*\d+\s*$/,'').trim();
+ function ordenar(orden){const nav=$('#nav');if(!nav)return;const bs=botones(),ix=b=>{const i=orden.indexOf(b.dataset.v);return i<0?1000+bs.indexOf(b):i};
+  const fin=[...nav.children].filter(e=>!(e.matches&&e.matches('button[data-a=nav][data-v]')));
+  bs.slice().sort((a,b)=>ix(a)-ix(b)).forEach(b=>nav.insertBefore(b,fin[0]||null));window.MENU_ORDEN=orden.slice()}
+ function aplicar(alEntrar){const m=leer();if(m.orden.length)ordenar(m.orden);
+  if(!alEntrar||!m.inicio)return;let pend=false;try{pend=!!(sessionStorage.getItem('vigia_open')||sessionStorage.getItem('vigia_crm'))}catch(e){}
+  if(pend||document.documentElement.classList.contains('apro'))return;const b=document.querySelector(`#nav [data-v="${m.inicio}"]`);if(b&&!b.hidden)b.click()}
+ async function guardar(m){const p=P();try{localStorage.setItem(clave(),JSON.stringify(m))}catch(e){}
+  if(!window.sbClient||!p.id)return true;const pref={...(p.preferencias||{}),menu:m};
+  const{error}=await window.sbClient.from('profiles').update({preferencias:pref}).eq('id',p.id);if(error){return /preferencias|schema cache|column/i.test(error.message)?'local':error.message}p.preferencias=pref;return true}
+ function ui(){const box=$('#mi-menu');if(!box)return;const vs=visibles();if(vs.length<2){box.innerHTML='';return}
+  const m=leer();if(!edit)edit={orden:vs.map(b=>b.dataset.v),inicio:m.inicio||''};
+  edit.orden=edit.orden.filter(k=>vs.some(b=>b.dataset.v===k));vs.forEach(b=>{if(!edit.orden.includes(b.dataset.v))edit.orden.push(b.dataset.v)});
+  const nb=k=>{const b=vs.find(x=>x.dataset.v===k);return b?nombre(b):k};
+  box.innerHTML=`<div class="mimenu"><h3 style="margin:18px 0 4px">Mi menú</h3><p class="mut" style="font-size:14px;margin:0 0 8px">Arrastrá las pestañas (o usá las flechas) para ordenarlas a tu gusto, y elegí cuál se abre al entrar. Se guarda en tu cuenta: vale en la computadora y en el celular.</p>
+  <ol class="mmlist" id="mm-list">${edit.orden.map((k,i)=>`<li draggable="true" data-k="${esc(k)}"><span class="mmh" aria-hidden="true">⋮⋮</span><span class="mmn">${esc(nb(k))}</span><label class="mmi" title="Abrir esta pestaña al entrar"><input type="radio" name="mm-ini" value="${esc(k)}"${edit.inicio===k?' checked':''}> Inicio</label><button type="button" data-mm="up" aria-label="Subir ${esc(nb(k))}"${i===0?' disabled':''}>↑</button><button type="button" data-mm="down" aria-label="Bajar ${esc(nb(k))}"${i===edit.orden.length-1?' disabled':''}>↓</button></li>`).join('')}</ol>
+  <label class="mmi" style="margin:6px 0"><input type="radio" name="mm-ini" value=""${!edit.inicio?' checked':''}> Sin preferencia (la de siempre según tu rol)</label>
+  <div class="bar"><button type="button" class="pri" data-mm="guardar">Guardar mi menú</button><button type="button" data-mm="reset">Restablecer</button></div></div>`}
+ document.addEventListener('click',async e=>{const b=e.target.closest('[data-mm]');if(!b)return;e.preventDefault();const k=b.dataset.mm;
+  if(k==='up'||k==='down'){const li=b.closest('li'),i=edit.orden.indexOf(li.dataset.k),j=k==='up'?i-1:i+1;if(j<0||j>=edit.orden.length)return;[edit.orden[i],edit.orden[j]]=[edit.orden[j],edit.orden[i]];ui();const n=document.querySelector(`#mm-list li[data-k="${li.dataset.k}"] [data-mm=${k}]`);if(n&&!n.disabled)n.focus();return}
+  if(k==='reset'){edit={orden:[],inicio:''};const r=await guardar({orden:[],inicio:''});window.MENU_ORDEN=null;ordenar(DEF);window.MENU_ORDEN=null;edit=null;ui();toast(r===true?'Menú restablecido':'Menú restablecido en este equipo');return}
+  if(k==='guardar'){const m={orden:edit.orden.slice(),inicio:edit.inicio||''};b.disabled=true;const r=await guardar(m);b.disabled=false;ordenar(m.orden);
+   toast(r===true?'Menú guardado'+(m.inicio?': al entrar se abre «'+nombre(document.querySelector(`#nav [data-v="${m.inicio}"]`))+'»':''):r==='local'?'Guardado en este equipo (para que valga en todos, falta ejecutar el supabase-instalar.sql nuevo)':'No se pudo guardar: '+r)}});
+ document.addEventListener('change',e=>{if(e.target.name==='mm-ini'&&edit)edit.inicio=e.target.value});
+ let drag=null;
+ document.addEventListener('dragstart',e=>{const li=e.target.closest&&e.target.closest('#mm-list li');if(!li)return;drag=li.dataset.k;li.classList.add('drag');try{e.dataTransfer.setData('text/plain',drag);e.dataTransfer.effectAllowed='move'}catch(x){}});
+ document.addEventListener('dragover',e=>{const li=e.target.closest&&e.target.closest('#mm-list li');if(!li||drag==null)return;e.preventDefault();document.querySelectorAll('#mm-list li.over').forEach(x=>x!==li&&x.classList.remove('over'));li.classList.add('over')});
+ document.addEventListener('dragend',()=>{drag=null;document.querySelectorAll('#mm-list li').forEach(x=>x.classList.remove('drag','over'))});
+ document.addEventListener('drop',e=>{const li=e.target.closest&&e.target.closest('#mm-list li');if(!li||drag==null)return;e.preventDefault();const a=edit.orden.indexOf(drag),t=edit.orden.indexOf(li.dataset.k);if(a<0||t<0||a===t)return;edit.orden.splice(a,1);edit.orden.splice(t,0,drag);drag=null;ui()});
+ return{aplicar,ui}})();
+</script>
+<style>
+.mmlist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;max-width:560px}.mmlist li{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:10px;padding:6px 10px;background:var(--card,#fff)}
+.mmlist li.drag{opacity:.5}.mmlist li.over{outline:2px dashed var(--pri);outline-offset:-2px}.mmh{cursor:grab;color:var(--mut);user-select:none}.mmn{flex:1;font-weight:600}
+.mmlist button{min-height:34px;min-width:34px;padding:0 8px;margin:0}.mmi{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--mut);font-weight:500;margin:0;white-space:nowrap}.mmi input{width:18px;min-height:18px;margin:0}
+</style>
 <script>
 // CRM: embudo de oportunidades, seguimientos, prospectos e indicadores
 window.CRM=(()=>{const $=s=>document.querySelector(s),sb=()=>window.sbClient,A=()=>window.appRes,esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -2189,7 +2235,7 @@ const vib=()=>{try{navigator.vibrate&&navigator.vibrate(8)}catch(e){}};
 const navBtns=()=>[...document.querySelectorAll('#nav button')].filter(b=>!b.hidden&&getComputedStyle(b).display!=='none'||(!b.hidden&&mq.matches));
 function items(){return[...document.querySelectorAll('#nav button')].filter(b=>!b.hidden).map(b=>({k:b.dataset.v||'lock',b,txt:b.textContent.trim()}))}
 function build(){const L=items(),nav=document.getElementById('mnav'),sh=document.querySelector('#msheet .pn');if(!nav)return;
- const vs=L.filter(x=>x.k!=='lock').sort((a,b)=>ORDEN.indexOf(a.k)-ORDEN.indexOf(b.k)),salir=L.find(x=>x.k==='lock');
+ const OR=(window.MENU_ORDEN&&window.MENU_ORDEN.length)?window.MENU_ORDEN:ORDEN,ix=k=>{const i=OR.indexOf(k);return i<0?99+ORDEN.indexOf(k):i};const vs=L.filter(x=>x.k!=='lock').sort((a,b)=>ix(a.k)-ix(b.k)),salir=L.find(x=>x.k==='lock');
  let prim,resto;if(vs.length+(salir?1:0)<=5){prim=[...vs,...(salir?[salir]:[])];resto=[]}else{prim=vs.slice(0,4);resto=[...vs.slice(4),...(salir?[salir]:[])]}
  const lab=x=>x.k==='set'?x.txt:(corto[x.k]||x.txt);
  nav.innerHTML=prim.map(x=>`<button type="button" data-mv="${x.k}" class="${x.b.classList.contains('on')?'on':''}">${ICO[x.k]||''}<span>${lab(x)}</span></button>`).join('')+(resto.length?`<button type="button" data-ms="open" class="${resto.some(x=>x.b.classList.contains('on'))?'on':''}">${ICO.mas}<span>Más</span></button>`:'');
