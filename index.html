@@ -329,7 +329,7 @@ summary{font:600 18px 'Space Grotesk',sans-serif;cursor:pointer;min-height:32px}
 </div>
 <div class="row">
 <label>Usuario<input id="sm-user" type="text" autocapitalize="off" placeholder="Correo de la cuenta que envía" autocomplete="off" spellcheck="false"></label>
-<label>Contraseña de aplicación<input id="sm-pass" type="password" autocomplete="new-password" placeholder="Contraseña de aplicación"></label>
+<label>Contraseña de aplicación<input id="sm-pass" type="text" class="secreto" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-1p-ignore data-lpignore="true" data-form-type="other" placeholder="Contraseña de aplicación"></label>
 <label>Remitente (De)<input id="sm-from" placeholder="Nombre que ve el cliente &lt;correo&gt;" spellcheck="false"></label>
 <label>Enviar la prueba a<input id="sm-to" type="email" autocomplete="off" spellcheck="false" placeholder="Correo donde recibir la prueba"></label>
 </div>
@@ -348,8 +348,8 @@ summary{font:600 18px 'Space Grotesk',sans-serif;cursor:pointer;min-height:32px}
 </div>
 <div class="row">
 <label>Identificador del número (Phone number ID)<input id="wa-pid" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="Número largo de Meta"></label>
-<label>Token de acceso permanente<input id="wa-tok" type="password" autocomplete="new-password" placeholder="Token del usuario del sistema"></label>
-<label>Clave secreta de la app (App secret)<input id="wa-sec" type="password" autocomplete="new-password" placeholder="Para verificar que los mensajes vienen de Meta"></label>
+<label>Token de acceso permanente<input id="wa-tok" type="text" class="secreto" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-1p-ignore data-lpignore="true" placeholder="Token del usuario del sistema"></label>
+<label>Clave secreta de la app (App secret)<input id="wa-sec" type="text" class="secreto" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-1p-ignore data-lpignore="true" placeholder="Para verificar que los mensajes vienen de Meta"></label>
 </div>
 <div class="row">
 <label>Token de verificación del webhook<input id="wa-ver" autocomplete="off" spellcheck="false"></label>
@@ -2013,7 +2013,7 @@ async function test(){const c=val();if(!c.host||!c.user)return msg('Completa ser
  const{data,error}=await sb().functions.invoke('notificar-ticket',{body:{accion:'probar',cfg:c,para:to}});
  let r=data;if(error){try{r=await error.context.json()}catch(e){r={ok:false,error:error.message}}}
  if(r&&r.ok){msg('Prueba correcta: el servidor aceptó el correo para '+to+'. Revisa la bandeja (y spam). Si todo está bien, guarda la configuración.',true);lastOk=JSON.stringify(c)}
- else msg('La prueba falló: '+((r&&r.error)||'sin respuesta de la función. ¿Está desplegada la función «notificar-ticket»?'),false)}
+ else msg('La prueba falló '+(c.pass?'(con la contraseña escrita en el campo)':'(con la contraseña guardada)')+': '+((r&&r.error)||'sin respuesta de la función. ¿Está desplegada la función «notificar-ticket»?')+(/rechaz|535|login/i.test((r&&r.error)||'')?' → Generá una contraseña de aplicación nueva en tu proveedor de correo, pegala en «Contraseña de aplicación», probá y guardá.':''),false)}
 async function save(){const c=val();if(!c.host||!c.user)return msg('Completa servidor y usuario.',false);if(!fromOk(c))return msg('El remitente debe incluir un correo, por ejemplo: Gaston Asadurian <contacto@datanetuy.com.uy>',false);if(!saved?.tiene_clave&&!c.pass)return msg('Escribe la contraseña de aplicación.',false);
  msg('Guardando…');const probado=lastOk===JSON.stringify(c);const{error}=await sb().rpc('correo_guardar',{cfg:{...c,probado}});if(error)return msg('No se pudo guardar: '+error.message,false);
  await load();msg('Configuración guardada. Los próximos avisos salen con estos datos.',true)}
@@ -2567,6 +2567,7 @@ window.COB={open(){if(!window.PROFILE||window.PROFILE.rol!=='admin'){$('#cb-st')
 .gpk{width:100%;display:flex;align-items:center;justify-content:center;gap:10px;min-height:52px;font-size:17px;font-weight:600;background:var(--pri,#0f9d75);color:#fff;border:none;border-radius:12px;margin:8px 0 4px;cursor:pointer}.gpk:disabled{opacity:.6}
 .gor{display:flex;align-items:center;gap:10px;color:var(--mut,#6b7078);font-size:13px;margin:10px 0}.gor::before,.gor::after{content:"";flex:1;height:1px;background:var(--line,#dfe5e3)}
 .pklist{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:6px;max-width:560px}.pklist li{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:10px;padding:6px 10px}.pklist li>span:first-child{flex:1;font-weight:600}
+.secreto{-webkit-text-security:disc;text-security:disc;font-family:monospace}
 .ctsla{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;font-size:14px;border:1px solid var(--line);border-left:4px solid var(--ac);border-radius:10px;padding:8px 12px;margin:10px 0 0}.ctsla em{font-style:normal}
 </style>
 <script>
