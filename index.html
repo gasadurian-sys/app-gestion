@@ -371,6 +371,8 @@ summary{font:600 18px 'Space Grotesk',sans-serif;cursor:pointer;min-height:32px}
 </div><h2 id="set-acc-h">Seguridad</h2>
 <div id="miacc"></div><div id="mi-menu"></div><div id="mi-wa"></div>
 <p style="font-size:15px">Cuenta: <b id="acc"></b> · <button data-a="lock" style="min-height:36px">Cerrar sesión</button></p>
+<h3 style="margin:18px 0 6px" id="pk-h">Entrar con Face ID</h3>
+<div id="pkbox"><p class="mut">Cargando…</p></div>
 <h3 style="margin:18px 0 6px">Verificación en dos pasos</h3>
 <div id="mfabox"><p class="mut">Cargando…</p></div>
 <h3 style="margin:22px 0 6px">Contraseña</h3>
@@ -604,7 +606,7 @@ const SB_URL='https://mkxtfkklgqonndczyfgv.supabase.co',SB_KEY='sb_publishable_-
 const APPURL=location.origin+location.pathname;
 const H=new URLSearchParams(location.hash.slice(1));
 {const sp=new URLSearchParams(location.search),tq=sp.get('ticket');try{if(tq)sessionStorage.setItem('vigia_open',tq);if(sp.get('crm'))sessionStorage.setItem('vigia_crm','1')}catch(e){}}
-let sb=null;try{sb=(window.SB_MOCK||supabase).createClient(SB_URL,SB_KEY,{auth:{flowType:'implicit',persistSession:false,autoRefreshToken:true,detectSessionInUrl:true}})}catch(e){}
+let sb=null;try{sb=(window.SB_MOCK||supabase).createClient(SB_URL,SB_KEY,{auth:{flowType:'implicit',persistSession:false,autoRefreshToken:true,detectSessionInUrl:true,experimental:{passkey:true}}})}catch(e){}
 window.sbClient=sb;
 const g=s=>document.querySelector(s);
 const enc=new TextEncoder(),dec=new TextDecoder();
@@ -681,7 +683,7 @@ const links=a=>`<div class="glinks">${a.map(([id,t])=>`<button type="button" id=
 const note=t=>t?`<p id="gok">${t}</p>`:'';
 
 function view(mode,o={}){const c=g('#gc');c.dataset.mode=mode;let h=head;
- if(mode==='login')h+=`<h2>Iniciar sesión</h2>${note(o.ok)}<p>Entra con tu cuenta desde cualquier equipo.</p>${form(emailIn(o.email||LS.get('vigia_last')||'')+'<label>Contraseña<input type="password" id="gp" autocomplete="current-password" required></label>','Entrar')}${links([['gnew','Crear cuenta'],['gforgot','¿Olvidaste tu contraseña?']])}`;
+ if(mode==='login')h+=`<h2>Iniciar sesión</h2>${note(o.ok)}${pkHay()?`<button type="button" id="gpk" class="gpk">${PKICO}<span>Entrar con ${pkNombre()}</span></button><p class="gor"><span>o con tu contraseña</span></p>`:'<p>Entra con tu cuenta desde cualquier equipo.</p>'}${form(emailIn(o.email||LS.get('vigia_last')||'')+'<label>Contraseña<input type="password" id="gp" autocomplete="current-password" required></label>','Entrar')}${links([['gnew','Crear cuenta'],['gforgot','¿Olvidaste tu contraseña?']])}`;
  if(mode==='signup')h+=`<h2>Crear cuenta</h2><p>Te enviaremos un correo para confirmar la dirección.</p>${form(emailIn('')+'<label>Contraseña (mínimo 10 caracteres)<input type="password" id="gp" autocomplete="new-password" minlength="10" required></label><label>Repetir contraseña<input type="password" id="gp2" autocomplete="new-password" required></label><label class="gchk"><input type="checkbox" id="gmfa" checked> Proteger con verificación en dos pasos (Microsoft Authenticator o Google Authenticator). Recomendado.</label>','Crear cuenta')}${links([['glogin','Ya tengo cuenta']])}`;
  if(mode==='sent')h+=`<h2>Revisa tu correo</h2><p>${o.text}</p><p>Si no llega en unos minutos, revisa la carpeta de spam.</p>${links([['glogin','Volver a iniciar sesión']])}`;
  if(mode==='forgot')h+=`<h2>Recuperar contraseña</h2><p>Te enviaremos un enlace para elegir una contraseña nueva.</p>${form(emailIn(LS.get('vigia_last')||''),'Enviar enlace')}${links([['glogin','Volver']])}`;
@@ -691,11 +693,51 @@ function view(mode,o={}){const c=g('#gc');c.dataset.mode=mode;let h=head;
  if(mode==='recover')h+=`<h2>Recuperar tus datos</h2><p>Tu contraseña cambió desde la última vez que se guardaron los datos. Escribe tu <b>código de recuperación</b> para volver a abrirlos.</p>${form('<label>Código de recuperación<input id="grc" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX" required></label>','Recuperar')}${links([['glost','No tengo el código'],['gcancel','Cancelar']])}`;
  if(mode==='lost')h+=`<h2>Sin código de recuperación</h2><p>Sin la contraseña anterior ni el código de recuperación, los datos guardados <b>no se pueden descifrar</b>: nadie, ni Supabase, puede abrirlos.</p><p>Puedes volver a intentar con tu contraseña anterior, o empezar de cero (se reemplazan los datos guardados de esta cuenta).</p>${links([['gcancel','Volver'],['gwipe','Empezar de cero']])}`;
  if(mode==='mfa')h+=`<h2>Vincular tu app autenticadora</h2><ol><li>Abre <b>Microsoft Authenticator</b> o <b>Google Authenticator</b> y toca <b>+</b>.</li><li>En Microsoft elige <b>Otra cuenta (Google, Facebook, etc.)</b>; en Google, <b>Escanear un código QR</b>.</li><li>Escanea el código y escribe los 6 dígitos.</li></ol>${o.qr?`<div id="qr"><img src="${escH(o.qr)}" alt="Código QR" width="196" height="196"></div>`:''}<p>Si no puedes escanearlo, ingresa esta clave a mano:</p><div class="sec">${escH(String(o.secret||'').match(/.{1,4}/g)?.join(' ')||'')}</div>${form(codeIn,'Activar')}${links([['gskip','Omitir por ahora']])}`;
+ if(mode==='vaultpw')h+=`<h2>Abrir tus datos en este equipo</h2><p>Entraste con ${pkNombre()}. Para abrir tus presupuestos y datos cifrados en este equipo, escribí tu contraseña <b>una sola vez</b>: después ${pkNombre()} alcanza.</p>${form('<label>Contraseña<input type="password" id="gp" autocomplete="current-password" required></label>','Abrir mis datos')}${links([['gcancel','Cancelar']])}`;
  if(mode==='fatal')h+=`<h2>No disponible</h2><p>${o.text}</p>`;
  if(mode==='wait')h+=`<p style="margin-top:24px">${o.text||'Cargando…'}</p>`;
- c.innerHTML=h;const f=c.querySelector('input:not([type=checkbox]):not([value]),input#gp,input#gcode,input#grc');if(f)f.focus()}
+ c.innerHTML=h;if(mode==='login')pkPrepararIngreso();const f=c.querySelector('input:not([type=checkbox]):not([value]),input#gp,input#gcode,input#grc');if(f&&!(mode==='login'&&pkHay()))f.focus()}
 
-function unlock(){LS.put('vigia_last',EMAIL);gLog('sesion','Ingresó a la app',gDev());document.body.classList.remove('locked');window.boot()}
+function unlock(){LS.put('vigia_last',EMAIL);gLog('sesion',PKLOGIN?'Ingresó a la app con '+pkNombre():'Ingresó a la app',gDev());PKLOGIN=false;document.body.classList.remove('locked');window.boot()}
+// ===== Entrar con Face ID / huella (passkeys de Supabase) =====
+// La llave de los datos cifrados se guarda envuelta con una clave del equipo que no se puede exportar (IndexedDB):
+// al entrar con Face ID en este equipo se abre sin la contraseña. En otro equipo, la primera vez se pide la contraseña.
+const PKICO='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M7 3H5a2 2 0 0 0-2 2v2M17 3h2a2 2 0 0 1 2 2v2M7 21H5a2 2 0 0 1-2-2v-2M17 21h2a2 2 0 0 0 2-2v-2M9 9v1.5M15 9v1.5M12 9v4.5h-1M9.5 16.5c1.4 1 3.6 1 5 0"/></svg>';
+const pkSoporta=()=>!!(window.PublicKeyCredential&&navigator.credentials&&sb&&sb.auth&&typeof sb.auth.signInWithPasskey==='function');
+const pkHay=()=>pkSoporta()&&!!LS.get('velia_pk');
+const pkNombre=()=>/iPhone|iPad|Macintosh/.test(navigator.userAgent)?(/Macintosh/.test(navigator.userAgent)&&!('ontouchend' in document)?'Touch ID':'Face ID'):'huella o rostro';
+let PKLOGIN=false,PKPRE=null,PKREG=null;
+// Safari pide que Face ID se abra directo desde el toque: el desafío se pide antes y al tocar solo se llama a Face ID
+const b64u=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const ub64u=t=>{t=String(t).replace(/-/g,'+').replace(/_/g,'/');while(t.length%4)t+='=';return Uint8Array.from(atob(t),c=>c.charCodeAt(0)).buffer};
+function pkOpcGet(o){if(PublicKeyCredential.parseRequestOptionsFromJSON)return PublicKeyCredential.parseRequestOptionsFromJSON(o);return{...o,challenge:ub64u(o.challenge),allowCredentials:(o.allowCredentials||[]).map(c=>({...c,id:ub64u(c.id)}))}}
+function pkOpcCreate(o){if(PublicKeyCredential.parseCreationOptionsFromJSON)return PublicKeyCredential.parseCreationOptionsFromJSON(o);return{...o,challenge:ub64u(o.challenge),user:{...o.user,id:ub64u(o.user.id)},excludeCredentials:(o.excludeCredentials||[]).map(c=>({...c,id:ub64u(c.id)}))}}
+function pkJson(c){if(typeof c.toJSON==='function')return c.toJSON();const r=c.response,j={id:c.id,rawId:b64u(c.rawId),type:c.type,clientExtensionResults:c.getClientExtensionResults?c.getClientExtensionResults():{},authenticatorAttachment:c.authenticatorAttachment||undefined,response:{clientDataJSON:b64u(r.clientDataJSON)}};
+ if(r.authenticatorData){j.response.authenticatorData=b64u(r.authenticatorData);j.response.signature=b64u(r.signature);if(r.userHandle)j.response.userHandle=b64u(r.userHandle)}
+ if(r.attestationObject){j.response.attestationObject=b64u(r.attestationObject);if(r.getTransports)j.response.transports=r.getTransports()}return j}
+const pkDos=()=>!!(sb&&sb.auth&&sb.auth.passkey&&typeof sb.auth.passkey.startAuthentication==='function');
+async function pkPrepararIngreso(){if(!pkHay()||!pkDos())return;try{const{data,error}=await sb.auth.passkey.startAuthentication();if(!error&&data&&data.options)PKPRE={...data,t:Date.now()}}catch(e){}}
+async function pkPrepararAlta(){if(!pkDos())return;try{const{data,error}=await sb.auth.passkey.startRegistration();if(!error&&data&&data.options)PKREG={...data,t:Date.now()}}catch(e){}}
+async function pkIngresar(){const pre=PKPRE&&Date.now()-PKPRE.t<120000?PKPRE:null;PKPRE=null;
+ if(!pre)return sb.auth.signInWithPasskey();
+ const cred=await navigator.credentials.get({publicKey:pkOpcGet(pre.options)});if(!cred)throw new Error('No se pudo usar '+pkNombre()+'.');
+ return sb.auth.passkey.verifyAuthentication({challengeId:pre.challenge_id,credential:pkJson(cred)})}
+async function pkRegistrar(){const pre=PKREG&&Date.now()-PKREG.t<120000?PKREG:null;PKREG=null;
+ if(!pre)return sb.auth.registerPasskey();
+ const cred=await navigator.credentials.create({publicKey:pkOpcCreate(pre.options)});if(!cred)throw new Error('No se pudo registrar el equipo.');
+ return sb.auth.passkey.verifyRegistration({challengeId:pre.challenge_id,credential:pkJson(cred)})}
+const pkDB=()=>new Promise((ok,ko)=>{const q=indexedDB.open('velia-llaves',1);q.onupgradeneeded=()=>q.result.createObjectStore('k');q.onsuccess=()=>ok(q.result);q.onerror=()=>ko(q.error)});
+async function pkIdb(modo,k,v){const db=await pkDB();return new Promise((ok,ko)=>{const t=db.transaction('k',modo==='get'?'readonly':'readwrite').objectStore('k');const q=modo==='get'?t.get(k):modo==='put'?t.put(v,k):t.delete(k);q.onsuccess=()=>ok(q.result);q.onerror=()=>ko(q.error)})}
+async function pkGuardarLlave(uid,raw){const key=await crypto.subtle.generateKey({name:'AES-GCM',length:256},false,['encrypt','decrypt']);const iv=rnd(12);
+ const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},key,raw));await pkIdb('put','dek:'+uid,{key,iv,ct})}
+async function pkAbrirLlave(uid){const x=await pkIdb('get','dek:'+uid);if(!x)throw new Error('sin llave');return new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:x.iv},x.key,x.ct))}
+function pkError(x){const c=String((x&&(x.code||x.name))||''),m=String((x&&x.message)||x||'');
+ if(/NotAllowedError|AbortError/.test(c)||/cancel|not allowed|timed out/i.test(m))return'Se canceló la verificación. Probá de nuevo o entrá con tu contraseña.';
+ if(/credential_not_found/.test(c+m))return'Este equipo no tiene '+pkNombre()+' activado para Velia. Entrá con tu contraseña y activalo en Mi cuenta → Seguridad.';
+ if(/passkey_disabled/.test(c+m))return'El ingreso con '+pkNombre()+' todavía no está activado en el servidor (Supabase → Authentication → Passkeys).';
+ if(/credential_exists/.test(c+m))return'Este equipo ya estaba registrado.';
+ if(/too_many_passkeys/.test(c+m))return'Llegaste al máximo de equipos registrados: borrá alguno de la lista.';
+ return m||'No se pudo usar '+pkNombre()+'.'}
 async function needsAal2(){const{data,error}=await sb.auth.mfa.getAuthenticatorAssuranceLevel();if(error)throw error;return data.nextLevel==='aal2'&&data.currentLevel!=='aal2'}
 async function verifiedTotp(){const{data,error}=await sb.auth.mfa.listFactors();if(error)throw error;return(data.totp||[]).find(f=>f.status==='verified')||null}
 async function mfaMark(on){try{await sb.rpc(on?'mfa_marcar':'mfa_desmarcar')}catch(e){}}
@@ -707,7 +749,11 @@ async function afterAuth(){
  window.PROFILE=pf;if(pf&&['cliente','marketing'].includes(pf.rol)){window.VD={};PENDPW='';return unlock()}
  const{data:row,error}=await sb.from('vaults').select('box').eq('user_id',UID).maybeSingle();if(error){error.message='Al leer tus datos guardados: '+(error.message||'');throw error}
  if(!row){RC=newRC();return view('newvault')}
- BOX=row.box;try{DEKRAW=await unwrap(PENDPW,BOX.wp)}catch(e){return view('recover')}
+ BOX=row.box;
+ if(PKLOGIN&&!PENDPW){try{DEKRAW=await pkAbrirLlave(UID)}catch(e){return view('vaultpw')}}
+ else{try{DEKRAW=await unwrap(PENDPW,BOX.wp)}catch(e){return view('recover')}
+  // si este equipo tiene Face ID activado, se renueva la llave guardada
+  if(LS.get('velia_pk')===EMAIL)try{await pkGuardarLlave(UID,DEKRAW)}catch(e){}}
  await openVault();PENDPW='';unlock()}
 async function openVault(){DK=await dekKey(DEKRAW);window.VD=JSON.parse(dec.decode(await aesDec(DK,BOX)))}
 async function createVault(){DEKRAW=rnd(32);DK=await dekKey(DEKRAW);BOX={wp:await wrap(PENDPW,DEKRAW),wr:await wrap(normRC(RC),DEKRAW)};
@@ -735,12 +781,15 @@ document.addEventListener('submit',async e=>{if(!e.target.closest('#gate'))retur
   const{error}=await sb.auth.updateUser({password:a});if(error)throw error;PENDPW=a;history.replaceState(null,'',APPURL);await afterAuth();return}
  if(mode==='newvault'){busy(true,'Cifrando y guardando…');await createVault();
   if(LS.get('vigia_wantmfa')==='1'&&!await verifiedTotp()){mfaPend=await startMfa();return view('mfa',mfaPend)}return unlock()}
+ if(mode==='vaultpw'){busy(true,'Abriendo…');PENDPW=v('#gp');try{DEKRAW=await unwrap(PENDPW,BOX.wp)}catch(x){busy(false,'Abrir mis datos');PENDPW='';return err('La contraseña no es correcta.')}
+  try{await pkGuardarLlave(UID,DEKRAW);LS.put('velia_pk',EMAIL)}catch(x){}await openVault();PENDPW='';return unlock()}
  if(mode==='recover'){busy(true,'Recuperando…');try{DEKRAW=await unwrap(normRC(v('#grc')),BOX.wr)}catch(x){busy(false,'Recuperar');return err('El código de recuperación no es correcto.')}
   BOX.wp=await wrap(PENDPW,DEKRAW);await openVault();await flush();PENDPW='';return unlock()}
  if(mode==='mfa'){busy(true,'Verificando…');const{error}=await sb.auth.mfa.challengeAndVerify({factorId:mfaPend.id,code:v('#gcode').replace(/\D/g,'')});if(error)throw error;mfaPend=null;LS.del('vigia_wantmfa');await mfaMark(true);return unlock()}
- }catch(x){busy(false,{login:'Entrar',signup:'Crear cuenta',forgot:'Enviar enlace',code:'Verificar',newpw:'Guardar contraseña',newvault:'Continuar',recover:'Recuperar',mfa:'Activar'}[mode]);err(msgOf(x))}
+ }catch(x){busy(false,{vaultpw:'Abrir mis datos',login:'Entrar',signup:'Crear cuenta',forgot:'Enviar enlace',code:'Verificar',newpw:'Guardar contraseña',newvault:'Continuar',recover:'Recuperar',mfa:'Activar'}[mode]);err(msgOf(x))}
 });
 document.addEventListener('click',async e=>{const t=e.target.closest('#gate button[type=button]');if(!t)return;
+ if(t.id==='gpk'){err('');t.disabled=true;try{const{data,error}=await pkIngresar();if(error)throw error;if(!data||!data.session)throw new Error('No se pudo iniciar sesión.');PKLOGIN=true;PENDPW='';await afterAuth();if(EMAIL)LS.put('velia_pk',EMAIL)}catch(x){PKLOGIN=false;pkPrepararIngreso();gLog('sesion','Falló el ingreso con '+pkNombre(),gDev());err(pkError(x))}finally{t.disabled=false}return}
  if(t.id==='gnew')view('signup');
  if(t.id==='glogin')view('login');
  if(t.id==='gforgot')view('forgot');
@@ -752,6 +801,12 @@ document.addEventListener('click',async e=>{const t=e.target.closest('#gate butt
 
 // funciones para la app (Mi empresa → Seguridad)
 window.vAccount=async()=>({email:EMAIL,mfa:!!await verifiedTotp().catch(()=>null)});
+window.vPk={soporta:pkSoporta,nombre:pkNombre,aqui:()=>LS.get('velia_pk')===EMAIL,
+ preparar:pkPrepararAlta,
+ async activar(){try{const{data,error}=await pkRegistrar();if(error)throw error;if(DEKRAW)await pkGuardarLlave(UID,DEKRAW);LS.put('velia_pk',EMAIL);gLog('sesion','Activó el ingreso con '+pkNombre(),gDev());return{ok:true,data}}catch(x){pkPrepararAlta();return{ok:false,error:pkError(x)}}},
+ async lista(){try{const{data,error}=await sb.auth.passkey.list();if(error)throw error;return data||[]}catch(x){return null}},
+ async borrar(id){try{const{error}=await sb.auth.passkey.delete({passkeyId:id});if(error)throw error;gLog('sesion','Quitó un equipo de '+pkNombre());return''}catch(x){return pkError(x)}},
+ async apagarAqui(){LS.del('velia_pk');try{await pkIdb('del','dek:'+UID)}catch(x){}}};
 window.vMfaBegin=async()=>{mfaPend=await startMfa();return mfaPend};
 window.vMfaEnable=async code=>{const{error}=await sb.auth.mfa.challengeAndVerify({factorId:mfaPend.id,code:String(code).replace(/\D/g,'')});if(error)return msgOf(error);mfaPend=null;await mfaMark(true);gLog('sesion','Activó el código del celular (MFA)');return''};
 window.vMfaCancel=async()=>{try{if(mfaPend)await sb.auth.mfa.unenroll({factorId:mfaPend.id})}catch(x){}mfaPend=null};
@@ -937,6 +992,13 @@ function renderList(){const f=($('#lq').value||'').toLowerCase(),acc=Q.filter(q=
  {const lg=$('#lt-ley');if(lg)lg.innerHTML=Q.some(pq)?`<b>Sin respuesta</b> (borrador o enviado) ${window.SEM.ley('P')}`:''}}
 
 let mfaPend=null;
+async function renderPk(){const box=$('#pkbox'),V=window.vPk;if(!box||!V)return;const nom=V.nombre();$('#pk-h').textContent='Entrar con '+nom;
+ if(!V.soporta()){box.innerHTML=`<p class="mut" style="font-size:14px">Este navegador no permite entrar con ${esc(nom)}. En el iPhone usá Safari o la app instalada.</p>`;return}
+ const L=await V.lista(),aqui=V.aqui();if(!aqui&&V.preparar)V.preparar();
+ box.innerHTML=`<p class="mut" style="font-size:14px;margin:0 0 6px">Entrás sin escribir la contraseña: el equipo te pide ${esc(nom)} y listo. La contraseña sigue sirviendo como respaldo${'' }.</p>
+ <p style="font-size:15px;margin:4px 0">Este equipo: <b style="color:${aqui?'#0f7a5c':'inherit'}">${aqui?'activado ✓':'no activado'}</b></p>
+ <div class="bar">${aqui?`<button data-a="pkoff">Desactivar en este equipo</button>`:`<button class="pri" data-a="pkon">Activar ${esc(nom)} en este equipo</button>`}</div>
+ ${L===null?'<p class="mut small">No se pudo leer la lista de equipos (¿está activado en Supabase → Authentication → Passkeys?).</p>':L.length?`<p class="mut small" style="margin:8px 0 4px">Equipos registrados:</p><ul class="pklist">${L.map(k=>`<li><span>${esc(k.friendly_name||'Equipo')}</span><span class="mut small">desde ${esc(new Date(k.created_at).toLocaleDateString('es-UY'))}${k.last_used_at?' · último uso '+esc(new Date(k.last_used_at).toLocaleDateString('es-UY')):''}</span><button data-a="pkdel" data-id="${esc(k.id)}" style="min-height:32px">Quitar</button></li>`).join('')}</ul>`:''}`}
 async function renderMfa(){const box=$('#mfabox');const a=await window.vAccount();$('#acc').textContent=a.email;const ci='<input id="mfac" class="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" aria-label="Código de 6 dígitos" style="width:190px;margin:0">';
  if(a.mfa)box.innerHTML=`<p class="mfaok">Activada · Microsoft Authenticator o Google Authenticator</p><p class="mut" style="font-size:14px">Para desactivarla escribe un código actual.</p><div class="bar">${ci}<button data-a="mfaoff">Desactivar</button></div>`;
  else if(mfaPend)box.innerHTML=`<p style="font-size:15px">Abre Microsoft Authenticator (+ → Otra cuenta) o Google Authenticator (+ → Escanear un código QR), escanea y escribe el código.</p>${mfaPend.qr?`<div class="qrb"><img src="${esc(mfaPend.qr)}" alt="Código QR"></div>`:''}<div class="sec" style="max-width:420px">${esc(String(mfaPend.secret||'').match(/.{1,4}/g)?.join(' ')||'')}</div><div class="bar">${ci}<button class="pri" data-a="mfaon">Activar</button><button data-a="mfacancel">Cancelar</button></div>`;
@@ -945,7 +1007,7 @@ let impText='';
 function doImport(d){if(!d)return toast('Contraseña incorrecta o archivo no válido');if(d.pres_s)S=Object.assign({},DS,d.pres_s);if(Array.isArray(d.pres_c))C=d.pres_c;if(Array.isArray(d.pres_q))Q=d.pres_q;
  W('pres_s',S);W('pres_c',C);W('pres_q',Q);cur=Q[0]||null;if(!cur)newQ();$('#impw').hidden=true;$('#impp').value='';impText='';brand();renderList();toast('Datos importados');appLog('datos','Importó una copia de datos')}
 document.addEventListener('vigia-sync',e=>{const el=$('#syncst');if(!el)return;const d=e.detail;el.textContent={saving:'Guardando…',pending:'Cambios sin guardar…',ok:'Guardado en tu cuenta',error:'Sin conexión: se reintentará'}[d.st]||'';el.style.color=d.st==='error'?'#c83232':'';if(d.st==='error')toast(d.msg)});
-function renderSet(){renderMfa();try{window.MENU&&window.MENU.ui()}catch(e){}window.SMTPUI&&window.SMTPUI.load();window.WA&&window.WA.estado().then(()=>window.WA.cargarCfg());$$('[data-s]').forEach(e=>{if(e.type==='checkbox')e.checked=!!S[e.dataset.s];else e.value=S[e.dataset.s]??''});
+function renderSet(){renderMfa();renderPk();try{window.MENU&&window.MENU.ui()}catch(e){}window.SMTPUI&&window.SMTPUI.load();window.WA&&window.WA.estado().then(()=>window.WA.cargarCfg());$$('[data-s]').forEach(e=>{if(e.type==='checkbox')e.checked=!!S[e.dataset.s];else e.value=S[e.dataset.s]??''});
  $('#logoPv').innerHTML=(S.logo?`<img src="${esc(S.logo)}" alt="Logo">`:'')+`<label class="btn">${S.logo?'Cambiar':'Subir'} logo<input type="file" id="lf" accept="image/*" hidden></label>`+(S.logo?'<button data-a="nologo">Quitar</button>':'')+(S.logo!==LOGO?'<button data-a="deflogo">Usar logo Velia</button>':'')}
 
 function brand(){const h=$('h1.brand');try{localStorage.setItem('vigia_cobrand',S.cobrand?'1':'0')}catch(e){}
@@ -1137,6 +1199,9 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||
  case'newrc':if(!b.dataset.arm){b.dataset.arm=1;b.textContent='¿Seguro? El código anterior dejará de servir';setTimeout(()=>{if(b.isConnected){delete b.dataset.arm;b.textContent='Generar código nuevo'}},4000);break}
   delete b.dataset.arm;b.textContent='Generar código nuevo';window.vNewRC().then(rc=>{if(rc){$('#rcbox').innerHTML=`<div class="sec" style="max-width:420px">${esc(rc)}</div><p class="mut" style="font-size:14px">Anótalo ahora: no se vuelve a mostrar.</p>`}else toast('No se pudo guardar. Revisa la conexión.')});break;
  case'lock':window.vLock();break;
+ case'pkon':{b.disabled=true;window.vPk.activar().then(r=>{b.disabled=false;if(!r.ok)return toast(r.error);toast('Listo: la próxima vez entrá con '+window.vPk.nombre());renderPk()});break}
+ case'pkoff':{if(!confirm('¿Desactivar '+window.vPk.nombre()+' en este equipo? Vas a entrar con la contraseña.'))break;window.vPk.apagarAqui().then(()=>{toast('Desactivado en este equipo');renderPk()});break}
+ case'pkdel':{if(!confirm('¿Quitar este equipo? Ya no va a poder entrar con '+window.vPk.nombre()+'.'))break;window.vPk.borrar(b.dataset.id).then(m=>{if(m)return toast(m);toast('Equipo quitado');renderPk()});break}
  case'chpw':{const a=$('#np').value,b2=$('#np2').value;if(a.length<10)return toast('Usa al menos 10 caracteres');if(a!==b2)return toast('Las contraseñas no coinciden');window.vChangePw(a).then(m=>{if(m)return toast(m);$('#np').value=$('#np2').value='';toast('Contraseña cambiada')});break}
  case'deflogo':S.logo=LOGO;W('pres_s',S);renderSet();brand();break;
  case'nologo':S.logo='';W('pres_s',S);renderSet();brand();break;
@@ -2454,6 +2519,9 @@ window.COB={open(){if(!window.PROFILE||window.PROFILE.rol!=='admin'){$('#cb-st')
 .cierre{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:12px 0;background:light-dark(#f4faf7,#12201b)}.ci1{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between}.ci1 button{margin:0}
 .resv{margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}.stars{color:#f5a623;letter-spacing:1px;font-size:17px}
 .starsel{display:flex;gap:4px;margin:6px 0}.starsel button{font-size:30px;line-height:1;min-height:44px;min-width:44px;padding:0;border:none;background:none;color:light-dark(#c9cfd3,#4a5258);cursor:pointer}.starsel button.on{color:#f5a623}.starsel button:focus-visible{outline:2px solid var(--pri);border-radius:8px}
+.gpk{width:100%;display:flex;align-items:center;justify-content:center;gap:10px;min-height:52px;font-size:17px;font-weight:600;background:var(--pri,#0f9d75);color:#fff;border:none;border-radius:12px;margin:8px 0 4px;cursor:pointer}.gpk:disabled{opacity:.6}
+.gor{display:flex;align-items:center;gap:10px;color:var(--mut,#6b7078);font-size:13px;margin:10px 0}.gor::before,.gor::after{content:"";flex:1;height:1px;background:var(--line,#dfe5e3)}
+.pklist{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:6px;max-width:560px}.pklist li{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:10px;padding:6px 10px}.pklist li>span:first-child{flex:1;font-weight:600}
 .ctsla{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;font-size:14px;border:1px solid var(--line);border-left:4px solid var(--ac);border-radius:10px;padding:8px 12px;margin:10px 0 0}.ctsla em{font-style:normal}
 </style>
 <script>
