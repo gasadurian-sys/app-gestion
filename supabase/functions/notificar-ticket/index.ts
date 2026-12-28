@@ -363,7 +363,7 @@ ${paraCliente ? `<p style="font-size:13px;color:#6b7078;margin:0">Si es tu prime
 
 
 // ===== Usuarios: alta (invitación por correo o contraseña definida por el admin), reenvío y baja =====
-const ROLES = ["admin", "tecnico", "cliente"];
+const ROLES = ["admin", "tecnico", "marketing", "cliente"];
 async function adminLlamador(req: Request) {
   const auth = req.headers.get("Authorization") ?? "";
   const yo = createClient(env("SUPABASE_URL"), env("SUPABASE_ANON_KEY"), { global: { headers: { Authorization: auth } } });
@@ -473,7 +473,7 @@ async function usuarios(req: Request, body: Record<string, any>) {
     id = data.user.id; link = data.properties.action_link;
   }
   // el perfil lo crea la base al dar de alta la cuenta; aquí se fijan nombre, rol y empresa
-  const PERMISOS = ["presupuestos", "catalogo", "clientes", "resumen"];
+  const PERMISOS = ["presupuestos", "catalogo", "clientes", "resumen", "crm"];
   const permisos = rol === "tecnico" ? (Array.isArray(body.permisos) ? body.permisos : []).filter((x: unknown) => PERMISOS.includes(String(x))) : [];
   const { error: pe } = await sb.from("profiles").upsert({ id, email, nombre, rol, cliente_id: clienteId, permisos });
   if (pe) return json({ ok: false, error: "La cuenta se creó, pero no se pudo guardar el rol: " + pe.message }, 400);

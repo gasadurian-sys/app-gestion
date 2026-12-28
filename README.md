@@ -127,6 +127,7 @@ Menú **Logs** (solo administradores): ingresos y salidas, códigos del celular 
 ## Roles y permisos
 - **Administrador**: todo, incluidos Usuarios y Logs.
 - **Técnico**: siempre ve **Tickets** (gestión y bitácora) y **Mi cuenta**. En Tickets → Usuarios → «Acceso además de Tickets» el administrador le habilita: Presupuestos, Catálogo, Clientes y/o Resumen mensual. La base también lo controla (alta/edición de clientes y contactos, envío de presupuestos y resúmenes). Los cambios se aplican la próxima vez que el técnico entra.
+- **Marketing**: solo ve **Clientes potenciales** y **Mi cuenta**. No ve tickets, presupuestos, clientes, cobros, contratos ni el CRM; puede pasar empresas al CRM, donde las sigue el administrador. El rol lo agrega `supabase/prospectos.sql`: si se ejecuta un `supabase-instalar.sql` posterior, volver a ejecutarlo.
 - **Cliente**: portal con los tickets de su empresa (o los suyos si es particular) y Mi cuenta.
 
 ## Cobros (solo administradores)
@@ -186,8 +187,8 @@ Menú **CRM** (administradores, y técnicos con el permiso «CRM (ventas)» en T
 - **Automático**: un presupuesto enviado con enlace crea o mueve la oportunidad a «Presupuesto enviado» con una tarea de seguimiento a los 7 días; si el cliente lo aprueba o rechaza, pasa sola a Ganada o Perdida. Un pedido de presupuesto (categoría «Presupuesto», por WhatsApp o en la app) crea la oportunidad (y el prospecto si el número es desconocido). Los contratos por vencer abren una oportunidad de renovación y los clientes con 3 o más incidentes en 90 días sin contrato aparecen para ofrecerles un acuerdo de servicio.
 - **Recordatorio diario** (8:07 de Uruguay): correo, y WhatsApp si está activo, a cada responsable con sus seguimientos vencidos o de hoy. Necesita la extensión **pg_cron** (Supabase → Database → Extensions) y la función `notificar-ticket` actualizada.
 
-## Clientes potenciales (solo administradores)
-Menú **Clientes potenciales**: busca empresas que podrían necesitar tus servicios, por rubro, zona y nicho, o investiga una empresa puntual. Claude hace dos búsquedas web independientes y la app compara los datos; lo que no tiene fuente comprobable se descarta. El puntaje de 0 a 100 sale de una tabla fija que se ve en la misma pantalla. Tus clientes y la lista de excluidos se omiten solos. Desde cada ficha: etapa, próximo contacto, notas, **Pasar al CRM** (la crea en CRM → Prospectos, para seguirla en el embudo), **Crear cliente** y **Crear presupuesto**. También se omiten los prospectos que ya están en el CRM. Técnicos y clientes no lo ven (lo controla la base de datos). En el código, la tabla y la función se llaman `prospectos`.
+## Clientes potenciales (administradores y marketing)
+Menú **Clientes potenciales**: busca empresas que podrían necesitar tus servicios, por rubro, zona y nicho, o investiga una empresa puntual. Claude hace dos búsquedas web independientes y la app compara los datos; lo que no tiene fuente comprobable se descarta. El puntaje de 0 a 100 sale de una tabla fija que se ve en la misma pantalla. Tus clientes y la lista de excluidos se omiten solos. Desde cada ficha: etapa, próximo contacto, notas, **Pasar al CRM** (la crea en CRM → Prospectos, para seguirla en el embudo), **Crear cliente** y **Crear presupuesto**. También se omiten los prospectos que ya están en el CRM. Técnicos y clientes no lo ven (lo controla la base de datos). Crear clientes y presupuestos queda solo para administradores. En el código, la tabla y la función se llaman `prospectos`.
 
 **Contactar:** en una ficha, o marcando varias y pulsando «Contactar marcadas», se abre un panel que las recorre de a una con el borrador ya armado (primero redes, consultoría IT y seguridad informática; después los demás servicios).
 - **Correo:** sale desde la cuenta de *Mi empresa → Correo*. Un correo por empresa cada 7 días y hasta 20 por día; siempre lleva la opción de no recibir más mensajes. No envía a empresas en «No contactar».
@@ -199,6 +200,6 @@ Menú **Clientes potenciales**: busca empresas que podrían necesitar tus servic
 1. **Base:** en *SQL Editor* ejecuta todo `supabase/prospectos.sql` (se puede repetir sin perder datos).
 2. **Clave:** en platform.claude.com crea una clave de API, carga saldo y fija un límite de gasto mensual. No la pegues en la app, en el repositorio ni en un chat.
 3. **Secretos:** en *Edge Functions → Secrets* agrega `ANTHROPIC_API_KEY`. Opcionales: `PROSPECTOS_TOPE` (búsquedas web por mes; 300 si no lo cargas), `PROSPECTOS_CORREOS_DIA` (20) y `PROSPECTOS_MODELO` (`claude-sonnet-5-6`).
-4. **Función:** en *Edge Functions → Deploy a new function → Via Editor*, nombre `prospectos`, pega `supabase/functions/prospectos/index.ts` y despliega. En Details, **Verify JWT: OFF** (la función valida ella misma la sesión y el rol de administrador).
+4. **Función:** en *Edge Functions → Deploy a new function → Via Editor*, nombre `prospectos`, pega `supabase/functions/prospectos/index.ts` y despliega. En Details, **Verify JWT: OFF** (la función valida ella misma la sesión y el rol).
 
 La API se cobra aparte del plan de Claude: US$ 10 cada 1.000 búsquedas web, más los tokens. El tope cuenta búsquedas, no tokens; por eso conviene fijar también el límite de gasto en la consola. Contactar con el borrador normal no usa Claude; solo «Personalizar con Claude».

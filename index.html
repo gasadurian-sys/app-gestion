@@ -88,6 +88,7 @@ h2{font-size:20px;margin:28px 0 10px}
 <button data-a="nav" data-v="pres" class="on">Presupuesto</button>
 <button data-a="nav" data-v="tk">Tickets</button>
 <button data-a="nav" data-v="emp">Clientes</button>
+<button data-a="nav" data-v="pro">Clientes potenciales</button>
 <button data-a="nav" data-v="res">Resumen mensual</button>
 <button data-a="nav" data-v="cob">Cobros</button>
 <button data-a="nav" data-v="crm">CRM</button>
@@ -521,6 +522,57 @@ details.emp{padding:0 16px}details.emp>summary{list-style:none;cursor:pointer;di
 <div class="sub" id="ct-sub"><button data-ct="tab" data-v="lista" class="on">Contratos</button><button data-ct="tab" data-v="plantilla">Plantilla (borrador)</button></div>
 <div id="ct-body"></div>
 </section>
+<style>
+#v-pro{padding-top:16px}
+.prcab{background:#0c3d30;color:#eef6f2;border-radius:16px;padding:clamp(18px,3vw,32px);display:grid;gap:18px;align-items:center}
+.prcab h2{margin:0;font-size:clamp(28px,5vw,40px);line-height:1.1}.prcab p{margin:10px 0 0;color:#cfe6dd;max-width:52ch}
+.prnum{display:flex;flex-wrap:wrap;gap:8px 26px;margin-top:18px}.prnum b{display:block;font:700 32px/1 Quicksand,'Space Grotesk',sans-serif}.prnum span{font-size:14px;color:#cfe6dd}
+#pr-radar{display:block;width:100%;max-width:420px;margin:auto}#pr-radar text{fill:#cfe6dd;font:600 14px Inter,sans-serif}#pr-radar .pt{cursor:pointer}
+@media(min-width:820px){.prcab{grid-template-columns:1fr 1fr}}
+.prform{background:var(--mist);border-radius:16px;padding:16px;margin:16px 0}.prform h3{margin:0 0 10px;font-size:20px}
+.prg{display:grid;gap:12px;margin-top:12px}.prg .full{grid-column:1/-1}@media(min-width:700px){.prg{grid-template-columns:1fr 1fr}}
+.prmodo{display:flex;gap:8px}.prmodo button{flex:1;max-width:260px;justify-content:center}.prmodo .on{border-color:var(--ac);color:var(--acd)}
+#pr-log{list-style:none;margin:14px 0 0;padding:12px 14px;background:var(--card);border-radius:10px;font-size:15px}#pr-log li+li{margin-top:6px}#pr-log .ok{color:var(--acd)}#pr-log .no{color:light-dark(#b3261e,#ff9d8f)}#pr-log .om{color:var(--mut)}
+.prfil{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}.prfil label:first-child{grid-column:1/-1}@media(min-width:820px){.prfil{grid-template-columns:2fr 1fr 1fr 1fr}.prfil label:first-child{grid-column:auto}}
+.prl{border-top:1px solid var(--line);padding:16px 0;scroll-margin-top:80px}
+.prrow>button{display:grid;grid-template-columns:58px minmax(0,1fr);gap:14px;width:100%;height:auto;min-height:0;padding:0;border:0;background:none;text-align:left;font-weight:400}
+.prl h3{margin:0;font-size:19px;line-height:1.25;color:var(--ink)}
+.prp{font:700 24px/58px Quicksand,'Space Grotesk',sans-serif;height:58px;border-radius:50%;text-align:center;background:var(--mist)}.prp.A{background:#1fc295;color:#04130d}.prp.B{background:#f2c14e;color:#1f1500}
+.prn{font-weight:600}.prn.v{color:var(--acd)}.prn.p{color:light-dark(#8a5a00,#f2c14e)}
+.prd{display:grid;gap:20px;padding:16px 0 4px}@media(min-width:820px){.prd{grid-template-columns:1fr 1fr;padding-left:72px}}.prd h4{margin:0 0 6px;font-size:15px}.prd ul{margin:0;padding-left:18px}.prd li+li{margin-top:6px}.prd a{color:var(--acd);overflow-wrap:anywhere}
+.prk{display:grid;gap:8px}.prk>div{display:grid;grid-template-columns:84px minmax(0,1fr);gap:8px}
+.prb{display:grid;grid-template-columns:1fr 40px;gap:2px 10px;font-size:14px}.prb i{grid-column:1/-1;height:6px;border-radius:3px;background:var(--ac)}.prb i.neg{background:#d4543f}
+.prrow{display:flex;gap:6px;align-items:center}.prrow>button{flex:1}.prsel{display:flex;align-items:center;justify-content:center;width:44px;min-height:44px;flex:none;margin:0;cursor:pointer}.prsel input{width:22px;min-height:22px;height:22px;margin:0}
+#pr-bar{position:sticky;bottom:12px;z-index:4;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;background:#0c3d30;color:#fff;border-radius:14px;padding:10px 14px;margin:14px 0;box-shadow:0 8px 24px #0004}#pr-bar b{flex:1 1 120px}
+@media(max-width:700px){#pr-bar{bottom:calc(76px + env(safe-area-inset-bottom))}}
+#pr-dlg{width:min(720px,96vw);max-height:92vh;overflow:auto;background:var(--bg);color:var(--ink)}#pr-dlg h2{margin:0;font-size:22px}#pr-dlg textarea{min-height:240px}#pr-dlg #pc-w-t{min-height:150px}
+.prcan{border:1px solid var(--line);border-radius:14px;padding:14px;margin:14px 0}.prcan h3{margin:0 0 10px;font-size:17px}.prcan .bar{margin:0}.prav{font-size:14px;margin:8px 0 0}.prav:empty{display:none}.prav.no{color:light-dark(#b3261e,#ff9d8f)}.prav.ok{color:var(--acd)}
+details.prx{border-top:1px solid var(--line);padding:14px 0}.prx summary{cursor:pointer;font-weight:600;min-height:28px}
+</style>
+<section id="v-pro" class="view" hidden>
+<div class="prcab"><div><h2>Clientes potenciales</h2><p>Claude busca empresas en la web, vuelve a buscarlas desde cero para contrastar los datos y solo guarda las que tienen una fuente comprobable. Lo ven los administradores y marketing.</p><div class="prnum" id="pr-num"></div></div>
+<svg id="pr-radar" viewBox="0 0 480 400" role="group" aria-label="Radar de clientes potenciales: cuanto más cerca del centro, mayor puntaje"></svg></div>
+<div class="prform"><h3>Lanzar una búsqueda</h3>
+<div class="prmodo"><button type="button" data-pr="modo" data-v="zona" class="on" aria-pressed="true">Por rubro y zona</button><button type="button" data-pr="modo" data-v="emp" aria-pressed="false">Una empresa puntual</button></div>
+<form id="pr-form" class="prg">
+<label class="prz">Rubro<select id="pr-rubro"></select></label><label class="prz">Zona<input id="pr-zona" value="Montevideo" maxlength="80" placeholder="Pocitos, Montevideo"></label>
+<label class="prz">Servicio a priorizar<select id="pr-serv"></select></label><label class="prz">Cantidad de candidatas<select id="pr-cant"><option>3</option><option selected>5</option><option>8</option></select></label>
+<label class="prz full">Nicho en detalle (opcional)<input id="pr-nicho" maxlength="160" placeholder="Ej.: edificios con amenities y más de 40 apartamentos"></label>
+<label class="pre full" hidden>Nombre de la empresa y localidad<input id="pr-emp" maxlength="120" placeholder="Farmacia Ejemplo, Las Piedras"></label>
+<div class="bar full" style="margin:0"><button class="pri" id="pr-ir">Buscar y verificar</button><button type="button" data-pr="parar" id="pr-parar" hidden>Detener</button><span class="mut small" id="pr-uso"></span></div></form>
+<ul id="pr-log" aria-live="polite" hidden></ul></div>
+<div class="bar" style="justify-content:space-between;margin-bottom:0"><h2 style="margin:0;font-size:24px">Empresas mapeadas</h2><button type="button" data-pr="csv">Exportar CSV</button></div>
+<div class="prfil"><label>Buscar<input type="search" id="pr-q" placeholder="Nombre, nicho, zona o rubro"></label><label>Etapa<select id="pr-et"></select></label><label>Confianza<select id="pr-niv"><option value="">Todas</option><option value="v">Verificada</option><option value="p">Parcial</option></select></label><label>Ordenar por<select id="pr-or"><option value="p">Puntaje</option><option value="f">Más reciente</option><option value="s">Próximo contacto</option></select></label></div>
+<div id="pr-lista"><p class="empty2">Cargando…</p></div>
+<div id="pr-bar" hidden><b id="pr-seln"></b><button type="button" class="pri" data-pr="contactarsel">Contactar marcadas</button><button type="button" data-pr="limpiar">Quitar marcas</button></div>
+<dialog id="pr-dlg" class="mdlg"></dialog>
+<details class="prx"><summary>Textos de presentación</summary><p class="mut">El borrador que se carga al contactar. <code>{empresa}</code> es el nombre, <code>{servicios}</code> la lista principal (redes, consultoría IT y seguridad informática), <code>{otros}</code> la lista de los demás servicios y <code>{ofrecer}</code> algunos de esos otros en una frase.</p>
+<label>Asunto del correo<input id="pt-a" maxlength="200"></label><label style="margin-top:10px">Correo<textarea id="pt-c" rows="16" maxlength="5000"></textarea></label><label style="margin-top:10px">WhatsApp<textarea id="pt-w" rows="8" maxlength="3000"></textarea></label>
+<div class="bar"><button type="button" class="pri" data-pr="plguardar">Guardar textos</button><button type="button" data-pr="plbase">Volver a los originales</button></div></details>
+<details class="prx"><summary>Cómo se calcula el puntaje</summary><p class="mut">Lo suma el programa con esta tabla fija, no Claude. Cada señal cuenta solo si tiene un hecho con enlace. Sirve para ordenar a quién llamar primero; no predice si va a comprar.</p><ul id="pr-tabla"></ul></details>
+<details class="prx"><summary>Qué significa «verificada»</summary><p class="mut">La empresa figura activa y al menos un dato de contacto o la dirección coincidió en dos búsquedas independientes. «Parcial» quiere decir que tiene fuente pero falta esa coincidencia: confirma antes de llamar. Si dos fuentes difieren, se muestran las dos.</p></details>
+<details class="prx"><summary>Empresas que no se deben mapear</summary><p class="mut">Tus clientes ya se omiten solos. Agrega competidores o quienes pidieron no ser contactados, uno por línea.</p><textarea id="pr-excl" rows="5" aria-label="Empresas excluidas"></textarea><div class="bar"><button type="button" data-pr="excl">Guardar lista</button></div></details>
+</section>
 <section id="v-wiki" class="view" hidden><div id="wk-body"></div></section>
 <section id="v-crm" class="view" hidden><div id="crm-body"></div></section>
 <section id="v-tk" class="view" hidden>
@@ -652,7 +704,7 @@ async function afterAuth(){
  try{const{data:al}=await sb.auth.mfa.getAuthenticatorAssuranceLevel();if(al&&al.currentLevel==='aal2')await mfaMark(true)}catch(e){}
  const{data:u,error:ue}=await sb.auth.getUser();if(ue)throw ue;UID=u.user.id;EMAIL=u.user.email;
  let pf=null;try{const r=await sb.from('profiles').select('*').eq('id',UID).maybeSingle();if(!r.error)pf=r.data}catch(e){}
- window.PROFILE=pf;if(pf&&pf.rol==='cliente'){window.VD={};PENDPW='';return unlock()}
+ window.PROFILE=pf;if(pf&&['cliente','marketing'].includes(pf.rol)){window.VD={};PENDPW='';return unlock()}
  const{data:row,error}=await sb.from('vaults').select('box').eq('user_id',UID).maybeSingle();if(error){error.message='Al leer tus datos guardados: '+(error.message||'');throw error}
  if(!row){RC=newRC();return view('newvault')}
  BOX=row.box;try{DEKRAW=await unwrap(PENDPW,BOX.wp)}catch(e){return view('recover')}
@@ -1024,7 +1076,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-md]');if(!
  if(k==='send')enviarMail();else if(k==='open'){const go=t=>{$('#mdlg').close();abrirCorreo($('#md-to').value,$('#md-sub').value,t)};
   if($('#md-apr').checked){b.disabled=true;mdMsg('Creando el enlace de aprobación…');crearEnlace().then(l=>go($('#md-body').value+textoEnlace(l))).catch(e=>mdMsg('No se pudo crear el enlace: '+(e.message||e),false)).finally(()=>b.disabled=false)}else go($('#md-body').value)}else $('#mdlg').close()});
 function pcount(){const n=Q.filter(q=>q.estado==='Enviado').length;$$('.pcount').forEach(e=>e.textContent=n?`· ${n} esperando respuesta`:'')}
-function show(v){{const nb=document.querySelector(`#nav [data-v=${v==='list'?'pres':v}]`);if(nb&&nb.hidden&&v!=='tk')v='tk'}brand();const sec=v==='emp'?'tk':v;if(sec==='tk')setTimeout(()=>window.TK&&window.TK.open(v==='emp'?'cli':'tickets'),0);$$('.view').forEach(s=>s.hidden=s.id!=='v-'+sec);$$('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===(v==='list'?'pres':v)));$$('.psub button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));pcount();if(v==='list')renderList();if(v==='cat')renderCat();if(v==='set')renderSet();if(v==='pres'){renderEd();loadDir()}if(v==='pres'||v==='list')syncAprob();if(v==='res'&&window.RES)window.RES.open();if(v==='log'&&window.LOGS)window.LOGS.open();if(v==='cob'&&window.COB)window.COB.open();if(v==='ctr'&&window.CTR)window.CTR.open();if(v==='wiki'&&window.WIKI)window.WIKI.open();if(v==='crm'&&window.CRM)window.CRM.open();window.scrollTo(0,0)}
+function show(v){if(window.PROFILE&&window.PROFILE.rol==='marketing'&&!['pro','set'].includes(v))v='pro';{const nb=document.querySelector(`#nav [data-v=${v==='list'?'pres':v}]`);if(nb&&nb.hidden&&v!=='tk')v='tk'}brand();const sec=v==='emp'?'tk':v;if(sec==='tk')setTimeout(()=>window.TK&&window.TK.open(v==='emp'?'cli':'tickets'),0);$$('.view').forEach(s=>s.hidden=s.id!=='v-'+sec);$$('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===(v==='list'?'pres':v)));$$('.psub button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));pcount();if(v==='list')renderList();if(v==='cat')renderCat();if(v==='set')renderSet();if(v==='pres'){renderEd();loadDir()}if(v==='pres'||v==='list')syncAprob();if(v==='res'&&window.RES)window.RES.open();if(v==='log'&&window.LOGS)window.LOGS.open();if(v==='cob'&&window.COB)window.COB.open();if(v==='ctr'&&window.CTR)window.CTR.open();if(v==='wiki'&&window.WIKI)window.WIKI.open();if(v==='crm'&&window.CRM)window.CRM.open();if(v==='pro'&&window.PROS)window.PROS.open();window.scrollTo(0,0)}
 function dupQ(q){const c=JSON.parse(JSON.stringify(q));Object.assign(c,{id:uid(),num:nextNum(),fecha:today(),estado:'Borrador',creado:Date.now()});c.mat.forEach(m=>m.id=uid());c.mo.forEach(m=>m.id=uid());cur=c;persist();show('pres');toast('Copia creada: Nº '+c.num)}
 
 document.addEventListener('input',e=>{const t=e.target,d=t.dataset;
@@ -1102,15 +1154,16 @@ window.appBridge={nuevoPresupuesto(o){newQ();Object.assign(cur.cliente,o.cliente
 brand();renderEd();
 setTimeout(()=>{try{window.CRM&&window.CRM.badge();if(sessionStorage.getItem('vigia_crm')){sessionStorage.removeItem('vigia_crm');const b=document.querySelector('#nav [data-v=crm]');if(b&&!b.hidden)show('crm')}}catch(e){}},400);
 {const P=window.PROFILE,role=P?P.rol:'admin';
- if(window.TK)window.TK.init(P).then(()=>{if(!$('#v-tk').hidden)window.TK.open()});
- if(role!=='admin'){['log','cob','ctr'].forEach(v=>{const b=$(`#nav [data-v=${v}]`);if(b)b.hidden=true})}
+ if(window.TK&&role!=='marketing')window.TK.init(P).then(()=>{if(!$('#v-tk').hidden)window.TK.open()});
+ if(role!=='admin'){['log','cob','ctr',...(role==='marketing'?[]:['pro'])].forEach(v=>{const b=$(`#nav [data-v=${v}]`);if(b)b.hidden=true})}
  if(role==='tecnico'){const pv={pres:'presupuestos',cat:'catalogo',emp:'clientes',res:'resumen',crm:'crm'};Object.entries(pv).forEach(([v,k])=>{const b=$(`#nav [data-v=${v}]`);if(b)b.hidden=!window.puede(k)});
   if(!window.puede('presupuestos')){$('#set-emp').hidden=true;$('#nav [data-v=set]').textContent='Mi cuenta'}
   if(!window.puede('presupuestos'))show('tk')}
  {const PERM_TXT={presupuestos:'Presupuestos',catalogo:'Catálogo',clientes:'Clientes',resumen:'Resumen mensual',crm:'CRM'},box=$('#miacc');
-  if(box&&P){const ROL={admin:'Administrador',tecnico:'Técnico',cliente:'Cliente'}[P.rol]||P.rol;
-   const acc=P.rol==='admin'?'Todo (incluye usuarios y logs)':P.rol==='cliente'?'Portal de tickets de tu empresa':['Tickets y bitácora',...(P.permisos||[]).map(k=>PERM_TXT[k]).filter(Boolean)].join(' · ');
-   box.innerHTML=`<div class="miacc"><div><span>Nombre</span><b>${esc(P.nombre||'—')}</b></div><div><span>Rol</span><b>${esc(ROL)}</b></div><div><span>Acceso</span><b>${esc(acc)}</b></div>${P.rol!=='cliente'?`<div><span>Copia de correos</span><b>${P.copia_correos?'Sí':'No'}</b></div>`:''}</div>${P.rol==='tecnico'?'<p class="mut" style="font-size:14px;margin:4px 0 0">Los permisos los asigna el administrador en Tickets → Usuarios.</p>':''}`}}
+  if(box&&P){const ROL={admin:'Administrador',tecnico:'Técnico',marketing:'Marketing',cliente:'Cliente'}[P.rol]||P.rol;
+   const acc=P.rol==='admin'?'Todo (incluye usuarios y logs)':P.rol==='cliente'?'Portal de tickets de tu empresa':P.rol==='marketing'?'Clientes potenciales':['Tickets y bitácora',...(P.permisos||[]).map(k=>PERM_TXT[k]).filter(Boolean)].join(' · ');
+   box.innerHTML=`<div class="miacc"><div><span>Nombre</span><b>${esc(P.nombre||'—')}</b></div><div><span>Rol</span><b>${esc(ROL)}</b></div><div><span>Acceso</span><b>${esc(acc)}</b></div>${['admin','tecnico'].includes(P.rol)?`<div><span>Copia de correos</span><b>${P.copia_correos?'Sí':'No'}</b></div>`:''}</div>${P.rol==='tecnico'?'<p class="mut" style="font-size:14px;margin:4px 0 0">Los permisos los asigna el administrador en Tickets → Usuarios.</p>':''}`}}
+ if(role==='marketing'){['pres','tk','emp','cat','res','wiki','crm'].forEach(v=>{const b=$(`#nav [data-v=${v}]`);if(b)b.hidden=true});$$('.staffonly').forEach(e=>e.hidden=true);$('#nav [data-v=set]').textContent='Mi cuenta';show('pro')}
  if(role==='cliente'){['pres','cat','list','emp','res','wiki','crm'].forEach(v=>{const b=$(`#nav [data-v=${v}]`);if(b)b.hidden=true});$$('.staffonly').forEach(e=>e.hidden=true);$('#nav [data-v=set]').textContent='Mi cuenta';show('tk')}}
 };
 </script>
@@ -1258,7 +1311,7 @@ function renderNew(){const tipo=renderNew.tipo||'I',mk=staff?'':myKey();
  <div class="row" style="margin-top:10px"><label>Categoría<select id="nt-cat">${CATS.map(c=>`<option>${esc(c)}</option>`).join('')}</select></label>
  <label>Prioridad<select id="nt-pri">${opts(PRIOS,'media')}</select></label>${staff?`<label>Fecha de atención<input type="date" id="nt-fsv" value="${new Date().toLocaleDateString('sv')}" title="Día en que se atendió o se atenderá el servicio"></label>`:''}
  ${staff?`<label>Cliente${cliSelect('nt-cli','')}</label>
- <label>Responsable<select id="nt-asig"><option value="">Sin asignar</option>${USR.filter(u=>u.rol!=='cliente').map(u=>`<option value="${esc(u.id)}"${u.id===P.id?' selected':''}>${esc(u.nombre||u.email)}</option>`).join('')}</select></label>`:''}</div>
+ <label>Responsable<select id="nt-asig"><option value="">Sin asignar</option>${USR.filter(u=>['admin','tecnico'].includes(u.rol)).map(u=>`<option value="${esc(u.id)}"${u.id===P.id?' selected':''}>${esc(u.nombre||u.email)}</option>`).join('')}</select></label>`:''}</div>
  <fieldset class="dstf"><legend>${staff?'Avisar por correo (opcional)':'Avisos por correo'}</legend>${staff?'<p class="mut small" style="margin:2px 0 4px">Marca los contactos del cliente que deben recibir los avisos de este ticket.</p>':''}<div id="nt-dst">${staff?destBox('',[]):destBox(mk,CON.filter(c=>c.email===myMail()).map(c=>c.id))}</div></fieldset>
  <div class="bar"><button class="pri" data-tk="create">Crear ticket</button><button data-tk="back">Cancelar</button></div></div>`;$('#nt-tit').focus()}
 
@@ -1287,7 +1340,7 @@ function reabrirDlg(){const t=det;if(!t)return;const d=document.createElement('d
 const LOCK='<svg class="lock" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5zm-3 8V7a3 3 0 1 1 6 0v3H9z"/></svg>';
 function renderDet(){const t=det;if(!t){view='list';return render()}
  const sel=(id,arr,v)=>`<select id="${id}" aria-label="${id}">${opts(arr,v)}</select>`;
- const asig=[['','Sin asignar'],...USR.filter(u=>u.rol!=='cliente').map(u=>[u.id,u.nombre||u.email])];
+ const asig=[['','Sin asignar'],...USR.filter(u=>['admin','tecnico'].includes(u.rol)).map(u=>[u.id,u.nombre||u.email])];
  const pres=!window.puede('presupuestos')?(t.presupuesto?`<span class="mut" style="font-size:14px">Presupuesto Nº ${esc(t.presupuesto)}</span>`:''):t.presupuesto?`<button data-tk="verpres">Ver presupuesto Nº ${esc(t.presupuesto)}</button>`:(t.tipo==='R'?'<button class="pri" data-tk="mkpres">Crear presupuesto</button>':'');
  const coms=notas.filter(n=>n.tipo==='comentario'),ints=notas.filter(n=>n.tipo==='interna'),evs=notas.filter(n=>n.tipo==='evento'&&(staff||!/^Avisar a/.test(n.texto)));
  const avi=n=>(staff&&n.aviso?`<div class="avi${/^Error/.test(n.aviso)?' bad':''}">${/^Error|^Sin/.test(n.aviso)?esc(n.aviso):'Enviado por correo a: '+esc(n.aviso)}</div>`:'')+(staff&&n.wa_aviso?`<div class="avi wa${/error/.test(n.wa_aviso)?' bad':''}">💬 WhatsApp: ${esc(n.wa_aviso.replace(/\b(598\d{8})\b/g,m=>window.WA?window.WA.fmt(m):m))}</div>`:'');
@@ -1345,16 +1398,17 @@ const partDe=u=>PART().find(c=>c.email===String(u.email||'').toLowerCase());
 function renderUsr(){const cli=[['','— Pendiente (sin autorizar)'],['__part','Particular (sin empresa)'],...CLI.map(c=>[String(c.id),c.nombre]),['__new','+ Crear empresa nueva…']];
  $('#tkbody').innerHTML=`<details class="emp nusr"${USRNEW?' open':''}><summary><b>+ Agregar usuario</b><span class="mut">Invitación por correo o contraseña definida por ti</span></summary><div class="empb">
  <div class="row"><label>Correo<input id="nu-mail" type="email" autocomplete="off" placeholder="Correo de la persona"></label><label>Nombre<input id="nu-nom" autocomplete="off" placeholder="Nombre y apellido"></label></div>
- <div class="row"><label>Rol<select id="nu-rol">${opts([['cliente','Cliente'],['tecnico','Técnico'],['admin','Administrador']],'cliente')}</select></label><label id="nu-empL">Empresa<select id="nu-emp">${opts([['__part','Particular (sin empresa)'],...CLI.map(c=>[String(c.id),c.nombre])],'__part')}</select></label></div>
+ <div class="row"><label>Rol<select id="nu-rol">${opts([['cliente','Cliente'],['tecnico','Técnico'],['marketing','Marketing'],['admin','Administrador']],'cliente')}</select></label><label id="nu-empL">Empresa<select id="nu-emp">${opts([['__part','Particular (sin empresa)'],...CLI.map(c=>[String(c.id),c.nombre])],'__part')}</select></label></div>
  <div id="nu-permL" hidden><p class="mut" style="font-size:14px;margin:4px 0">El técnico siempre ve <b>Tickets</b> y <b>Mi cuenta</b>. Además puede ver:</p><div class="uperm">${PERMS.map(([k,l])=>`<label><input type="checkbox" data-nperm="${k}"> ${l}</label>`).join('')}</div></div>
+ <p class="mut" id="nu-mkL" style="font-size:14px;margin:4px 0" hidden>Marketing solo ve <b>Clientes potenciales</b> y <b>Mi cuenta</b>.</p>
  <label class="nuo"><input type="radio" name="nu-modo" value="invitar" checked> Enviarle un correo para que <b>cree su contraseña</b> (recomendado)</label>
  <label class="nuo"><input type="radio" name="nu-modo" value="clave"> <b>Definir yo la contraseña</b> y dársela personalmente</label>
  <div id="nu-claveB" hidden><div class="row"><label>Contraseña (mínimo 10 caracteres)<input id="nu-clave" type="password" autocomplete="new-password" minlength="10" placeholder="Contraseña inicial"></label><label>Repetir<input id="nu-clave2" type="password" autocomplete="new-password" placeholder="Repetir contraseña"></label></div>
  <label class="nuo"><input type="checkbox" id="nu-aviso" checked> Avisarle por correo que su cuenta está lista (la contraseña no se envía)</label></div>
  <div class="bar"><button class="pri" data-tk="ucrear">Crear usuario</button><span class="mut" id="nu-msg" style="font-size:14px"></span></div></div></details>
- <p class="mut" style="font-size:15px">Quien crea una cuenta aparece aquí como <b>cliente pendiente</b>. Para autorizarlo elige su empresa, <b>Particular (sin empresa)</b> o crea una empresa nueva, y pulsa <b>Guardar</b>: queda registrado como contacto. También puedes cambiarlo a <b>técnico</b>: siempre ve <b>Tickets</b> y <b>Mi cuenta</b>, y en <b>Acceso</b> eliges qué más puede usar. Marca <b>Recibir copia</b> en la cuenta de la empresa (o de quien corresponda) para que le llegue copia de cada presupuesto enviado y de todos los avisos de tickets: creación, comentarios y cambios de estado.</p>
+ <p class="mut" style="font-size:15px">Quien crea una cuenta aparece aquí como <b>cliente pendiente</b>. Para autorizarlo elige su empresa, <b>Particular (sin empresa)</b> o crea una empresa nueva, y pulsa <b>Guardar</b>: queda registrado como contacto. También puedes cambiarlo a <b>técnico</b>: siempre ve <b>Tickets</b> y <b>Mi cuenta</b>, y en <b>Acceso</b> eliges qué más puede usar. <b>Marketing</b> solo ve <b>Clientes potenciales</b> y <b>Mi cuenta</b>. Marca <b>Recibir copia</b> en la cuenta de la empresa (o de quien corresponda) para que le llegue copia de cada presupuesto enviado y de todos los avisos de tickets: creación, comentarios y cambios de estado.</p>
  <div class="scroll"><table class="stack"><thead><tr><th>Correo</th><th>Nombre</th><th>Rol</th><th>Empresa (si es cliente)</th><th></th></tr></thead><tbody>
- ${USR.map(u=>`<tr data-id="${esc(u.id)}"><td>${esc(u.email)}${u.rol==='cliente'&&!u.cliente_id&&!partDe(u)?' <span class="tag">PENDIENTE</span>':''}</td><td><input data-uf="nombre" value="${esc(u.nombre||'')}"></td><td><select data-uf="rol"${u.id===P.id?' disabled':''}>${opts([['admin','Administrador'],['tecnico','Técnico'],['cliente','Cliente']],u.rol)}</select></td><td><select data-uf="cliente_id">${opts(cli,u.cliente_id!=null?String(u.cliente_id):(partDe(u)?'__part':''))}</select></td><td style="white-space:nowrap"><button data-tk="usave">Guardar</button>${u.id===P.id?'':` <button data-tk="ureenv" title="Le enviamos un correo para crear o cambiar su contraseña">Reenviar acceso</button> <button class="danger" data-tk="udel">Eliminar</button>`}</td></tr><tr class="usub" data-id="${esc(u.id)}"><td colspan="5"><div class="usubi"><span class="ucc"><label title="${u.rol==='cliente'?'Solo para administradores y técnicos':'Recibe copia de los presupuestos enviados y de todos los avisos de tickets'}"><input type="checkbox" data-uf="copia_correos"${u.copia_correos?' checked':''}${u.rol==='cliente'?' disabled':''}> <span>Recibir copia</span></label></span><span class="usl">Acceso además de Tickets:</span><div class="uperm">${PERMS.map(([k,l])=>`<label title="${u.rol==='tecnico'?'':u.rol==='admin'?'El administrador tiene todo':'El cliente solo ve el portal de sus tickets'}"><input type="checkbox" data-perm="${k}"${u.rol==='admin'||(u.rol==='tecnico'&&(u.permisos||[]).includes(k))?' checked':''}${u.rol!=='tecnico'?' disabled':''}> ${l}</label>`).join('')}</div></div></td></tr>`).join('')}
+ ${USR.map(u=>`<tr data-id="${esc(u.id)}"><td>${esc(u.email)}${u.rol==='cliente'&&!u.cliente_id&&!partDe(u)?' <span class="tag">PENDIENTE</span>':''}</td><td><input data-uf="nombre" value="${esc(u.nombre||'')}"></td><td><select data-uf="rol"${u.id===P.id?' disabled':''}>${opts([['admin','Administrador'],['tecnico','Técnico'],['marketing','Marketing'],['cliente','Cliente']],u.rol)}</select></td><td><select data-uf="cliente_id">${opts(cli,u.cliente_id!=null?String(u.cliente_id):(partDe(u)?'__part':''))}</select></td><td style="white-space:nowrap"><button data-tk="usave">Guardar</button>${u.id===P.id?'':` <button data-tk="ureenv" title="Le enviamos un correo para crear o cambiar su contraseña">Reenviar acceso</button> <button class="danger" data-tk="udel">Eliminar</button>`}</td></tr><tr class="usub" data-id="${esc(u.id)}"><td colspan="5"><div class="usubi"><span class="ucc"><label title="${['cliente','marketing'].includes(u.rol)?'Solo para administradores y técnicos':'Recibe copia de los presupuestos enviados y de todos los avisos de tickets'}"><input type="checkbox" data-uf="copia_correos"${u.copia_correos?' checked':''}${['cliente','marketing'].includes(u.rol)?' disabled':''}> <span>Recibir copia</span></label></span><span class="usl">Acceso además de Tickets:</span><div class="uperm">${PERMS.map(([k,l])=>`<label title="${u.rol==='tecnico'?'':u.rol==='admin'?'El administrador tiene todo':u.rol==='marketing'?'Marketing solo ve Clientes potenciales':'El cliente solo ve el portal de sus tickets'}"><input type="checkbox" data-perm="${k}"${u.rol==='admin'||(u.rol==='tecnico'&&(u.permisos||[]).includes(k))?' checked':''}${u.rol!=='tecnico'?' disabled':''}> ${l}</label>`).join('')}</div></div></td></tr>`).join('')}
  </tbody></table></div>`}
 let USRNEW=false;const PERMS=[['presupuestos','Presupuestos'],['catalogo','Catálogo'],['clientes','Clientes'],['resumen','Resumen mensual'],['crm','CRM (ventas)']];
 async function usrFn(body){const{data,error}=await sb.functions.invoke('notificar-ticket',{body});let r=data;if(error){try{r=await error.context.json()}catch(e){r={ok:false,error:error.message}}}
@@ -1362,7 +1416,7 @@ async function usrFn(body){const{data,error}=await sb.functions.invoke('notifica
 function linkManual(r,quien){if(r.link)prompt(`No se pudo enviar el correo (${r.error}).\nCopia este enlace y envíaselo a ${quien} por otro medio (sirve una sola vez):`,r.link)}
 document.addEventListener('change',e=>{const t=e.target;if(!t.closest||!t.closest('.nusr'))return;
  if(t.name==='nu-modo')$('#nu-claveB').hidden=t.value!=='clave';
- if(t.id==='nu-rol'){$('#nu-empL').hidden=t.value!=='cliente';$('#nu-permL').hidden=t.value!=='tecnico'}});
+ if(t.id==='nu-rol'){$('#nu-empL').hidden=t.value!=='cliente';$('#nu-permL').hidden=t.value!=='tecnico';$('#nu-mkL').hidden=t.value!=='marketing'}});
 
 async function upd(patch){try{const r=await q(sb.from('tickets').update(patch).eq('id',det.id).select());if(r[0]){det=r[0];const i=T.findIndex(x=>x.id===det.id);if(i>-1)T[i]=det}
  notas=await q(sb.from('ticket_notas').select('*').eq('ticket_id',det.id).order('created_at',{ascending:true}));renderDet();toast('Ticket actualizado')}catch(e){toast(err(e));renderDet()}}
@@ -1370,7 +1424,7 @@ async function upd(patch){try{const r=await q(sb.from('tickets').update(patch).e
 document.addEventListener('change',e=>{if(!ready||view!=='det'||!e.target.closest('#v-tk'))return;const id=e.target.id;
  if(id==='d-est'){if(CERR.includes(det.estado)&&!CERR.includes(e.target.value)){e.target.value=det.estado;return reabrirDlg()}upd({estado:e.target.value})}if(id==='d-pri')upd({prioridad:e.target.value});
  if(id==='d-asig')upd({asignado_id:e.target.value||null});if(id==='d-cli'){upd({...parseKey(e.target.value),destinatarios:[],contrato_id:null})}if(id==='d-fsv')upd({fecha_servicio:e.target.value||null});if(id==='d-ctr')upd({contrato_id:e.target.value?Number(e.target.value):null})});
-document.addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.uf==='rol'){const sub=t.closest('tr')?.nextElementSibling;sub?.querySelectorAll('[data-perm]').forEach(x=>{x.disabled=t.value!=='tecnico';x.checked=t.value==='admin'||(t.value==='tecnico'&&x.checked&&!x.disabled)});const c=sub?.querySelector('[data-uf=copia_correos]');if(c){c.disabled=t.value==='cliente';if(c.disabled)c.checked=false}}if(t.dataset&&t.dataset.uf==='cliente_id'){const td=t.closest('td');td.querySelector('[data-unew]')?.remove();if(t.value==='__new'){const i=document.createElement('input');i.dataset.unew='1';i.placeholder='Nombre de la empresa';i.style.marginTop='6px';td.appendChild(i);i.focus()}}});
+document.addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.uf==='rol'){const sub=t.closest('tr')?.nextElementSibling;sub?.querySelectorAll('[data-perm]').forEach(x=>{x.disabled=t.value!=='tecnico';x.checked=t.value==='admin'||(t.value==='tecnico'&&x.checked&&!x.disabled)});const c=sub?.querySelector('[data-uf=copia_correos]');if(c){c.disabled=['cliente','marketing'].includes(t.value);if(c.disabled)c.checked=false}}if(t.dataset&&t.dataset.uf==='cliente_id'){const td=t.closest('td');td.querySelector('[data-unew]')?.remove();if(t.value==='__new'){const i=document.createElement('input');i.dataset.unew='1';i.placeholder='Nombre de la empresa';i.style.marginTop='6px';td.appendChild(i);i.focus()}}});
 document.addEventListener('input',e=>{if(e.target.id==='tkq'){filt.q=e.target.value;const pos=e.target.selectionStart;renderList();const n=$('#tkq');n.focus();n.setSelectionRange(pos,pos)}});
 document.addEventListener('change',e=>{if(e.target.id==='tktipo'){filt.tipo=e.target.value;renderList()}
  if(e.target.id==='nt-cli'){$('#nt-dst').innerHTML=destBox(e.target.value,[])}});
@@ -1442,7 +1496,7 @@ if(a==='dsave'){const d=[...document.querySelectorAll('#d-dst .dst:checked')].ma
   if(p.cliente_id==='__new'){const n=(tr.querySelector('[data-unew]')?.value||'').trim();if(!n)return toast('Escribe el nombre de la empresa nueva');b.disabled=true;
    const r=await q(sb.from('clientes').insert({nombre:n}).select());CLI.push(r[0]);CLI.sort((x,y)=>x.nombre.localeCompare(y.nombre));p.cliente_id=r[0].id}
   let part=false;if(p.cliente_id==='__part'){part=true;p.cliente_id=null}
-  if(p.cliente_id)p.cliente_id=Number(p.cliente_id);if(p.rol&&p.rol!=='cliente'){p.cliente_id=null;part=false}if(p.rol==='cliente')p.copia_correos=false;{const rr=p.rol||u0.rol;p.permisos=rr==='tecnico'?[...tr.querySelectorAll('[data-perm]:checked')].map(x=>x.dataset.perm):[]}
+  if(p.cliente_id)p.cliente_id=Number(p.cliente_id);if(p.rol&&p.rol!=='cliente'){p.cliente_id=null;part=false}if(['cliente','marketing'].includes(p.rol||u0.rol))p.copia_correos=false;{const rr=p.rol||u0.rol;p.permisos=rr==='tecnico'?[...tr.querySelectorAll('[data-perm]:checked')].map(x=>x.dataset.perm):[]}
   if(part&&!partDe(u0)){b.disabled=true;const k=await q(sb.from('contactos').insert({cliente_id:null,nombre:p.nombre||u0.nombre||null,email:u0.email}).select());CON.push(k[0])}
   if(p.cliente_id&&!CON.some(c=>c.cliente_id===p.cliente_id&&c.email===String(u0.email||'').toLowerCase())){try{const k=await q(sb.from('contactos').insert({cliente_id:p.cliente_id,nombre:p.nombre||u0.nombre||null,email:u0.email}).select());CON.push(k[0])}catch(x){}}
   const r=await q(sb.from('profiles').update(p).eq('id',tr.dataset.id).select());if(!r.length)return toast('No tienes permiso para cambiar este usuario');const i=USR.findIndex(x=>x.id===r[0].id);USR[i]=r[0];b.disabled=false;renderUsr();toast(r[0].rol==='cliente'&&r[0].cliente_id?'Cliente autorizado: ya puede ver los tickets de su empresa':(r[0].rol==='cliente'&&part?'Cliente particular autorizado: ya puede abrir y ver sus tickets':'Usuario guardado'))}
@@ -2124,12 +2178,13 @@ const ICO={tk:I('<path d="M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a
  log:I('<path d="M3 12h4l3-8 4 16 3-8h4"/>'),
  wiki:I('<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/><path d="M9 8h7M9 12h5"/>'),
  ctr:I('<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="m9 15 2 2 4-4"/>'),
+ pro:I('<path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'),
  crm:I('<path d="M3 4h18l-7 8v6l-4 2v-8z"/>'),
  cob:I('<rect x="2" y="6" width="20" height="13" rx="2"/><circle cx="12" cy="12.5" r="2.6"/><path d="M6 10v5M18 10v5"/>'),
  lock:I('<path d="M15 3h3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-3M10 17l5-5-5-5M15 12H3"/>'),
  mas:I('<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>')};
-const ORDEN=['tk','pres','crm','cob','ctr','wiki','emp','res','cat','set','log'];
-const corto={pres:'Presupuesto',tk:'Tickets',emp:'Clientes',res:'Resumen',cat:'Catálogo',log:'Logs',cob:'Cobros',ctr:'Contratos',wiki:'Wiki',crm:'CRM'};
+const ORDEN=['tk','pres','crm','cob','ctr','wiki','emp','pro','res','cat','set','log'];
+const corto={pres:'Presupuesto',tk:'Tickets',emp:'Clientes',res:'Resumen',cat:'Catálogo',log:'Logs',cob:'Cobros',ctr:'Contratos',wiki:'Wiki',crm:'CRM',pro:'Potenciales'};
 const vib=()=>{try{navigator.vibrate&&navigator.vibrate(8)}catch(e){}};
 const navBtns=()=>[...document.querySelectorAll('#nav button')].filter(b=>!b.hidden&&getComputedStyle(b).display!=='none'||(!b.hidden&&mq.matches));
 function items(){return[...document.querySelectorAll('#nav button')].filter(b=>!b.hidden).map(b=>({k:b.dataset.v||'lock',b,txt:b.textContent.trim()}))}
@@ -2605,6 +2660,296 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-wkt]
 window.WIKI={async open(){const P=window.PROFILE;if(!P||!['admin','tecnico'].includes(P.rol)){$('#wk-body').innerHTML='<p class="mut">Solo para el equipo.</p>';return}if(await cargar())lista()},
  async cliente(k){cli=k||'';q='';tag='';window.appShow&&window.appShow('wiki')},
  cuenta(k){return W.filter(a=>keyOf(a)===k).length}};
+})();
+</script>
+<script>
+// ===== Clientes potenciales (tabla prospectos): empresas a contactar, buscadas y verificadas con Claude (administradores y marketing) =====
+(()=>{
+// Reglas puras del agente: puntaje, contraste de datos y control de fuentes.
+const R = (() => {
+  const RUBROS = {
+    administradoras: ['Administradoras de edificios', 30],
+    comercio: ['Supermercados y autoservicios', 25],
+    logistica: ['Depósitos y logística', 25],
+    gastronomia: ['Restaurantes y cafeterías', 22],
+    farmacias: ['Farmacias', 22],
+    hoteles: ['Hoteles y alojamientos', 22],
+    industria: ['Industrias y talleres', 22],
+    construccion: ['Constructoras y desarrolladoras', 22],
+    educacion: ['Colegios e institutos', 20],
+    estaciones: ['Estaciones de servicio', 20],
+    soporte: ['Empresas de soporte IT (Velia Gestión)', 20],
+    salud: ['Clínicas y consultorios', 18],
+    inmobiliarias: ['Inmobiliarias', 18],
+    oficinas: ['Estudios y oficinas', 18],
+  };
+  const SENALES = {
+    obra: ['Apertura, obra, mudanza o ampliación', 25],
+    multisede: ['Varias sedes o edificios a cargo', 20],
+    horario24: ['Abre de noche o 24 horas', 20],
+    valores: ['Maneja mercadería o caja al público', 15],
+    accesos: ['Accesos compartidos por muchas personas', 15],
+    pantallas: ['Comunica menús, precios o promociones', 10],
+    sinit: ['Señal pública de problema o necesidad de IT', 15],
+  };
+  const SERVICIOS = ['Redes y Wi-Fi', 'Consultoría IT', 'Seguridad informática', 'Soporte IT', 'Cámaras', 'Alarmas', 'Control de acceso', 'Pantallas de publicidad', 'Velia Gestión'];
+  const ETAPAS = ['Nueva', 'Por contactar', 'Contactada', 'Reunión', 'Presupuestada', 'Ganada', 'Descartada', 'No contactar'];
+  const AJUSTES = { contacto: 10, zona: 5, proveedor: -25 };
+
+  const norm = s => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  const nombre = s => norm(s).replace(/\b(s ?r ?l|s ?a ?s|s ?a|ltda|uruguay)\b/g, '').replace(/\s+/g, ' ').trim();
+  // Teléfono uruguayo sin prefijo de país ni cero inicial
+  const tel = s => { const d = String(s ?? '').replace(/\D/g, '').replace(/^00/, '').replace(/^598/, '').replace(/^0/, ''); return d.length >= 7 && d.length <= 8 ? d : ''; };
+  const mail = s => { const m = String(s ?? '').trim().toLowerCase(); return /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/.test(m) ? m : ''; };
+  const partes = u => { try { const x = new URL(u); if (!/^https?:$/.test(x.protocol)) return null; return { host: x.hostname.replace(/^www\./, '').toLowerCase(), path: x.pathname.replace(/\/+$/, '').toLowerCase() }; } catch { return null; } };
+  const COMPARTIDOS = /(^|\.)(facebook|instagram|linkedin|google|x|twitter|youtube|tiktok|tripadvisor|mercadolibre|pedidosya|infoisinfo|cylex|paginasamarillas|1122|gub|blogspot|wordpress|wixsite)\.(com|uy|net|org|com\.uy)/;
+
+  // Un enlace vale solo si el buscador devolvió esa página (o ese mismo sitio, si el sitio es de una sola empresa).
+  function fuenteOk(u, fuentes) {
+    const a = partes(u); if (!a) return false;
+    return (fuentes || []).some(f => { const b = partes(f.url ?? f); return b && b.host === a.host && (b.path === a.path || !COMPARTIDOS.test(a.host)); });
+  }
+  function dirIgual(a, b) {
+    const n = s => (norm(s).match(/\b\d{2,5}\b/g) || []), w = s => norm(s).split(' ').filter(x => x.length > 3 && !/\d/.test(x) && !/^(avenida|montevideo|uruguay|canelones|maldonado|esquina|departamento)$/.test(x));
+    return n(a).some(x => n(b).includes(x)) && w(a).some(x => w(b).includes(x));
+  }
+  const IGUAL = { telefono: (a, b) => tel(a) === tel(b), email: (a, b) => mail(a) === mail(b), direccion: dirIgual };
+  const VALIDO = { telefono: tel, email: mail, direccion: s => String(s ?? '').trim().slice(0, 160) };
+
+  // e: 'ok' coincide en ambas · 'una' solo una fuente · 'dif' las fuentes difieren
+  function contrastar(campo, a, b, f1, f2) {
+    const val = (x, f) => x && VALIDO[campo](x.valor) && fuenteOk(x.url, f) ? { v: String(x.valor).trim(), url: x.url } : null;
+    const x = val(a, f1), y = val(b, f2);
+    if (x && y) return IGUAL[campo](x.v, y.v) ? { ...y, e: 'ok' } : { ...y, e: 'dif', alt: x.v, altUrl: x.url };
+    const z = y || x; return z ? { ...z, e: 'una' } : null;
+  }
+  const nivel = l => l.activa === true && Object.values(l.datos || {}).some(d => d?.e === 'ok') ? 'v' : 'p';
+
+  function puntaje(l) {
+    const d = [], r = RUBROS[l.rubro]; if (r) d.push([r[0], r[1]]);
+    const vistas = new Set();
+    for (const s of l.senales || []) if (SENALES[s.tipo] && !vistas.has(s.tipo) && s.hecho && partes(s.url)) { vistas.add(s.tipo); d.push(SENALES[s.tipo].slice()); }
+    if (l.datos?.telefono || l.datos?.email) d.push(['Tiene contacto institucional', AJUSTES.contacto]);
+    if (l.zona) d.push(['Ubicación con fuente', AJUSTES.zona]);
+    if (l.proveedor?.hecho) d.push(['Ya muestra un proveedor de seguridad o IT', AJUSTES.proveedor]);
+    const total = Math.max(0, Math.min(100, d.reduce((n, x) => n + x[1], 0)));
+    return { total, det: d, letra: total >= 70 ? 'A' : total >= 45 ? 'B' : 'C' };
+  }
+  function repetida(c, leads, excl) {
+    const n = nombre(c.nombre), h = partes(c.web)?.host;
+    if ((excl || []).some(e => { const x = nombre(e); return x && (` ${n} `.includes(` ${x} `) || n.replace(/ /g, '') === x.replace(/ /g, '')); })) return 'está en tu lista de exclusión';
+    const t = tel(c.telefono?.valor);
+    if (leads.some(l => nombre(l.nombre) === n || (h && !COMPARTIDOS.test(h) && partes(l.web)?.host === h) || (t && tel(l.datos?.telefono?.v) === t))) return 'ya estaba mapeada';
+    return '';
+  }
+  function json(t) { const i = t.indexOf('{'), j = t.lastIndexOf('}'); if (i < 0 || j < i) throw new Error('sin-json'); return JSON.parse(t.slice(i, j + 1)); }
+
+  function armar(c, v, f1, f2, rubro) {
+    const sen = [...(v.senales || []).map(s => [s, f2]), ...(c.senales || []).map(s => [s, f1])], ya = new Set(), senales = [];
+    for (const [s, f] of sen) if (s && SENALES[s.tipo] && s.hecho && !ya.has(s.tipo) && fuenteOk(s.url, f)) { ya.add(s.tipo); senales.push({ tipo: s.tipo, hecho: String(s.hecho).slice(0, 240), url: s.url }); }
+    const datos = {}; for (const k of ['telefono', 'email', 'direccion']) { const d = contrastar(k, c[k], v[k], f1, f2); if (d) datos[k] = d; }
+    const web = [[v.web, f2], [c.web, f1]].find(([u, f]) => u && fuenteOk(u, f))?.[0] || '';
+    const p = v.proveedor, z = v.zona?.valor && fuenteOk(v.zona.url, f2) ? String(v.zona.valor).slice(0, 80) : datos.direccion ? String(c.zona || datos.direccion.v).slice(0, 80) : '';
+    return {
+      nombre: String(v.nombre || c.nombre).slice(0, 120), rubro, web, datos, senales, zona: z,
+      actividad: String(v.actividad || c.actividad || '').slice(0, 240),
+      nicho: String(v.nicho || c.nicho || '').slice(0, 100),
+      activa: v.activa === 'si' && fuenteOk(v.activa_url, f2),
+      proveedor: p?.hecho && fuenteOk(p.url, f2) ? { hecho: String(p.hecho).slice(0, 200), url: p.url } : null,
+      servicios: (v.servicios || c.servicios || []).filter(s => SERVICIOS.includes(s)).slice(0, 4),
+    };
+  }
+  return { RUBROS, SENALES, SERVICIOS, ETAPAS, AJUSTES, norm, nombre, tel, mail, partes, fuenteOk, dirIgual, contrastar, nivel, puntaje, repetida, json, armar };
+})();
+
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sb=()=>window.sbClient,A=()=>window.appRes,toast=m=>A()&&A().toast(m),hoy=()=>A().today(),log=(a,d)=>A().appLog('clientes',a,d);
+const fecha=s=>{const m=/^(\d{4})-(\d\d)-(\d\d)/.exec(s||'');return m?`${m[3]}/${m[2]}/${m[1]}`:''};
+const link=(u,t)=>R.partes(u)?`<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(t||R.partes(u).host)}</a>`:'';
+const pts=n=>(n>0?'+':'')+n,CERR=['Descartada','No contactar'];
+let L=[],CLI=[],EXC=[],CTO=[],CRP=[],PL={},EST=null,cola=[],pos=0;const marcadas=new Set();let modo='zona',corre=null,listo=false;const abiertos=new Set(),ocup=new Set();
+const admin=()=>window.PROFILE?.rol==='admin';
+const vivos=()=>L.filter(l=>!CERR.includes(l.etapa));
+const faltaBase=e=>/prospectos|relation|schema cache/i.test(e.message)?'falta ejecutar supabase/prospectos.sql en Supabase.':e.message;
+
+function fijos(){if(listo)return;listo=true;
+ $('#pr-rubro').innerHTML=Object.entries(R.RUBROS).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('');
+ $('#pr-serv').innerHTML='<option value="">El que mejor encaje</option>'+R.SERVICIOS.map(s=>`<option>${s}</option>`).join('');
+ $('#pr-et').innerHTML='<option value="">Activas</option><option value="*">Todas</option>'+R.ETAPAS.map(s=>`<option>${s}</option>`).join('');
+ const b=Object.values(R.RUBROS).map(x=>x[1]);
+ $('#pr-tabla').innerHTML=`<li>Rubro: entre ${Math.min(...b)} y ${Math.max(...b)} puntos</li>`+Object.values(R.SENALES).map(s=>`<li>${s[0]}: ${pts(s[1])}</li>`).join('')+`<li>Tiene contacto institucional: ${pts(R.AJUSTES.contacto)}</li><li>Ubicación con fuente: ${pts(R.AJUSTES.zona)}</li><li>Ya muestra un proveedor de seguridad o IT: ${R.AJUSTES.proveedor}</li><li>A desde 70, B desde 45, C por debajo</li>`}
+async function cargar(){const[p,c,x,h,t,v]=await Promise.all([sb().from('prospectos').select('*').order('created_at',{ascending:false}).limit(1000),admin()?sb().from('clientes').select('id,nombre,telefono').order('nombre'):{data:[]},sb().from('prospectos_excluidos').select('nombre').order('nombre'),sb().from('prospectos_contactos').select('*').order('created_at',{ascending:false}).limit(3000),sb().from('prospectos_plantillas').select('*'),admin()?sb().from('crm_prospectos').select('id,nombre,empresa,telefono'):{data:[]}]);
+ const er=p.error||x.error||h.error||t.error;if(er){$('#pr-lista').innerHTML=`<p class="empty2">No se pudo abrir la sección: ${esc(faltaBase(er))}</p>`;return false}
+ L=p.data||[];CLI=c.data||[];EXC=(x.data||[]).map(e=>e.nombre);CTO=h.data||[];CRP=v.data||[];PL=Object.fromEntries((t.data||[]).map(k=>[k.canal,k]));verPlantillas();if(!admin())try{const k=await fn({accion:'conocidos'});CLI=k.clientes.map(nombre=>({nombre}));CRP=k.crm.map(nombre=>({nombre}))}catch(e){}$('#pr-excl').value=EXC.join('\n');return true}
+async function fn(body){const{data,error}=await sb().functions.invoke('prospectos',{body});let r=data;if(error){try{r=await error.context.json()}catch(e){r=null}
+  if(!r||r.ok===undefined)r={ok:false,error:'No se pudo usar la función «prospectos». Revisa que esté desplegada en Supabase, con Verify JWT desactivado.',codigo:'sin_funcion'}}
+ if(!r||!r.ok){const e=new Error((r&&r.error)||'Sin respuesta');e.codigo=r&&r.codigo;throw e}return r}
+async function estado(){try{EST=await fn({accion:'estado'})}catch(e){EST={err:e.message}}
+ $('#pr-uso').textContent=EST.err?EST.err:!EST.clave?'Falta la clave de la API de Claude (secreto ANTHROPIC_API_KEY).':`Este mes: ${EST.usadas} de ${EST.tope} búsquedas web.`}
+
+function radar(){const V=vivos(),rs=[...new Set(V.map(l=>l.rubro))],n=Math.max(1,rs.length);
+ let s='<path d="M10 200Q240 -60 470 200Q240 460 10 200Z" fill="#0a2f25"/>'+[160,108,58].map((r,i)=>`<circle cx="240" cy="200" r="${r}" fill="${['#0e4a39','#107055','#15946f'][i]}"/>`).join('')+'<circle cx="240" cy="200" r="13" fill="#0a1512"/>';
+ rs.forEach((r,i)=>{const g=V.filter(l=>l.rubro===r);g.forEach((l,j)=>{const p=R.puntaje(l),a=-Math.PI/2+2*Math.PI*(i+(j+1)/(g.length+1))/n,d=26+(100-p.total)*1.75,x=240+d*Math.cos(a),y=200+d*Math.sin(a);
+  s+=`<g class="pt" data-prid="${l.id}" tabindex="0" role="button" aria-label="${esc(l.nombre)}, ${p.total} puntos"><title>${esc(l.nombre)} · ${p.total}</title><circle cx="${x}" cy="${y}" r="20" fill="transparent"/><circle cx="${x}" cy="${y}" r="9" fill="${p.letra==='A'?'#eafff6':p.letra==='B'?'#f2c14e':'#a5bdb4'}" stroke="#0a1512" stroke-width="2.5"/></g>`})});
+ $('#pr-radar').innerHTML=s+'<text x="240" y="392" text-anchor="middle">Más cerca del centro, mejor candidata</text>'}
+function cabecera(){const V=vivos(),h=hoy();$('#pr-num').innerHTML=[[V.length,'en el radar'],[V.filter(l=>R.nivel(l)==='v').length,'verificadas'],[V.filter(l=>R.puntaje(l).letra==='A').length,'prioridad A'],[V.filter(l=>l.proximo&&l.proximo<=h&&l.etapa!=='Ganada').length,'para contactar hoy']].map(x=>`<div><b>${x[0]}</b><span>${x[1]}</span></div>`).join('');radar()}
+const ES={ok:['Coincide en dos búsquedas','v'],una:['Una sola fuente','p'],dif:['Las fuentes difieren','p'],man:['Cargado a mano','p']};
+const dato=(t,d)=>`<div><span class="mut">${t}</span><span>${d?`${esc(d.v)}${d.nota?` <span class="mut">(${esc(d.nota)})</span>`:''}${d.alt?` <span class="mut">o</span> ${esc(d.alt)}`:''}<br><span class="small"><span class="prn ${ES[d.e]?.[1]||'p'}">${ES[d.e]?.[0]||''}</span>${d.url?' · '+link(d.url):''}${d.altUrl?' · '+link(d.altUrl):''}</span>`:'<span class="mut">No encontrado</span>'}</span></div>`;
+function detalle(l,p){const oc=ocup.has(l.id),dis=oc?' disabled':'',veto=l.etapa==='No contactar',cl=CLI.find(c=>c.id===l.cliente_id);
+ return`<div class="prd"><div><h4>Datos</h4><div class="prk">${dato('Teléfono',l.datos?.telefono)}${dato('Correo',l.datos?.email)}${dato('Dirección',l.datos?.direccion)}<div><span class="mut">Web</span><span>${link(l.web)||'<span class="mut">No encontrada</span>'}</span></div></div></div>
+ <div><h4>Por qué puede necesitar a Velia</h4>${l.senales?.length?`<ul>${l.senales.map(s=>`<li>${esc(s.hecho)} <span class="small">${link(s.url)}</span></li>`).join('')}</ul>`:'<p class="mut" style="margin:0">Sin señales públicas. El puntaje sale del rubro.</p>'}${l.proveedor?.hecho?`<p class="prn p">${esc(l.proveedor.hecho)} ${link(l.proveedor.url)}</p>`:''}${l.servicios?.length?`<p style="margin:8px 0 0"><span class="mut">Ofrecer:</span> ${esc(l.servicios.join(', '))}</p>`:''}</div>
+ <div><h4>Puntaje ${p.total}</h4><div class="prb">${p.det.map(d=>`<span>${esc(d[0])}</span><span>${pts(d[1])}</span><i class="${d[1]<0?'neg':''}" style="width:${Math.abs(d[1])*3}%"></i>`).join('')}</div><p class="mut small">Última verificación: ${fecha(l.verificada)}</p></div>
+ <div><h4>Seguimiento</h4><div class="prg" style="margin:0"><label>Etapa<select data-prc="etapa">${R.ETAPAS.map(e=>`<option${e===l.etapa?' selected':''}>${e}</option>`).join('')}</select></label><label>Próximo contacto<input type="date" data-prc="proximo" value="${esc(l.proximo||'')}"></label><label class="full">Nicho<input data-prc="nicho" maxlength="100" value="${esc(l.nicho)}"></label><label class="full">Notas<textarea data-prc="notas" rows="3">${esc(l.notas)}</textarea></label></div></div>
+ <div style="grid-column:1/-1">${historial(l)}<div class="bar" style="margin:0">${veto?'':'<button type="button" class="pri" data-pr="contactar">Contactar</button>'}<button type="button" data-pr="reverificar"${dis}>${oc?'Verificando…':'Volver a verificar'}</button>${l.crm_id?'<span class="prn v">En el CRM</span>':veto||cl?'':'<button type="button" data-pr="crm">Pasar al CRM</button>'}${cl?`<span class="prn v">Cliente: ${esc(cl.nombre)}</span>`:veto||!admin()?'':'<button type="button" data-pr="cliente">Crear cliente</button>'}${veto||!admin()?'':'<button type="button" data-pr="presu">Crear presupuesto</button>'}<button type="button" class="danger" data-pr="borrar" style="margin-left:auto">Eliminar</button></div></div></div>`}
+function filtradas(){const q=R.norm($('#pr-q').value),et=$('#pr-et').value,nv=$('#pr-niv').value,or=$('#pr-or').value,P=l=>R.puntaje(l).total;
+ return L.filter(l=>(et==='*'||(et?l.etapa===et:!CERR.includes(l.etapa)))&&(!nv||R.nivel(l)===nv)&&(!q||R.norm([l.nombre,l.nicho,l.zona,R.RUBROS[l.rubro]?.[0],l.actividad].join(' ')).includes(q)))
+ .sort(or==='f'?(a,b)=>String(b.created_at).localeCompare(String(a.created_at)):or==='s'?(a,b)=>(a.proximo||'9').localeCompare(b.proximo||'9')||P(b)-P(a):(a,b)=>P(b)-P(a)||a.nombre.localeCompare(b.nombre))}
+function ficha(l){const p=R.puntaje(l),n=R.nivel(l),a=abiertos.has(l.id);return`<article class="prl" id="prl-${l.id}" data-prid="${l.id}"><div class="prrow">${l.etapa==='No contactar'?'':`<label class="prsel"><input type="checkbox" data-prs aria-label="Marcar ${esc(l.nombre)}"${marcadas.has(l.id)?' checked':''}></label>`}<button type="button" data-pr="abrir" aria-expanded="${a}"><span class="prp ${p.letra}">${p.total}</span><span><h3>${esc(l.nombre)}</h3><span class="mut small">${esc([R.RUBROS[l.rubro]?.[0],l.zona].filter(Boolean).join(' · '))}</span>${l.nicho?`<br><span class="small">${esc(l.nicho)}</span>`:''}<br><span class="small"><span class="prn ${n}">${n==='v'?'Verificada':'Parcial'}</span> · ${esc(l.etapa)}${ult(l)}</span></span></button></div>${a?detalle(l,p):''}</article>`}
+function lista(){const F=filtradas();$('#pr-lista').innerHTML=F.map(ficha).join('')||`<p class="empty2">${L.length?'Ninguna empresa coincide con estos filtros.':'Todavía no hay empresas. Elige un rubro y una zona para lanzar la primera búsqueda.'}</p>`}
+const pintar=()=>{cabecera();lista();barra()};
+const cont=l=>CTO.filter(c=>c.prospecto_id===l.id),CAN={correo:'Correo',whatsapp:'WhatsApp'};
+const ult=l=>{const c=cont(l)[0];return c?` · ${CAN[c.canal]} el ${fecha(c.created_at)}`:''};
+const historial=l=>{const h=cont(l);return h.length?`<h4>Contactos enviados</h4><ul style="margin-bottom:12px">${h.map(c=>`<li>${CAN[c.canal]} a ${esc(c.destino)} · ${fecha(c.created_at)}</li>`).join('')}</ul>`:''};
+function barra(){for(const id of marcadas)if(!L.some(l=>l.id===id&&l.etapa!=='No contactar'))marcadas.delete(id);const n=marcadas.size;$('#pr-bar').hidden=!n;$('#pr-seln').textContent=`${n} ${n===1?'empresa marcada':'empresas marcadas'}`}
+
+// --- Contactar: borrador con lo que ofrece Velia, revisado y enviado de a una empresa ---
+const OFRECE={'Consultoría IT':'Consultoría IT: relevamiento, diagnóstico y plan de mejoras','Seguridad informática':'Seguridad informática: firewall, antivirus y respaldos para proteger equipos e información','Cámaras':'Cámaras de seguridad Hikvision, para ver en vivo desde el celular','Alarmas':'Alarmas autogestionadas, que manejan ustedes desde una app','Control de acceso':'Control de acceso con tarjeta, código o huella, y videoporteros','Redes y Wi-Fi':'Redes y Wi-Fi: cableado estructurado, routers, switches y cobertura inalámbrica','Soporte IT':'Soporte informático presencial y remoto, con mantenimiento mensual','Pantallas de publicidad':'Pantallas de publicidad para mostrar menús, precios y promociones','Velia Gestión':'Velia Gestión: programa de presupuestos, contratos y tickets para empresas de soporte'};
+const FRASE={'Consultoría IT':'consultoría IT','Seguridad informática':'seguridad informática','Cámaras':'cámaras de seguridad','Alarmas':'alarmas','Control de acceso':'control de acceso','Redes y Wi-Fi':'redes Wi-Fi','Soporte IT':'soporte informático','Pantallas de publicidad':'pantallas de publicidad','Velia Gestión':'un programa de gestión para empresas de soporte'};
+const BASE={correo:{asunto:'Redes, consultoría IT y seguridad informática para {empresa}',texto:`Hola, equipo de {empresa}:
+
+Somos Velia, una empresa uruguaya de informática y seguridad. Les escribimos para presentarnos y contarles cómo podemos ayudarlos a que la red funcione bien, los sistemas estén ordenados y la información esté protegida.
+
+En qué nos especializamos:
+{servicios}
+
+También nos encargamos de:
+{otros}
+
+Primero relevamos cómo trabajan hoy y qué necesitan, y después les pasamos una propuesta detallada por escrito. Un mismo equipo se ocupa de todo y cada pedido se puede seguir en línea.
+
+Si les interesa, respondan este correo y coordinamos una visita o una llamada.
+
+Saludos,
+Velia · Seguridad e IT
+velia.uy · WhatsApp 091 252 737
+
+Si prefieren no recibir más mensajes, respondan este correo y no volvemos a escribirles.`},
+whatsapp:{asunto:'',texto:`Hola, equipo de {empresa}. Somos Velia, una empresa uruguaya de informática y seguridad.
+
+Trabajamos en redes y Wi-Fi, consultoría IT y seguridad informática (firewall, antivirus y respaldos). También nos encargamos de {ofrecer}.
+
+¿Les sirve que coordinemos una visita o una llamada para ver qué necesitan? Pueden conocer más en velia.uy.
+
+Si no les interesa, avísennos y no volvemos a escribirles.`}};
+const plant=c=>PL[c]||BASE[c];
+function verPlantillas(){$('#pt-a').value=plant('correo').asunto;$('#pt-c').value=plant('correo').texto;$('#pt-w').value=plant('whatsapp').texto}
+// Redes, consultoría IT y seguridad informática van siempre primero; en el resto, soporte y lo que más le sirve a esa empresa
+const FOCO=['Redes y Wi-Fi','Consultoría IT','Seguridad informática'];
+function rellenar(t,l){const s=(l.servicios||[]).filter(x=>OFRECE[x]&&!FOCO.includes(x)),otros=[...new Set(['Soporte IT',...s,...R.SERVICIOS.filter(x=>x!=='Velia Gestión')])].filter(x=>!FOCO.includes(x)),f=otros.slice(0,4).map(x=>FRASE[x]),vi=L=>L.map(x=>'• '+OFRECE[x]).join('\n');
+ const v={empresa:l.nombre,servicios:vi(FOCO),otros:vi(otros),ofrecer:f.slice(0,-1).join(', ')+' y '+f.at(-1)};return t.replace(/\{(empresa|ofrecer|servicios|otros)\}/g,(_,k)=>v[k])}
+const borr=(l,c)=>l.borradores?.[c]||{asunto:rellenar(plant(c).asunto||'',l),texto:rellenar(plant(c).texto,l)};
+const actual=()=>L.find(x=>x.id===cola[pos]);
+const pav=(k,t,ok)=>{const e=$(k==='c'?'#pc-c-m':'#pc-w-m');if(e){e.textContent=t;e.className='prav '+(ok===true?'ok':ok===false?'no':'mut')}};
+function contactar(ids){cola=ids;pos=0;if(!cola.length)return;panel();if(!$('#pr-dlg').open)$('#pr-dlg').showModal()}
+function panel(){const l=actual(),d=$('#pr-dlg');if(!l)return d.close();const c=borr(l,'correo'),w=borr(l,'whatsapp'),D=l.datos||{},t=R.tel(D.telefono?.v),u=cont(l),fijo=t&&!/^9\d{7}$/.test(t);
+ d.innerHTML=`<div class="bar" style="margin:0;justify-content:space-between"><h2>${esc(l.nombre)}</h2>${cola.length>1?`<span class="mut">${pos+1} de ${cola.length}</span>`:''}</div>
+ ${u.length?`<p class="prav">Ya la contactaste: ${u.slice(0,3).map(x=>`${CAN[x.canal]} el ${fecha(x.created_at)}`).join(', ')}.</p>`:''}${R.nivel(l)==='p'?'<p class="prav">Sus datos están verificados en parte: confirma el contacto antes de enviar.</p>':''}
+ <div class="prcan"><h3>Correo</h3><label>Para<input id="pc-c-d" type="email" value="${esc(D.email?.v||'')}" placeholder="Correo que publica la empresa"></label><label>Asunto<input id="pc-c-a" maxlength="200" value="${esc(c.asunto)}"></label><label>Mensaje<textarea id="pc-c-t" maxlength="5000">${esc(c.texto)}</textarea></label>
+ <div class="bar"><button type="button" class="pri" data-pc="correo">Enviar correo</button><button type="button" data-pc="ia" data-c="correo">Personalizar con Claude</button><button type="button" data-pc="orig" data-c="correo">Texto original</button></div><p class="prav" id="pc-c-m" role="status"></p></div>
+ <div class="prcan"><h3>WhatsApp</h3><label>Número<input id="pc-w-d" type="tel" value="${esc(D.telefono?.v||'')}" placeholder="Número que publica la empresa"></label><label>Mensaje<textarea id="pc-w-t" maxlength="3000">${esc(w.texto)}</textarea></label>
+ <div class="bar"><button type="button" class="pri" data-pc="wa">Abrir en WhatsApp</button><button type="button" data-pc="waok" hidden>Ya lo envié</button><button type="button" data-pc="ia" data-c="whatsapp">Personalizar con Claude</button><button type="button" data-pc="orig" data-c="whatsapp">Texto original</button></div><p class="prav" id="pc-w-m" role="status">${fijo?'Es un teléfono fijo: puede no tener WhatsApp.':''}</p></div>
+ <div class="bar" style="margin:0">${pos>0?'<button type="button" data-pc="ant">Anterior</button>':''}${pos<cola.length-1?'<button type="button" class="pri" data-pc="sig">Siguiente empresa</button>':''}<button type="button" data-pc="veto">No contactar</button><button type="button" data-pc="cerrar" style="margin-left:auto">Cerrar</button></div>`;d.scrollTop=0}
+// Guarda en la ficha lo que se haya cambiado en el panel (contacto y borradores)
+async function guardarPanel(l){const D={...(l.datos||{})},m=$('#pc-c-d').value.trim(),t=$('#pc-w-d').value.trim(),b={...(l.borradores||{})};let cd=false,cb=false;
+ if(m!==(D.email?.v||'')){if(m&&!R.mail(m))throw new Error('Revisa el correo de la empresa.');if(m)D.email={v:m,e:'man',url:''};else delete D.email;cd=true}
+ if(t!==(D.telefono?.v||'')){if(t&&!R.tel(t))throw new Error('Revisa el número: debe ser uruguayo, de 8 o 9 dígitos.');if(t)D.telefono={v:t,e:'man',url:''};else delete D.telefono;cd=true}
+ for(const[c,v]of[['correo',{asunto:$('#pc-c-a').value,texto:$('#pc-c-t').value}],['whatsapp',{asunto:'',texto:$('#pc-w-t').value}]]){const o=borr(l,c);if(v.texto!==o.texto||v.asunto!==o.asunto){b[c]=v;cb=true}}
+ if((cd||cb)&&!await guardar(l,{...(cd?{datos:D}:{}),...(cb?{borradores:b}:{})}))throw new Error('No se pudieron guardar los cambios.')}
+async function contactada(l,fila){CTO.unshift(fila);const p={};if(['Nueva','Por contactar'].includes(l.etapa))p.etapa='Contactada';if(!l.proximo||l.proximo<=hoy()){const d=new Date(hoy()+'T12:00:00');d.setDate(d.getDate()+7);p.proximo=d.toISOString().slice(0,10)}
+ if(Object.keys(p).length)await guardar(l,p);log(`Cliente potencial contactado por ${CAN[fila.canal]}`,`${l.nombre} → ${fila.destino}`);una(l)}
+async function vetar(l){if(!confirm(`¿Marcar «${l.nombre}» como «No contactar»? No se le va a poder escribir desde la app.`))return false;if(!await guardar(l,{etapa:'No contactar'}))return false;log('Cliente potencial: No contactar',l.nombre);marcadas.delete(l.id);return true}
+async function accionPanel(b){const a=b.dataset.pc,l=actual(),d=$('#pr-dlg');if(!l)return d.close();
+ if(a==='wa'){const n=R.tel($('#pc-w-d').value),t=$('#pc-w-t').value.trim();if(!n)return pav('w','Escribe un número uruguayo válido.',false);if(!t)return pav('w','Escribe el mensaje.',false);
+  window.open(`https://wa.me/598${n}?text=${encodeURIComponent(t)}`,'_blank','noopener');$('[data-pc=waok]').hidden=false;pav('w','Se abrió el chat con el texto escrito. Envíalo desde WhatsApp y después pulsa «Ya lo envié».');guardarPanel(l).catch(e=>pav('w',e.message,false));return}
+ if(a==='orig'){const c=b.dataset.c,p=plant(c);if(c==='correo'){$('#pc-c-a').value=rellenar(p.asunto,l);$('#pc-c-t').value=rellenar(p.texto,l)}else $('#pc-w-t').value=rellenar(p.texto,l);return}
+ b.disabled=true;const k=a==='waok'||b.dataset.c==='whatsapp'?'w':'c';
+ try{
+  if(['sig','ant','cerrar'].includes(a)){await guardarPanel(l);if(a==='cerrar'){d.close();return pintar()}pos+=a==='sig'?1:-1;return panel()}
+  if(a==='veto'){if(await vetar(l)){cola.splice(pos,1);if(pos>=cola.length)pos=cola.length-1;pintar();return cola.length?panel():d.close()}}
+  if(a==='ia'){pav(k,'Claude está personalizando el texto…');const c=b.dataset.c,ta=$(k==='c'?'#pc-c-t':'#pc-w-t'),r=await fn({accion:'redactar',id:l.id,canal:c,base:ta.value});if(actual()===l&&ta.isConnected){ta.value=r.mensaje;pav(k,'Texto personalizado. Revísalo antes de enviar.',true)}}
+  if(a==='correo'){if(!R.mail($('#pc-c-d').value))throw new Error('Escribe el correo de la empresa.');pav('c','Enviando…');await guardarPanel(l);const r=await fn({accion:'correo',id:l.id,asunto:$('#pc-c-a').value,texto:$('#pc-c-t').value});await contactada(l,r.contacto);pav('c','Correo enviado a '+r.contacto.destino+'.',true);b.textContent='Correo enviado';return}
+  if(a==='waok'){await guardarPanel(l);const{data,error}=await sb().from('prospectos_contactos').insert({prospecto_id:l.id,canal:'whatsapp',destino:$('#pc-w-d').value.trim(),texto:$('#pc-w-t').value.trim(),usuario:window.PROFILE.email||window.PROFILE.nombre||''}).select();if(error)throw new Error('No se pudo anotar: '+error.message);await contactada(l,data[0]);pav('w','Quedó anotado en el historial.',true);b.hidden=true}
+ }catch(e){pav(k,e.message,false)}b.disabled=false}
+async function guardarPlant(){const f=[{canal:'correo',asunto:$('#pt-a').value.trim(),texto:$('#pt-c').value.trim()},{canal:'whatsapp',asunto:'',texto:$('#pt-w').value.trim()}];if(!f[0].asunto||!f[0].texto||!f[1].texto)return toast('Completa el asunto y los dos textos');
+ const{error}=await sb().from('prospectos_plantillas').upsert(f);if(error)return toast('No se pudo guardar: '+error.message);PL=Object.fromEntries(f.map(x=>[x.canal,x]));toast('Textos guardados')}
+async function plantBase(){if(!confirm('¿Volver a los textos originales?'))return;const{error}=await sb().from('prospectos_plantillas').delete().in('canal',['correo','whatsapp']);if(error)return toast('No se pudo: '+error.message);PL={};verPlantillas();toast('Textos originales restaurados')}
+// Redibuja una sola ficha, para no perder lo que se esté escribiendo en otra
+const una=l=>{cabecera();const e=$('#prl-'+l.id);if(e)e.outerHTML=ficha(l)};
+async function guardar(l,c){const{data,error}=await sb().from('prospectos').update(c).eq('id',l.id).select();if(error||!data?.length){toast('No se pudo guardar: '+(error?error.message:'sin permiso'));return false}Object.assign(l,data[0]);return true}
+
+const linea=(t,c)=>{$('#pr-log').hidden=false;const li=document.createElement('li');li.textContent=t;if(c)li.className=c;$('#pr-log').append(li);return li};
+const repetida=c=>{const r=R.repetida(c,L,EXC);return r||(R.repetida(c,CLI.map(k=>({nombre:k.nombre,datos:{telefono:{v:k.telefono}}})),[])?'ya es cliente':R.repetida(c,CRP.map(k=>({nombre:k.empresa||k.nombre,datos:{telefono:{v:k.telefono}}})),[])?'ya está en el CRM':'')};
+const FATAL=['sin_clave','sin_saldo','sin_base','sin_funcion','tope'];
+async function procesar(c,f1,rubro,nicho){const li=linea(`${c.nombre}: contrastando datos…`),fin=(t,k)=>{li.textContent=`${c.nombre}: ${t}`;li.className=k;return 0};
+ let r;try{r=await fn({accion:'verificar',nombre:c.nombre,zona:c.zona,web:c.web,nicho})}catch(e){fin('no se guardó. '+e.message,'no');if(FATAL.includes(e.codigo))throw e;return 0}
+ const v=r.datos;if(!v.encontrada)return fin('descartada, la segunda búsqueda no la encontró.','no');if(v.activa==='no')return fin('descartada, figura cerrada.','no');
+ if(nicho&&!(v.cumple_nicho?.hecho&&R.fuenteOk(v.cumple_nicho.url,r.fuentes)))return fin('descartada, no se comprobó que pertenezca al nicho.','no');
+ const l=R.armar(c,v,f1,r.fuentes,rubro||(R.RUBROS[v.rubro]?v.rubro:'oficinas'));
+ if(!l.web&&!Object.keys(l.datos).length)return fin('descartada, ningún dato tiene fuente comprobable.','no');
+ const rep=repetida({nombre:l.nombre,web:l.web,telefono:{valor:l.datos.telefono?.v}});if(rep)return fin(`omitida, ${rep}.`,'om');
+ const{data,error}=await sb().from('prospectos').insert({...l,verificada:hoy()}).select();if(error||!data?.length)return fin('no se pudo guardar: '+(error?faltaBase(error):'sin permiso'),'no');
+ L.unshift(data[0]);fin(`guardada con ${R.puntaje(l).total} puntos, ${R.nivel(l)==='v'?'verificada':'parcial'}.`,'ok');cabecera();
+ if(!$('#pr-lista').contains(document.activeElement))lista();return 1}
+async function buscar(){if(corre)return;const zona=$('#pr-zona').value.trim(),emp=$('#pr-emp').value.trim(),nicho=$('#pr-nicho').value.trim(),rubro=$('#pr-rubro').value;
+ if(modo==='zona'?!zona:!emp)return toast(modo==='zona'?'Escribe una zona':'Escribe el nombre de la empresa');
+ const yo=corre={};let ok=0;$('#pr-ir').disabled=true;$('#pr-parar').hidden=false;$('#pr-log').innerHTML='';
+ try{if(modo==='emp'){const li=linea(`Buscando ${emp}…`),{datos:j,fuentes:f}=await fn({accion:'verificar',nombre:emp});
+   if(!j.encontrada)li.textContent=`No se encontró ${emp} con una fuente comprobable.`;else{li.textContent=`Encontrada en ${f.length} ${f.length===1?'fuente':'fuentes'}.`;if(!yo.parar)ok=await procesar({...j,nombre:j.nombre||emp,zona:j.zona?.valor},f,R.RUBROS[j.rubro]?j.rubro:null)}}
+  else{const li=linea(`Buscando ${R.RUBROS[rubro][0].toLowerCase()} en ${zona}…`),{datos:j,fuentes:f}=await fn({accion:'buscar',rubro,zona,nicho,servicio:$('#pr-serv').value,cantidad:+$('#pr-cant').value,omitir:L.slice(0,80).map(l=>l.nombre)});
+   const C=(Array.isArray(j.empresas)?j.empresas:[]).filter(c=>c?.nombre).slice(0,8);li.textContent=`${C.length} ${C.length===1?'candidata encontrada':'candidatas encontradas'} en ${f.length} ${f.length===1?'fuente':'fuentes'}.`;
+   for(const c of C){if(yo.parar)break;if(![c.fuente,c.web].some(u=>R.fuenteOk(u,f))){linea(`${c.nombre}: descartada, su fuente no aparece en la búsqueda.`,'no');continue}
+    const rep=repetida(c);if(rep){linea(`${c.nombre}: omitida, ${rep}.`,'om');continue}ok+=await procesar(c,f,rubro,nicho)}}
+  linea(`${yo.parar?'Detenida':'Listo'}. Empresas guardadas: ${ok}.`)}catch(e){linea(`${e.message} Empresas guardadas: ${ok}.`,'no')}
+ if(ok)log('Clientes potenciales: búsqueda',`${modo==='emp'?emp:R.RUBROS[rubro][0]+' · '+zona} · ${ok} guardadas`);
+ corre=null;$('#pr-ir').disabled=false;$('#pr-parar').hidden=true;estado()}
+async function reverificar(l){const{datos:v,fuentes:f}=await fn({accion:'verificar',nombre:l.nombre,zona:l.zona,web:l.web});
+ if(!v.encontrada||v.activa==='no'){if(await guardar(l,{activa:false,verificada:hoy(),notas:[l.notas,`${fecha(hoy())}: ${v.activa==='no'?'figura cerrada':'no se la encontró'} al volver a verificar.`].filter(Boolean).join('\n')}))toast('No se confirmó que siga activa: quedó anotado');return}
+ const g=d=>d?{valor:d.v,url:d.url}:null,D=l.datos||{},prev=[l.web,...Object.values(D).map(d=>d?.url),...(l.senales||[]).map(s=>s.url)].filter(Boolean);
+ const n=R.armar({nombre:l.nombre,web:l.web,zona:l.zona,actividad:l.actividad,servicios:l.servicios,senales:l.senales,telefono:g(D.telefono),email:g(D.email),direccion:g(D.direccion)},v,prev,f,l.rubro);
+ if(await guardar(l,{web:n.web,datos:{...n.datos,...Object.fromEntries(Object.entries(D).filter(([,d])=>d?.e==='man'))},senales:n.senales,zona:n.zona||l.zona,activa:n.activa,proveedor:n.proveedor,servicios:n.servicios,verificada:hoy()}))toast('Datos contrastados de nuevo')}
+async function crearCliente(l){const ya=CLI.find(c=>R.nombre(c.nombre)===R.nombre(l.nombre));
+ if(!confirm(ya?`Ya existe el cliente «${ya.nombre}». ¿Vincularlo a esta empresa y marcarla como Ganada?`:`¿Crear el cliente «${l.nombre}» y marcar la empresa como Ganada?`))return;
+ let c=ya;if(!c){const{data,error}=await sb().from('clientes').insert({nombre:l.nombre,telefono:l.datos?.telefono?.v||null,direccion:l.datos?.direccion?.v||null}).select();if(error)return toast('No se pudo crear el cliente: '+error.message);c=data[0];CLI.push(c)}
+ if(await guardar(l,{cliente_id:c.id,etapa:'Ganada'})){log('Cliente potencial pasado a cliente',l.nombre);toast(ya?'Empresa vinculada al cliente':'Cliente creado: agrégale los contactos en Clientes')}}
+async function pasarCrm(l){if(!admin()){try{const r=await fn({accion:'crm',id:l.id});l.crm_id=r.crm_id;log('Cliente potencial pasado al CRM',l.nombre);toast('El administrador ya la ve en CRM → Prospectos')}catch(e){toast(e.message)}return}
+ const d=l.datos||{},ya=CRP.find(k=>R.nombre(k.empresa||k.nombre)===R.nombre(l.nombre));let k=ya;
+ if(!k){const{data,error}=await sb().from('crm_prospectos').insert({nombre:l.nombre,empresa:l.nombre,telefono:d.telefono?.v||null,email:d.email?.v||null,origen:'web',notas:[l.nicho,l.zona,l.web,(l.servicios||[]).length?'Ofrecer: '+l.servicios.join(', '):'',...(l.senales||[]).map(s=>'- '+s.hecho),l.notas].filter(Boolean).join('\n')||null}).select().single();if(error)return toast('No se pudo pasar al CRM: '+error.message);k=data;CRP.push(k)}
+ if(await guardar(l,{crm_id:String(k.id)})){log('Cliente potencial pasado al CRM',l.nombre);toast(ya?'Ya estaba en el CRM: quedó vinculada':'Lista en CRM → Prospectos')}}
+async function presupuesto(l){if(['Nueva','Por contactar','Contactada','Reunión'].includes(l.etapa)&&!await guardar(l,{etapa:'Presupuestada'}))return;const d=l.datos||{};
+ window.appBridge.nuevoPresupuesto({cliente:{nombre:l.nombre,mail:d.email?.v||'',tel:d.telefono?.v||'',dir:d.direccion?.v||'',...(l.cliente_id?{cliente_id:l.cliente_id}:{})},obra:(l.servicios||[]).join(', '),ticket:''});toast('Presupuesto nuevo con los datos de la empresa')}
+function csv(){const q=s=>{s=String(s??'');if(/^[=+\-@\t]/.test(s))s="'"+s;return'"'+s.replace(/"/g,'""')+'"'};
+ const F=filtradas().map(l=>{const p=R.puntaje(l);return[l.nombre,R.RUBROS[l.rubro]?.[0],l.nicho,l.zona,p.total,p.letra,R.nivel(l)==='v'?'Verificada':'Parcial',l.datos?.telefono?.v,l.datos?.email?.v,l.datos?.direccion?.v,l.web,(l.servicios||[]).join(', '),(l.senales||[]).map(s=>s.hecho).join(' | '),l.etapa,l.proximo,l.notas,l.verificada].map(q).join(';')});
+ const a=document.createElement('a'),u=URL.createObjectURL(new Blob(['\ufeff'+['Empresa;Rubro;Nicho;Zona;Puntaje;Prioridad;Confianza;Teléfono;Correo;Dirección;Web;Ofrecer;Señales;Etapa;Próximo contacto;Notas;Verificada',...F].join('\r\n')],{type:'text/csv'}));a.href=u;a.download=`clientes-potenciales-${hoy()}.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(u),5000);log('Clientes potenciales exportados',F.length+' empresas')}
+async function guardarExcl(){const n=[...new Set($('#pr-excl').value.split('\n').map(s=>s.trim().slice(0,160)).filter(Boolean))],fuera=EXC.filter(x=>!n.includes(x)),nuevos=n.filter(x=>!EXC.includes(x));
+ if(nuevos.length){const{error}=await sb().from('prospectos_excluidos').insert(nuevos.map(nombre=>({nombre})));if(error)return toast('No se pudo guardar: '+error.message)}
+ if(fuera.length){const{error}=await sb().from('prospectos_excluidos').delete().in('nombre',fuera);if(error)return toast('No se pudo guardar: '+error.message)}EXC=n;toast('Lista guardada')}
+const deId=e=>L.find(l=>String(l.id)===e.closest('[data-prid]')?.dataset.prid);
+const irA=g=>{const l=deId(g);if(!l)return;abiertos.add(l.id);$('#pr-q').value=$('#pr-et').value=$('#pr-niv').value='';lista();$('#prl-'+l.id)?.scrollIntoView({block:'start'})};
+document.addEventListener('click',async e=>{const pc=e.target.closest('[data-pc]');if(pc)return accionPanel(pc);const g=e.target.closest('#pr-radar .pt');if(g)return irA(g);const b=e.target.closest('[data-pr]');if(!b)return;const a=b.dataset.pr,l=deId(b);
+ if(a==='modo'){modo=b.dataset.v;$$('.prmodo button').forEach(x=>{const o=x===b;x.classList.toggle('on',o);x.setAttribute('aria-pressed',o)});$$('.prz').forEach(x=>x.hidden=modo!=='zona');$('.pre').hidden=modo!=='emp';return}
+ if(a==='parar'){if(corre){corre.parar=true;linea('Se detiene al terminar la empresa en curso…','om')}return}if(a==='csv')return csv();if(a==='excl')return guardarExcl();if(a==='plguardar')return guardarPlant();if(a==='plbase')return plantBase();if(a==='limpiar'){marcadas.clear();return pintar()}if(a==='contactarsel')return contactar(filtradas().concat(L).map(x=>x.id).filter((x,i,v)=>marcadas.has(x)&&v.indexOf(x)===i));if(!l)return;
+ if(a==='abrir'){abiertos.has(l.id)?abiertos.delete(l.id):abiertos.add(l.id);return una(l)}
+ if(a==='contactar')return contactar([l.id]);
+ if(a==='presu')return presupuesto(l);if(a==='cliente'){await crearCliente(l);return una(l)}if(a==='crm'){b.disabled=true;await pasarCrm(l);return una(l)}
+ if(a==='borrar'){if(!confirm(`¿Eliminar «${l.nombre}»? También se borra su historial de contactos.${l.etapa==='No contactar'?' Su nombre pasa a la lista de excluidas para no volver a contactarla.':''}`))return;if(l.etapa==='No contactar'&&!EXC.includes(l.nombre)){const{error}=await sb().from('prospectos_excluidos').insert({nombre:l.nombre});if(error)return toast('No se pudo pasar a excluidas: '+error.message);EXC.push(l.nombre);$('#pr-excl').value=EXC.join('\n')}const{error}=await sb().from('prospectos').delete().eq('id',l.id);if(error)return toast('No se pudo eliminar: '+error.message);L=L.filter(x=>x!==l);log('Cliente potencial eliminado',l.nombre);pintar();return toast('Empresa eliminada')}
+ if(a==='reverificar'){ocup.add(l.id);una(l);try{await reverificar(l)}catch(x){toast(x.message)}ocup.delete(l.id);una(l);estado()}});
+document.addEventListener('keydown',e=>{const g=e.target.closest&&e.target.closest('#pr-radar .pt');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();irA(g)}});
+document.addEventListener('change',async e=>{if(e.target.dataset&&'prs'in e.target.dataset){const m=deId(e.target);if(m){e.target.checked?marcadas.add(m.id):marcadas.delete(m.id);barra()}return}const c=e.target.dataset&&e.target.dataset.prc;if(!c)return;const l=deId(e.target);if(!l)return;const v=e.target.value;if(await guardar(l,{[c]:c==='proximo'?v||null:v})){if(c==='etapa'){barra();log('Cliente potencial: '+v,l.nombre);una(l)}else cabecera()}});
+$('#pr-dlg').addEventListener('cancel',e=>{e.preventDefault();$('[data-pc=cerrar]')?.click()});
+document.addEventListener('submit',e=>{if(e.target.id==='pr-form'){e.preventDefault();buscar()}});
+['pr-q','pr-et','pr-niv','pr-or'].forEach(i=>document.getElementById(i).addEventListener('input',lista));
+window.PROS={async open(){const P=window.PROFILE;if(!P||!['admin','marketing'].includes(P.rol)){$('#pr-lista').innerHTML='<p class="mut">Solo para administradores y marketing.</p>';return}fijos();if(corre)return;if(await cargar())pintar();else radar();estado()}};
 })();
 </script>
 <script>if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script>

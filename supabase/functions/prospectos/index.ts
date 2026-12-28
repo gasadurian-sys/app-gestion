@@ -1,5 +1,5 @@
 // Velia · clientes potenciales: búsqueda y verificación con Claude, y correo de presentación (Supabase Edge Function "prospectos")
-// La llama la app con la sesión de un administrador. La clave de la API nunca sale del servidor.
+// La llama la app con la sesión de un administrador o de marketing. La clave de la API nunca sale del servidor.
 // Secretos: ANTHROPIC_API_KEY (obligatorio), PROSPECTOS_TOPE (búsquedas web por mes, 300 si falta), PROSPECTOS_MODELO (opcional)
 // PROSPECTOS_CORREOS_DIA (correos de presentación por día, 20 si falta). El servidor de correo es el mismo de los avisos (Mi empresa → Correo, o los secretos SMTP_*).
 import { createClient } from "npm:@supabase/supabase-js@2";
@@ -133,11 +133,34 @@ async function atender(req: Request, b: Record<string, any>) {
   if (!u?.user) throw new Aviso("Sesión vencida: vuelve a entrar a la app.", 401);
   // la lectura del perfil pasa por las reglas de la base (incluido el código del celular si está activado)
   const { data: pf } = await yo.from("profiles").select("rol").eq("id", u.user.id).maybeSingle();
-  if (pf?.rol !== "admin") throw new Aviso("Solo un administrador puede usar Clientes potenciales.", 403);
+  if (!["admin", "marketing"].includes(pf?.rol)) throw new Aviso("Solo administradores y marketing pueden usar Clientes potenciales.", 403);
 
   if (b.accion === "estado") {
     const { data, error } = await sb.rpc("prospectos_uso_mes");
     return { clave: !!env("ANTHROPIC_API_KEY"), base: !error, usadas: data ?? 0, tope: tope() };
+  }
+  // Marketing no lee Clientes ni el CRM: recibe solo los nombres, para no volver a mapearlos
+  if (b.accion === "conocidos") {
+    const [c, k] = await Promise.all([sb.from("clientes").select("nombre").limit(5000), sb.from("crm_prospectos").select("nombre,empresa").limit(5000)]);
+    return { clientes: (c.data ?? []).map((x: any) => x.nombre).filter(Boolean), crm: (k.data ?? []).map((x: any) => x.empresa || x.nombre).filter(Boolean) };
+  }
+  if (b.accion === "crm") {
+    const { data: p } = await yo.from("prospectos").select("id,nombre,nicho,zona,web,datos,servicios,senales,notas,etapa,crm_id").eq("id", Number(b.id)).maybeSingle();
+    if (!p) throw new Aviso("No se encontró la empresa.", 404);
+    if (p.crm_id) return { crm_id: p.crm_id };
+    if (p.etapa === "No contactar") throw new Aviso("Esta empresa está marcada como «No contactar».");
+    const { data: todos, error: el } = await sb.from("crm_prospectos").select("id,nombre,empresa").limit(5000);
+    if (el) throw new Aviso("No se pudo abrir el CRM.", 500);
+    const igual = (v: unknown) => String(v ?? "").trim().toLowerCase() === p.nombre.trim().toLowerCase();
+    let id = (todos ?? []).find((x: any) => igual(x.empresa || x.nombre))?.id;
+    if (!id) {
+      const notas = [p.nicho, p.zona, p.web, p.servicios?.length ? "Ofrecer: " + p.servicios.join(", ") : "", ...(p.senales ?? []).map((s: any) => "- " + s.hecho), p.notas].filter(Boolean).join("\n");
+      const { data: n, error } = await sb.from("crm_prospectos").insert({ nombre: p.nombre, empresa: p.nombre, telefono: p.datos?.telefono?.v || null, email: p.datos?.email?.v || null, origen: "web", notas: notas || null }).select("id").single();
+      if (error) throw new Aviso("No se pudo pasar al CRM: " + error.message, 500);
+      id = n.id;
+    }
+    await sb.from("prospectos").update({ crm_id: String(id) }).eq("id", p.id);
+    return { crm_id: String(id) };
   }
   if (b.accion === "buscar") {
     const rubro = RUBROS[b.rubro], zona = txt(b.zona, 80), nicho = txt(b.nicho, 160), serv = SERVICIOS.includes(b.servicio) ? b.servicio : "";

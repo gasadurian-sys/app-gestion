@@ -52,7 +52,32 @@ begin new.updated_at := now(); return new; end $$;
 drop trigger if exists prospectos_tocar on public.prospectos;
 create trigger prospectos_tocar before update on public.prospectos for each row execute function public.prospectos_tocar();
 
--- Solo administradores. La consulta a profiles pasa por sus propias reglas (incluido el código del celular).
+-- Rol «marketing»: solo usa Clientes potenciales. Se agrega a los roles permitidos en profiles.
+-- Si después ejecutas otro supabase-instalar.sql, vuelve a ejecutar este archivo.
+do $$
+declare c record; t oid;
+begin
+  select a.atttypid into t from pg_attribute a where a.attrelid = 'public.profiles'::regclass and a.attname = 'rol';
+  if (select typtype from pg_type where oid = t) = 'e' then
+    execute format('alter type %s add value if not exists %L', t::regtype, 'marketing');
+  else
+    for c in select k.conname from pg_constraint k join pg_attribute a on a.attrelid = k.conrelid and a.attname = 'rol'
+      where k.conrelid = 'public.profiles'::regclass and k.contype = 'c' and k.conkey = array[a.attnum]
+        and pg_get_constraintdef(k.oid) not like '%marketing%' loop
+      execute format('alter table public.profiles drop constraint %I', c.conname);
+      execute format('alter table public.profiles add constraint %I check (rol in (''admin'',''tecnico'',''marketing'',''cliente''))', c.conname);
+    end loop;
+  end if;
+end $$;
+
+-- Administradores y marketing. Corre con los permisos de quien consulta, así que
+-- pasa por las reglas de profiles (incluido el código del celular).
+create or replace function public.prospectos_puede() returns boolean
+language sql stable security invoker set search_path = '' as $$
+  select exists (select 1 from public.profiles p where p.id = auth.uid() and p.rol::text in ('admin','marketing'));
+$$;
+revoke all on function public.prospectos_puede() from public, anon;
+grant execute on function public.prospectos_puede() to authenticated, service_role;
 alter table public.prospectos enable row level security;
 alter table public.prospectos_excluidos enable row level security;
 alter table public.prospectos_contactos enable row level security;
@@ -63,22 +88,22 @@ grant select, insert on public.prospectos_contactos to authenticated;
 grant select, insert, update, delete on public.prospectos, public.prospectos_excluidos, public.prospectos_contactos, public.prospectos_plantillas to service_role;
 drop policy if exists prospectos_admin on public.prospectos;
 create policy prospectos_admin on public.prospectos for all to authenticated
-  using (exists (select 1 from public.profiles p where p.id = (select auth.uid()) and p.rol = 'admin'))
-  with check (exists (select 1 from public.profiles p where p.id = (select auth.uid()) and p.rol = 'admin'));
+  using ((select public.prospectos_puede()))
+  with check ((select public.prospectos_puede()));
 drop policy if exists prospectos_excluidos_admin on public.prospectos_excluidos;
 create policy prospectos_excluidos_admin on public.prospectos_excluidos for all to authenticated
-  using (exists (select 1 from public.profiles p where p.id = (select auth.uid()) and p.rol = 'admin'))
-  with check (exists (select 1 from public.profiles p where p.id = (select auth.uid()) and p.rol = 'admin'));
+  using ((select public.prospectos_puede()))
+  with check ((select public.prospectos_puede()));
 drop policy if exists prospectos_plantillas_admin on public.prospectos_plantillas;
 create policy prospectos_plantillas_admin on public.prospectos_plantillas for all to authenticated
-  using (exists (select 1 from public.profiles p where p.id = (select auth.uid()) and p.rol = 'admin'))
-  with check (exists (select 1 from public.profiles p where p.id = (select auth.uid()) and p.rol = 'admin'));
+  using ((select public.prospectos_puede()))
+  with check ((select public.prospectos_puede()));
 drop policy if exists prospectos_contactos_ver on public.prospectos_contactos;
 create policy prospectos_contactos_ver on public.prospectos_contactos for select to authenticated
-  using (exists (select 1 from public.profiles p where p.id = (select auth.uid()) and p.rol = 'admin'));
+  using ((select public.prospectos_puede()));
 drop policy if exists prospectos_contactos_wa on public.prospectos_contactos;
 create policy prospectos_contactos_wa on public.prospectos_contactos for insert to authenticated
-  with check (canal = 'whatsapp' and exists (select 1 from public.profiles p where p.id = (select auth.uid()) and p.rol = 'admin'));
+  with check (canal = 'whatsapp' and (select public.prospectos_puede()));
 
 -- Tope mensual de búsquedas: lo lleva la base y solo lo toca la función del servidor.
 create schema if not exists private;
@@ -102,3 +127,13 @@ $$;
 revoke all on function public.prospectos_reservar(integer, integer), public.prospectos_ajustar(integer), public.prospectos_uso_mes() from public, anon, authenticated;
 grant execute on function public.prospectos_reservar(integer, integer), public.prospectos_ajustar(integer), public.prospectos_uso_mes() to service_role;
 notify pgrst, 'reload schema';
+
+-- Control final: «Listo» y, si aparece algo en «revisar», reglas de la base que tratan como equipo a todo el que no es cliente
+-- (alcanzarían también a marketing).
+select 'Listo' as resultado, (select count(*) from public.prospectos) as empresas,
+  coalesce((select string_agg(x.n, ', ') from (
+    select 'función ' || p.proname as n from pg_proc p join pg_namespace s on s.oid = p.pronamespace
+      where s.nspname in ('public','private') and p.prosrc ~ '(<>|!=)\s*''cliente'''
+    union select 'regla ' || g.policyname || ' en ' || g.tablename from pg_policies g
+      where g.schemaname in ('public','storage') and coalesce(g.qual,'') || coalesce(g.with_check,'') ~ '(<>|!=)\s*''cliente'''
+  ) x), 'nada') as revisar;
