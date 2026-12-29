@@ -2138,7 +2138,7 @@ const norm=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLo
 const dloc=s=>{if(!s)return'';const d=new Date(s);return isNaN(d)?'':d.toLocaleDateString('es-UY',{day:'2-digit',month:'2-digit',year:'numeric'})};
 const okMail=x=>/^[^@\s<>,;]+@[^@\s<>,;]+\.[^@\s<>,;]+$/.test(x);
 const FACT_OK=/\.(pdf|png|jpe?g|gif|webp|xlsx?|xlsm|ods|csv|txt|html?|docx?)$/i;
-let A,sb,CLI=[],CON=[],TKS=[],QS=[],FACT=[],cargado=false,pide=0;
+let A,sb,CLI=[],CON=[],TKS=[],QS=[],FACT=[],cargado=false,pide=0,COBS=[],CED={};
 const toast=m=>A&&A.toast(m);
 const dd=s=>{const[y,m,d]=s.split('-');return`${d}/${m}/${y}`};
 function rango(){
@@ -2170,6 +2170,8 @@ async function cargar(){const c=elegido(),R=rango(),n=++pide;if(!c||!R){$('#rs-b
  const nums=new Set(TKS.map(t=>t.numero)),cn=norm(c.nombre),cids=new Set(c.contactos.map(k=>k.id));
  QS=A.Q().filter(q=>{const k=q.cliente||{};const del=c.tipo==='empresa'?(k.cliente_id===c.id||(!k.cliente_id&&norm(k.nombre)===cn)):(k.contacto_id===c.id||(!k.cliente_id&&!k.contacto_id&&norm(k.nombre)===cn));
   return del&&((q.fecha>=R.da&&q.fecha<R.db)||(q.ticket&&nums.has(q.ticket)))}).sort((x,y)=>String(x.fecha).localeCompare(String(y.fecha)));
+ COBS=[];CED={};
+ if(esAdm()){let cq=sb.from('cobros').select('id,ticket_id,ticket_numero,presupuesto_num,factura,importe,cobrado,moneda');cq=c.tipo==='empresa'?cq.eq('cliente_id',c.id):cq.eq('contacto_id',c.id);const r=await cq;if(n!==pide)return;COBS=r.error?null:(r.data||[])}
  render(c,R)}
 function render(c,R){const S=A.S(),nombre=(c.contactos.find(k=>k.nombre)||{}).nombre||'';
  const tk=TKS.map(t=>`<label class="rsi"><input type="checkbox" data-rt="${t.id}" checked><span><b>${esc(t.numero)}</b> ${esc(t.titulo)}<span class="est">${esc(EST[t.estado]||t.estado)}</span><small>${t.fecha_servicio?'Atendido '+dloc(t.fecha_servicio+'T12:00:00')+' · ':''}Abierto ${dloc(t.created_at)}${t.resuelto_at?' · resuelto '+dloc(t.resuelto_at):''}${t.asignado_nombre?' · '+esc(t.asignado_nombre):''}</small></span></label>`).join('')||'<p class="mut" style="font-size:14px">No hay tickets con movimiento en este período.</p>';
@@ -2182,6 +2184,7 @@ function render(c,R){const S=A.S(),nombre=(c.contactos.find(k=>k.nombre)||{}).no
  <label class="rso"><input type="checkbox" id="rs-det" checked> Incluir el detalle de cada presupuesto (materiales e insumos y mano de obra)</label>
  <h3>Factura y otros adjuntos</h3><div id="rs-fl"></div>
  <div class="bar"><label class="btn">+ Adjuntar factura (PDF, imagen o Excel)<input type="file" id="rs-fact" multiple accept=".pdf,.png,.jpg,.jpeg,.xlsx,.xls,.xlsm,.ods,.csv,.txt" hidden></label></div>
+ ${esAdm()?`<div id="rs-cob" class="rscob"></div>`:''}
  <h3>Formato del resumen</h3>
  <label class="rso"><input type="radio" name="rs-fmt" value="pdf" checked> PDF</label><label class="rso"><input type="radio" name="rs-fmt" value="html"> HTML (página web, se abre en cualquier navegador)</label>
  <div class="bar"><button data-rs="pv">Vista previa</button><button data-rs="dl">Descargar resumen</button></div>
@@ -2192,8 +2195,62 @@ function render(c,R){const S=A.S(),nombre=(c.contactos.find(k=>k.nombre)||{}).no
  <label>Asunto<input id="rs-sub" value="${esc(`Resumen de trabajos ${R.de} · ${c.nombre}`)}"></label>
  <label>Mensaje<textarea id="rs-txt" rows="7">${esc(`Hola${nombre?' '+nombre.split(' ')[0]:''},\n\nTe enviamos el resumen de los trabajos ${R.de} y la factura correspondiente.\n\nCualquier consulta, quedamos a las órdenes.\n\nSaludos,\n${S.empresa||'Velia'}`)}</textarea></label>
  <div class="bar"><button class="pri" data-rs="send">Enviar por correo</button><span id="rs-msg" class="mut" style="font-size:14px"></span></div>`;
- renderFact()}
-function renderFact(){const box=$('#rs-fl');if(!box)return;box.innerHTML=FACT.map((f,i)=>`<div class="adjr"><span class="adjn">📎 ${esc(f.name)} <small class="mut">${(f.size/1048576).toFixed(1).replace('.',',')} MB</small></span><button type="button" class="x" data-rf="${i}" aria-label="Quitar">×</button></div>`).join('')||'<p class="mut" style="font-size:14px;margin:0 0 6px">Sin factura adjunta.</p>'}
+ renderFact();renderCob()}
+function renderFact(){const box=$('#rs-fl');if(!box)return;if($('#rs-cob')){cobLeer();renderCob()}box.innerHTML=FACT.map((f,i)=>`<div class="adjr"><span class="adjn">📎 ${esc(f.name)} <small class="mut">${(f.size/1048576).toFixed(1).replace('.',',')} MB</small></span><button type="button" class="x" data-rf="${i}" aria-label="Quitar">×</button></div>`).join('')||'<p class="mut" style="font-size:14px;margin:0 0 6px">Sin factura adjunta.</p>'}
+
+// ---- pasar a Cobros lo facturado en el resumen (solo administradores: Cobros es solo suyo)
+const esAdm=()=>!!(window.PROFILE&&window.PROFILE.rol==='admin');
+const r2=v=>Math.round(Number(v||0)*100)/100;
+const numF=v=>{const x=Number(String(v??'').replace(/\s/g,'').replace(/\.(?=\d{3}(\D|$))/g,'').replace(',','.'));return isFinite(x)?x:NaN};
+function trabajos(){if(!A)return[];const tks=TKS.filter(t=>$(`[data-rt="${t.id}"]`)?.checked),qs=QS.filter(q=>$(`[data-rq="${CSS.escape(q.id)}"]`)?.checked);
+ const qn=new Set(qs.map(q=>String(q.num))),L=[],C=COBS||[];
+ for(const q of qs){const tk=q.ticket?TKS.find(t=>t.numero===q.ticket):null;
+  const ya=C.find(c=>String(c.presupuesto_num||'')===String(q.num)||(tk&&(c.ticket_id===tk.id||c.ticket_numero===tk.numero)));
+  L.push({k:'q:'+q.id,q,tk,ya,fecha:q.fecha||new Date().toISOString().slice(0,10),titulo:'Presupuesto Nº '+q.num+(tk?' · '+tk.numero:''),concepto:String(q.obra||'Presupuesto Nº '+q.num).split('\n')[0].slice(0,200),
+   moneda:A.MONQ(q)==='UYU'?'UYU':'USD',importe:r2(A.tot(q).total),def:/acept|aprob/i.test(q.estado||''),aviso:/acept|aprob/i.test(q.estado||'')?'':'Presupuesto '+String(q.estado||'sin aceptar').toLowerCase()})}
+ for(const t of tks){if(t.presupuesto&&qn.has(String(t.presupuesto)))continue;
+  const q=t.presupuesto?A.Q().find(x=>String(x.num)===String(t.presupuesto)):null;
+  const ya=C.find(c=>c.ticket_id===t.id||c.ticket_numero===t.numero||(t.presupuesto&&String(c.presupuesto_num||'')===String(t.presupuesto)));
+  const res=['resuelto','cerrado'].includes(t.estado);
+  L.push({k:'t:'+t.id,t,q,ya,fecha:t.fecha_servicio||String(t.resuelto_at||t.created_at||'').slice(0,10),titulo:t.numero+(q?' · presupuesto Nº '+q.num:''),concepto:String(t.titulo||t.numero).slice(0,200),
+   moneda:q?(A.MONQ(q)==='UYU'?'UYU':'USD'):'UYU',importe:q?r2(A.tot(q).total):'',def:res&&!t.contrato_id,aviso:t.contrato_id?'Ticket de un contrato (el abono se cobra aparte)':res?'':'Ticket '+(EST[t.estado]||t.estado).toLowerCase()})}
+ return L}
+function renderCob(){const box=$('#rs-cob');if(!box)return;
+ if(COBS===null){box.innerHTML='<h3>Pasar a Cobros</h3><p class="mut" style="font-size:14px">No se pudo leer Cobros.</p>';return}
+ const L=trabajos(),g=(k,f,d)=>CED[k]&&CED[k][f]!==undefined?CED[k][f]:d,ON=cobOn();
+ const nuevos=L.filter(x=>!x.ya),con=L.filter(x=>x.ya);
+ box.innerHTML=`<h3>Pasar a Cobros</h3>
+ <label class="rso"><input type="checkbox" id="rs-cobon" ${ON?'checked':''}> Al enviar, registrar en <b>Cobros</b> los trabajos facturados para seguir el cobro${ON||(CED._&&CED._.onM!==undefined)?'':' <small class="mut">(se activa solo al adjuntar la factura)</small>'}</label>
+ <div id="rs-cobb"${ON?'':' hidden'}>
+ <label style="max-width:320px">Nº de factura<input id="rs-nfac" value="${esc(g('_','fac',''))}" placeholder="Ej.: A-001234" autocomplete="off"></label>
+ ${nuevos.length?`<div class="rscl">${nuevos.map(x=>`<div class="rscr${g(x.k,'on',x.def)?'':' off'}"><label class="rscn"><input type="checkbox" data-ck="${esc(x.k)}"${g(x.k,'on',x.def)?' checked':''}><span><b>${esc(x.titulo)}</b> ${esc(x.concepto)}${x.aviso?`<small>${esc(x.aviso)}</small>`:''}</span></label>
+  <span class="rscm"><select data-cm="${esc(x.k)}" aria-label="Moneda"><option value="UYU"${g(x.k,'mon',x.moneda)==='UYU'?' selected':''}>$</option><option value="USD"${g(x.k,'mon',x.moneda)==='USD'?' selected':''}>U$S</option></select><input data-ci="${esc(x.k)}" inputmode="decimal" placeholder="Importe" value="${esc(g(x.k,'imp',x.importe===''?'':String(x.importe).replace('.',',')))}" aria-label="Importe"></span></div>`).join('')}</div>`
+  :'<p class="mut" style="font-size:14px;margin:4px 0">No hay trabajos nuevos para registrar.</p>'}
+ ${con.length?`<p class="mut" style="font-size:13px;margin:6px 0 2px">Ya están en Cobros${con.some(x=>!x.ya.factura)?' (a los que no tienen factura se les anota el número)':''}:</p><ul class="rscy">${con.map(x=>`<li>${esc(x.titulo)} · ${esc(x.concepto)} — ${x.ya.factura?'factura '+esc(x.ya.factura):'sin factura'}</li>`).join('')}</ul>`:''}
+ <div class="bar"><button type="button" data-rs="cobya">Registrar en Cobros sin enviar</button></div></div>`}
+const cobOn=()=>CED._&&CED._.onM!==undefined?CED._.onM:FACT.length>0;
+function cobLeer(){const ed=(k,f,v)=>{CED[k]=CED[k]||{};CED[k][f]=v};
+ const nf=$('#rs-nfac');if(nf)ed('_','fac',nf.value);
+ $$('[data-ck]').forEach(i=>ed(i.dataset.ck,'on',i.checked));$$('[data-cm]').forEach(i=>ed(i.dataset.cm,'mon',i.value));$$('[data-ci]').forEach(i=>ed(i.dataset.ci,'imp',i.value))}
+// arma lo que se va a guardar; devuelve {error} si falta algo (se valida ANTES de enviar el correo)
+function cobPlan(c){cobLeer();if(!esAdm()||!$('#rs-cob')||COBS===null||!cobOn())return null;
+ const fac=String(CED._.fac||'').trim().slice(0,60)||null,ins=[],upd=[],hoyS=new Date().toISOString().slice(0,10);
+ for(const x of trabajos()){if(x.ya){if(fac&&!x.ya.factura&&!upd.some(u=>u.id===x.ya.id))upd.push({id:x.ya.id,factura:fac});continue}
+  const e=CED[x.k]||{};if(!(e.on!==undefined?e.on:x.def))continue;
+  const imp=numF(e.imp!==undefined?e.imp:x.importe);if(!(imp>0))return{error:`Falta el importe de ${x.titulo} (o desmarcalo en «Pasar a Cobros»)`};
+  const tk=x.t||x.tk;
+  ins.push({fecha:x.fecha||hoyS,cliente_id:c.tipo==='empresa'?c.id:null,contacto_id:c.tipo==='empresa'?null:c.id,cliente_nombre:c.nombre,concepto:x.concepto,
+   ticket_id:tk?tk.id:null,ticket_numero:tk?tk.numero:null,presupuesto_num:x.q?String(x.q.num):null,moneda:e.mon||x.moneda,importe:r2(imp),cobrado:0,factura:fac,
+   contrato_id:tk&&tk.contrato_id?tk.contrato_id:null,nota:`Enviado en el resumen ${rango()?rango().de:''} (${hoyS.split('-').reverse().join('/')})`})}
+ return{ins,upd,fac}}
+async function cobGuardar(p){const out={n:0,u:0};
+ if(p.ins.length){const{data,error}=await sb.from('cobros').insert(p.ins).select('id');if(error)throw error;out.n=(data||p.ins).length}
+ for(const u of p.upd){const{error}=await sb.from('cobros').update({factura:u.factura}).eq('id',u.id);if(!error)out.u++}
+ if(out.n||out.u)A.appLog('cobros','Trabajos pasados a Cobros desde el resumen',`${elegido()?.nombre||''} · ${out.n} nuevo${out.n!==1?'s':''}${out.u?`, ${out.u} con factura anotada`:''}${p.fac?' · factura '+p.fac:''}`);
+ return out}
+const cobTxt=o=>o.n||o.u?`${o.n?`${o.n} trabajo${o.n!==1?'s':''} pasaron a Cobros`:''}${o.n&&o.u?' y ':''}${o.u?`${o.u} con la factura anotada`:''}`:'';
+async function cobRefrescar(){const c=elegido();if(!c)return;let cq=sb.from('cobros').select('id,ticket_id,ticket_numero,presupuesto_num,factura,importe,cobrado,moneda');cq=c.tipo==='empresa'?cq.eq('cliente_id',c.id):cq.eq('contacto_id',c.id);const r=await cq;COBS=r.error?null:(r.data||[]);
+ for(const k of Object.keys(CED))if(k!=='_')delete CED[k];renderCob()}
 
 // ---- armado del documento
 async function datos(){const c=elegido(),R=rango();if(!c||!R)throw new Error('Elige el cliente y el mes');
@@ -2250,11 +2307,16 @@ document.addEventListener('change',e=>{const t=e.target;
  if(t.id==='rs-modo'){const rg=t.value==='rango';$('#rs-mesL').hidden=rg;$('#rs-rgL').hidden=!rg;
   if(rg&&!$('#rs-desde').value){const R=(()=>{const v=$('#rs-mes').value;return/^\d{4}-\d{2}$/.test(v)?v:null})();if(R){const[y,m]=R.split('-').map(Number);$('#rs-desde').value=`${R}-01`;$('#rs-hasta').value=`${R}-${String(new Date(y,m,0).getDate()).padStart(2,'0')}`}}}
  if(['rs-cli','rs-mes','rs-modo','rs-desde','rs-hasta'].includes(t.id)){if(t.id==='rs-cli')FACT=[];if(A)cargar()}
- if(t.id==='rs-fact'){for(const f of t.files){if(!FACT_OK.test(f.name)){toast(`«${f.name}»: solo PDF, imagen, Excel o TXT`);continue}if(f.size>10*1024*1024){toast(`«${f.name}» supera 10 MB`);continue}FACT.push(f)}t.value='';renderFact()}});
+ if(t.matches&&t.matches('[data-rt],[data-rq]')){cobLeer();renderCob()}
+ if(t.id==='rs-cobon'){cobLeer();CED._=CED._||{};CED._.onM=t.checked;renderCob()}
+ if(t.matches&&t.matches('[data-ck]')){cobLeer();t.closest('.rscr')?.classList.toggle('off',!t.checked)}
+ if(t.id==='rs-fact'){for(const f of t.files){if(!FACT_OK.test(f.name)){toast(`«${f.name}»: solo PDF, imagen, Excel o TXT`);continue}if(f.size>10*1024*1024){toast(`«${f.name}» supera 10 MB`);continue}FACT.push(f);const nf=$('#rs-nfac'),m=String(f.name).replace(/\.[a-z0-9]+$/i,'').match(/([A-Z]{1,2}[ _-]?)?\d{3,}/i);if(nf&&!nf.value&&m){nf.value=m[0].replace(/_/g,'-').toUpperCase();cobLeer()}}t.value='';renderFact()}});
 document.addEventListener('click',async e=>{const rf=e.target.closest('[data-rf]');if(rf){FACT.splice(Number(rf.dataset.rf),1);renderFact();return}
  const b=e.target.closest('[data-rs]');if(!b)return;const a=b.dataset.rs;
  if(a==='pvx'){$('#rs-pv').close();return}
- if(a==='tt'||a==='tq'){const L=$$(a==='tt'?'[data-rt]':'[data-rq]'),on=!L.every(x=>x.checked);L.forEach(x=>x.checked=on);return}
+ if(a==='tt'||a==='tq'){const L=$$(a==='tt'?'[data-rt]':'[data-rq]'),on=!L.every(x=>x.checked);L.forEach(x=>x.checked=on);cobLeer();renderCob();return}
+ if(a==='cobya'){const c=elegido();if(!c)return;CED._=CED._||{};if(CED._.onM===undefined)CED._.onM=true;const p=cobPlan(c);if(!p)return toast('No se pudo leer Cobros');if(p.error)return toast(p.error);if(!p.ins.length&&!p.upd.length)return toast('No hay trabajos marcados para registrar');
+  b.disabled=true;try{const o=await cobGuardar(p);toast(cobTxt(o)||'Nada para registrar');await cobRefrescar()}catch(x){toast('No se pudo registrar en Cobros: '+(x.message||x))}finally{b.disabled=false}return}
  let d;try{d=await datos()}catch(x){return toast(x.message||String(x))}
  const doc=docHTML(d);
  if(a==='pv'){$('#rs-pvt').textContent='Vista previa del resumen (tal cual lo recibe el cliente)';$('#rs-if').srcdoc=doc.full;$('#rs-pv').showModal();return}
@@ -2265,6 +2327,7 @@ document.addEventListener('click',async e=>{const rf=e.target.closest('[data-rf]
   if(a==='send'){const para=[...$$('[data-rp]:checked').map(x=>x.dataset.rp),...$('#rs-otros').value.split(/[,;\s]+/).filter(Boolean)].map(x=>x.trim().toLowerCase()),cc=$('#rs-cc').value.split(/[,;\s]+/).filter(Boolean);
    if(!para.length)return toast('Elige o escribe al menos un destinatario');const mal=[...para,...cc].find(x=>!okMail(x));if(mal)return toast('Revisa este correo: '+mal);
    if(FACT.reduce((n,f)=>n+f.size,0)>15*1024*1024)return toast('Los adjuntos suman más de 15 MB');
+   const plan=cobPlan(d.c);if(plan&&plan.error)return toast(plan.error);
    if(!FACT.length&&!confirm('No adjuntaste ninguna factura. ¿Enviar igual?'))return;
    b.textContent='Enviando…';msg('Armando el resumen…');
    const body={accion:'enviar',tipo:'resumen',para:[...new Set(para)],cc,asunto:$('#rs-sub').value.trim()||doc.ttl,texto:$('#rs-txt').value,adjuntos:[]};
@@ -2272,7 +2335,8 @@ document.addEventListener('click',async e=>{const rf=e.target.closest('[data-rf]
    for(const f of FACT)body.adjuntos.push({nombre:f.name,tipo:f.type||'application/octet-stream',base64:await b64file(f),inline:!!f._inline});
    msg('Enviando…');const{data,error}=await sb.functions.invoke('notificar-ticket',{body});let r=data;if(error){try{r=await error.context.json()}catch(x){r={ok:false,error:error.message}}}
    if(!r||!r.ok){msg('');return toast('No se pudo enviar: '+((r&&r.error)||'sin respuesta de la función'))}
-   msg(`Enviado a ${body.para.join(', ')} · ${new Date().toLocaleTimeString('es-UY',{hour:'2-digit',minute:'2-digit'})}`);toast('Resumen enviado por correo')}}
+   let ct='';if(plan&&(plan.ins.length||plan.upd.length)){try{ct=cobTxt(await cobGuardar(plan));await cobRefrescar()}catch(x){ct='';toast('Resumen enviado, pero no se pudo registrar en Cobros: '+(x.message||x))}}
+   msg(`Enviado a ${body.para.join(', ')} · ${new Date().toLocaleTimeString('es-UY',{hour:'2-digit',minute:'2-digit'})}${ct?' · '+ct:''}`);toast(ct?'Resumen enviado · '+ct:'Resumen enviado por correo')}}
  catch(x){msg('');toast('No se pudo: '+(x.message||x))}finally{b.disabled=false;b.textContent=t0}});
 window.RES={open,recargar(){cargado=false}};
 })();
@@ -2484,6 +2548,15 @@ window.CONS={async open(){const P=window.PROFILE;if(!P||!P.superadmin||window.TE
 .cspasos{display:grid;gap:6px}.cspasos .chk,.csmods .chk{display:flex;gap:8px;align-items:flex-start;font-weight:400}
 #v-cons h3{margin:22px 0 8px}#v-cons input[type=color]{height:44px;padding:2px;width:100%}
 @media(max-width:700px){.cssum{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<style>
+.rscob{border:1px solid var(--line);border-radius:12px;padding:4px 14px 10px;margin:14px 0;background:var(--card)}
+.rscob h3{margin:12px 0 6px}.rscl{display:grid;gap:6px;margin:8px 0}
+.rscr{display:flex;gap:10px;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding:6px 0}.rscr.off{opacity:.55}
+.rscn{display:flex;gap:10px;align-items:flex-start;font-weight:400;flex:1;min-width:0;margin:0;text-align:left}.rscn input[type=checkbox]{width:20px;height:20px;min-height:0;flex:none;margin:2px 0 0;padding:0}.rscn span{flex:1}.rscn small{display:block;color:var(--mut);font-size:12px}
+.rscm{display:flex;gap:6px;flex:none}.rscm select{width:88px}.rscm input{width:120px;text-align:right}
+.rscy{margin:2px 0 6px;padding-left:18px;font-size:13px;color:var(--mut)}
+@media(max-width:600px){.rscr{flex-direction:column;align-items:stretch}.rscm{justify-content:flex-end}.rscm input{flex:1}}
 </style>
 <div id="mnav" role="navigation" aria-label="Menú principal"></div>
 <div id="msheet" aria-hidden="true"><div class="bk" data-ms="x"></div><div class="pn" role="dialog" aria-label="Más opciones"></div></div>
