@@ -2220,7 +2220,7 @@ function renderCob(){const box=$('#rs-cob');if(!box)return;
  const L=trabajos(),g=(k,f,d)=>CED[k]&&CED[k][f]!==undefined?CED[k][f]:d,ON=cobOn();
  const nuevos=L.filter(x=>!x.ya),con=L.filter(x=>x.ya);
  box.innerHTML=`<h3>Pasar a Cobros</h3>
- <label class="rso"><input type="checkbox" id="rs-cobon" ${ON?'checked':''}> Al enviar, registrar en <b>Cobros</b> los trabajos facturados para seguir el cobro${ON||(CED._&&CED._.onM!==undefined)?'':' <small class="mut">(se activa solo al adjuntar la factura)</small>'}</label>
+ <label class="rso"><input type="checkbox" id="rs-cobon" ${ON?'checked':''}><span>Al enviar, registrar en <b>Cobros</b> los trabajos facturados para seguir el cobro${ON||(CED._&&CED._.onM!==undefined)?'':' <small class="mut">(se activa solo al adjuntar la factura)</small>'}</span></label>
  <div id="rs-cobb"${ON?'':' hidden'}>
  <label style="max-width:320px">Nº de factura<input id="rs-nfac" value="${esc(g('_','fac',''))}" placeholder="Ej.: A-001234" autocomplete="off"></label>
  ${nuevos.length?`<div class="rscl">${nuevos.map(x=>`<div class="rscr${g(x.k,'on',x.def)?'':' off'}"><label class="rscn"><input type="checkbox" data-ck="${esc(x.k)}"${g(x.k,'on',x.def)?' checked':''}><span><b>${esc(x.titulo)}</b> ${esc(x.concepto)}${x.aviso?`<small>${esc(x.aviso)}</small>`:''}</span></label>
@@ -2551,7 +2551,7 @@ window.CONS={async open(){const P=window.PROFILE;if(!P||!P.superadmin||window.TE
 </style>
 <style>
 .rscob{border:1px solid var(--line);border-radius:12px;padding:4px 14px 10px;margin:14px 0;background:var(--card)}
-.rscob h3{margin:12px 0 6px}.rscl{display:grid;gap:6px;margin:8px 0}
+.rscob h3{margin:12px 0 6px}.rscob>.rso{display:flex;gap:10px;align-items:flex-start;line-height:1.35}.rscob>.rso input{flex:none;margin-top:2px}.rscob>.rso span{flex:1;min-width:0}.rscl{display:grid;gap:6px;margin:8px 0}
 .rscr{display:flex;gap:10px;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding:6px 0}.rscr.off{opacity:.55}
 .rscn{display:flex;gap:10px;align-items:flex-start;font-weight:400;flex:1;min-width:0;margin:0;text-align:left}.rscn input[type=checkbox]{width:20px;height:20px;min-height:0;flex:none;margin:2px 0 0;padding:0}.rscn span{flex:1}.rscn small{display:block;color:var(--mut);font-size:12px}
 .rscm{display:flex;gap:6px;flex:none}.rscm select{width:88px}.rscm input{width:120px;text-align:right}
